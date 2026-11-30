@@ -32,10 +32,18 @@ const nodes: Node[] = [
   { id: "normalization_deep_research", label: ["人物深度研究", "Deep person research", "人物の詳細調査"], kind: "graph" },
   { id: "finalize_normalization", label: ["完成实体归一化", "Finalize normalization", "同定処理の確定"], kind: "graph" },
   { id: "govern_membership", label: ["履历治理子 Graph", "Affiliation governance child Graph", "所属履歴管理のサブ Graph"], kind: "child" },
+  { id: "resolve_membership_organizations", label: ["单跑 · 补齐关系目标组织", "Standalone · resolve affiliation organizations", "単独実行 · 所属先組織を同定"], kind: "graph", checks: [
+    ["仅处理已确认人物引用的未映射学校或实业团；保持 personId，不重跑人物与交叉核查。", "Resolve only unmapped schools or corporate teams referenced by confirmed people; preserve personId and skip person and cross-entity checks.", "確定済み人物が参照する未対応の学校・実業団だけを同定し、personId を保持。人物・横断検証は再実行しない。"],
+    ["复用组织规则 → 轻量判断 → 必要时联网；名称包含只用于召回。", "Reuse organization rules → lightweight triage → web research if needed; substring matches only recall candidates.", "既存の組織ルール → 軽量判断 → 必要に応じたウェブ調査を再利用。部分一致は候補検索のみ。"],
+    ["可靠来源无候选时可按原文建档；候选未决不新建、不写相关履历，保留 unresolved。", "With no candidates, reliable source names may create organizations; unresolved candidates block creation and related affiliations.", "候補がなければ信頼できる出典名で作成可能。候補未確定なら組織・関連履歴を作らず、未解決として保持。"],
+    ["组织、别名与来源映射进入 Writer 计划；模型请求和解决计数纳入观测。", "Organizations, aliases and source mappings enter the Writer plan; record model requests and resolution counts.", "組織・別名・出典対応付けを Writer 計画に含め、モデル呼出と同定件数を記録。"],
+  ] },
   { id: "prepare_membership_context", label: ["准备履历上下文", "Prepare affiliation context", "所属履歴の文脈を準備"], kind: "graph", checks: [
     ["把既有履历中的人物、组织 ID 投影到规范 ID；人物拆分也同步处理。", "Project stored person and organization IDs to canonical IDs, including person splits.", "既存履歴の人物・組織 ID を正規 ID に写像し、人物の分割も反映する。"],
     ["只将身份已确定的来源人物列为受影响对象；阶段状态可用于恢复。", "Include only resolved source identities as affected people; stage state can be resumed.", "人物同定が確定した出典行だけを対象とし、段階状態は再開に利用できる。"],
   ] },
+  { id: "membership_deduplication", label: ["履历去重", "Deduplicate affiliations", "所属履歴の重複整理"], kind: "graph" },
+  { id: "membership_timeline", label: ["推算履历时间", "Infer affiliation timeline", "所属期間を推定"], kind: "graph" },
   { id: "membership_rules", label: ["履历规则处理", "Apply affiliation rules", "所属履歴ルールの適用"], kind: "graph" },
   { id: "collect_membership_conflicts", label: ["按人汇总履历冲突", "Group affiliation conflicts by person", "人物ごとに所属履歴の矛盾を集約"], kind: "graph", checks: [
     ["只收集实质 membership_conflict，按规范人物 ID 合并同人的所有问题。", "Collect substantive membership_conflict findings and group all issues by canonical person ID.", "実質的な membership_conflict だけを集め、同一人物の全問題を正規人物 ID ごとにまとめる。"],
@@ -205,14 +213,17 @@ export function buildGraphSource(language: GraphLanguage) {
   for (let i = 1; i < order.length; i++) lines.push(edge(order[i - 1], declaration(order[i], language)));
   for (const [from, to, text] of auxiliary.slice(0, 9)) lines.push(`${from} -. "${label(text, language)}" .-> ${declaration(to, language)}`);
   lines.push("end", `subgraph MEMBERSHIP["${label(["02 · 履历治理", "02 · Affiliation governance", "02 · 所属履歴の管理"], language)}"]`, "direction TB", declaration("govern_membership", language));
-  const membershipOrder = ["prepare_membership_context", "membership_rules", "collect_membership_conflicts", "membership_deep_research", "validate_membership_decisions", "finalize_membership"];
+  lines.push(declaration("resolve_membership_organizations", language),
+    `MEMBERSHIP_ONLY(("${label(["Membership 单独运行", "Standalone Membership", "所属履歴の単独実行"], language)}")) --> resolve_membership_organizations`,
+    "resolve_membership_organizations --> prepare_membership_context");
+  const membershipOrder = ["prepare_membership_context", "membership_deduplication", "membership_rules", "membership_timeline", "collect_membership_conflicts", "membership_deep_research", "validate_membership_decisions", "finalize_membership"];
   for (const id of membershipOrder) lines.push(declaration(id, language));
   for (const id of ["member_dedup", "member_source", "member_window", "member_conflict", "member_result"]) lines.push(declaration(id, language));
-  lines.push("govern_membership --> prepare_membership_context", "prepare_membership_context --> membership_rules", "membership_rules --> collect_membership_conflicts",
+  lines.push("govern_membership --> prepare_membership_context", "prepare_membership_context --> membership_deduplication", "membership_deduplication --> membership_rules", "membership_rules --> membership_timeline", "membership_timeline --> collect_membership_conflicts",
     `collect_membership_conflicts -. "${label(["有实质冲突", "Conflicts found", "実質的な矛盾あり"], language)}" .-> membership_deep_research`,
     `collect_membership_conflicts -. "${label(["无冲突", "No conflicts", "矛盾なし"], language)}" .-> finalize_membership`,
     "membership_deep_research --> validate_membership_decisions", "validate_membership_decisions --> finalize_membership",
-    "membership_rules -.-> member_dedup", "member_dedup -.-> member_source", "member_source -.-> member_window", "member_window -.-> member_conflict", "finalize_membership -.-> member_result");
+    "membership_deduplication -.-> member_dedup", "membership_rules -.-> member_source", "membership_timeline -.-> member_window", "collect_membership_conflicts -.-> member_conflict", "finalize_membership -.-> member_result");
   for (const [from, to, text] of auxiliary.slice(9)) lines.push(`${from} -. "${label(text, language)}" .-> ${declaration(to, language)}`);
   lines.push("end", `subgraph FACTS["${label(["03 · 个人事实治理", "03 · Person fact governance", "03 · 人物情報の管理"], language)}"]`, "direction TB", declaration("verify_person_facts", language));
   for (const id of ["compare_person_facts", "fact_birth_date", "fact_hometown", "fact_registration", "fact_pb", "collect_person_fact_conflicts", "validate_person_fact_decisions", "fact_result"]) lines.push(declaration(id, language));
