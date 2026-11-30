@@ -261,6 +261,17 @@ export default async function ObservabilityPage({
                         )}{" "}
                         · {number(a.metrics?.durationMs)} ms
                       </p>
+                      {a.metrics?.membershipOrganizations != null && (
+                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-stone-500">
+                          <span>{t("关系目标组织", "Affiliation organizations")}</span>
+                          {[
+                            ["considered", t("待解析", "Considered")],
+                            ["matched", t("匹配已有", "Matched existing")],
+                            ["created", t("拟新建", "Proposed creates")],
+                            ["unresolved", t("组织未决", "Unresolved organizations")],
+                          ].map(([key, label]) => <span key={key}>{label}: {metric((a.metrics?.membershipOrganizations as Record<string, unknown>)?.[key])}</span>)}
+                        </div>
+                      )}
                       {records(a.metrics?.normalizationStages).length > 0 && (
                         <div className="mt-3 overflow-x-auto">
                           <table className="w-full text-left">

@@ -37,3 +37,9 @@ Agent 使用硬编码的 Operation 联合类型和参数化 SQL，不接受模�
 事务顺序为 fencing/version checks、业务操作、SourceReference/AuditLog、GovernanceChange applied、CacheInvalidation 和批次终态。cache invalidation 使用已有表/版本边界；此功能若变更需同步检查站点和 API 缓存读取方。数据库提交后通知和站点观测是异步流程，不参与该事务。
 
 按区/组的处理测试在 Agent 仓库：`bash scripts/test-governance-integration.sh`。脚本在本机 Unix socket disposable Postgres 部署完整 migration 链，仅用于测试，无生产回退/清空逻辑。
+
+### Membership 独立运行的组织前置解析
+
+仅对已确认人物引用的未映射学校或实业团补组织解析：复用组织规则、轻量判断，必要时联网消歧。名称包含仅用于召回，不授权自动绑定。可靠来源无候选时可按原文建组织；有候选仍未决时不新建重复组织，不写相关 Membership，并保留 unresolved。人物身份保持不变，不重跑人物、成绩或交叉核查；完整 Graph 入口不变。
+
+`membership_organizations` 执行记录保留真实模型请求及 considered / matched / created / unresolved 计数。组织、别名、来源映射与履历一并进入 Writer 计划，apply 时才落库，dry_run 只生成计划。
