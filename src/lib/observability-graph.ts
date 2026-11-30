@@ -106,8 +106,8 @@ const nodes: Node[] = [
   { id: "fact_pb", label: ["规则 · PB 项目 / 成绩 / 来源比较", "Rule · PB event / mark / source", "ルール · PB 種目／記録／出典の比較"], kind: "internal", checks: [
     ["跳过 DNS、未确定身份和不支持的项目。", "Skip DNS, unresolved identities and unsupported events.", "DNS、人物同定が未解決の行、対象外種目を除外する。"],
     ["成绩可解析且来源可靠度至少为 3。", "Require a valid mark and source reliability of at least 3.", "解析可能な記録と 3 以上の出典信頼度を要する。"],
-    ["原值为空时可新增；已有 PB 仅在新成绩更好且来源可靠度不低于原来源时更新。", "Create a missing PB; update an existing PB only when the mark is faster and the source is at least as reliable.", "未登録なら追加し、既存 PB は記録がより良く出典の信頼度が同等以上の場合のみ更新する。"],
-    ["来源缺失、成绩无法解析、现有成绩不可比较或更好成绩的来源可靠度较低时记录 unresolved；更慢或相同成绩只是正常跳过。", "Report unresolved when the source is missing, the mark cannot be parsed or compared, or a faster mark has a less reliable source. Slower or equal marks are routine skips.", "出典がない、記録を解析・比較できない、またはより良い記録の出典信頼度が低い場合は unresolved とする。遅い記録や同記録は通常のスキップとする。"],
+    ["原值为空时新增；已有 PB 仅在同项目新成绩更快时更新。来源达到最低可信门槛后，不比较新旧来源评级或资料新旧；同批候选取最快值。", "Create a missing PB; update an existing PB only with a faster mark in the same event. Once the source meets the minimum reliability threshold, neither relative source ratings nor source recency block an improvement. Keep the fastest candidate per batch.", "未登録なら追加し、既存 PB は同種目でより速い記録の場合のみ更新する。出典が最低信頼度を満たせば、新旧出典の信頼度差や資料の新旧で改善を妨げない。同一バッチでは最速値を採用する。"],
+    ["来源缺失或可靠度低于 3、成绩无法解析、现有成绩不可比较时记录 unresolved；更慢或相同成绩正常跳过。", "Report unresolved when the source is missing or rated below 3, or the mark cannot be parsed or compared. Slower or equal marks are routine skips.", "出典がない、出典信頼度が 3 未満、または記録を解析・比較できない場合は unresolved とする。遅い記録や同記録は通常のスキップとする。"],
   ] },
   { id: "collect_person_fact_conflicts", label: ["汇总个人事实冲突", "Collect person-fact conflicts", "人物情報の矛盾を集約"], kind: "graph", checks: [
     ["收集个人事实冲突与证据不足项；不调用 LLM，未解决问题会进入最终治理计划。", "Collect person-fact conflicts and insufficient-evidence findings; no LLM is called, and unresolved findings flow into the final governance plan.", "人物情報の矛盾と証拠不足を集約する。LLM は呼び出さず、未解決項目は最終計画へ引き継ぐ。"],
