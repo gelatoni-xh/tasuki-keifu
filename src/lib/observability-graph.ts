@@ -116,7 +116,9 @@ const nodes: Node[] = [
     ["有效变更继续进入计划；不能安全裁决的事实以 unresolved 呈现，不静默丢弃。", "Keep valid changes in the plan; surface facts that cannot be safely decided as unresolved instead of silently dropping them.", "有効な変更は計画に残し、安全に判断できない事実は黙って捨てず unresolved として表示する。"],
   ] },
   { id: "fact_result", label: ["拟议个人事实变更", "Proposed fact changes", "人物情報の変更案"], kind: "result" },
-  { id: "aggregate_governance_result", label: ["汇总治理计划", "Assemble governance plan", "ガバナンス計画の集約"], kind: "result" },
+  { id: "aggregate_governance_result", label: ["汇总治理计划", "Assemble governance plan", "ガバナンス計画の集約"], kind: "result", checks: [
+    ["身份 unresolved、映射冲突或循环证据未解除的来源行保留为 unresolved，不生成该行的正式赛果或人物来源映射；履历日期冲突不阻止已确认身份的成绩独立写入。", "Keep rows with unresolved identity, mapping conflicts or circular evidence unresolved; do not create their race results or person source mappings. Affiliation-date conflicts do not block results for confirmed identities.", "人物同定の未解決・対応付けの矛盾・循環証拠が残る行は unresolved とし、その行の正式な競技結果や人物の出典対応付けを作成しません。所属期間の矛盾は、人物同定が確定した行の記録を妨げません。"],
+  ] },
   { id: "business_writer", label: ["业务 Writer · 计划后写入", "Business Writer · persist after planning", "業務 Writer · 計画後に保存"], kind: "result", checks: [
     ["dry_run 仅保存计划；apply 在版本校验后通过事务写入。", "dry_run stores the plan only; apply writes in a transaction after version checks.", "dry_run は計画のみを保存し、apply はバージョン確認後にトランザクションで書き込む。"],
   ] },
