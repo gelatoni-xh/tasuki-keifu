@@ -34,11 +34,13 @@ export const metadata: Metadata = {
     title: siteConfig.searchName,
     description: siteConfig.description,
     url: siteConfig.siteUrl,
+    images: [{ url: "/social/tasuki-card.png", width: 1200, height: 630, alt: siteConfig.searchName }],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: siteConfig.searchName,
     description: siteConfig.description,
+    images: ["/social/tasuki-card.png"],
   },
   robots: {
     index: true,

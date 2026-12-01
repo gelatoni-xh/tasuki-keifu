@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { locales, type Locale } from "@/lib/i18n";
 
 const defaultSiteUrl = "https://tasukikeifu.com";
+const defaultSocialImage = "/social/tasuki-card.png";
 const openGraphLocaleMap: Record<Locale, string> = {
   ja: "ja_JP",
   zh: "zh_CN",
@@ -98,11 +99,13 @@ export function buildPageMetadata({
       title,
       description,
       url: buildLocalizedPath(locale, path),
+      images: [{ url: defaultSocialImage, width: 1200, height: 630, alt: siteConfig.searchName }],
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title,
       description,
+      images: [defaultSocialImage],
     },
   };
 }
