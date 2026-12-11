@@ -2,7 +2,7 @@
 
 import { useId, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Languages } from "lucide-react";
+import { ChevronDown, Languages } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 
 type LocaleSwitcherProps = {
@@ -14,7 +14,14 @@ type LocaleSwitcherProps = {
     href: string;
   }>;
   className?: string;
-  variant?: "card" | "inline" | "compact";
+  variant?: "card" | "inline" | "compact" | "sidebar";
+};
+
+const selectStyles = {
+  card: "w-full px-3 py-2.5",
+  inline: "w-full px-3 py-2.5",
+  compact: "h-11 w-[5.5rem] px-2 text-center",
+  sidebar: "h-10 w-full cursor-pointer pl-9 pr-8 focus-visible:ring-2 focus-visible:ring-[#8a1f2d]",
 };
 
 export function LocaleSwitcher({
@@ -31,7 +38,7 @@ export function LocaleSwitcher({
   const select = (
     <select
       aria-label={ariaLabel}
-      className={`appearance-none border border-[#cfc7b8] bg-[#fbfaf7] text-sm font-medium text-[#2d342f] outline-none transition focus:border-[#8a1f2d] ${variant === "compact" ? "h-11 w-[5.5rem] px-2 text-center" : "w-full px-3 py-2.5"}`}
+      className={`appearance-none border border-[#cfc7b8] bg-[#fbfaf7] text-sm font-medium text-[#2d342f] outline-none transition focus:border-[#8a1f2d] ${selectStyles[variant]}`}
       value={currentLocale}
       id={id}
       onChange={(event) => {
@@ -56,6 +63,22 @@ export function LocaleSwitcher({
 
   if (variant === "compact") {
     return <div className={className}>{select}</div>;
+  }
+
+  if (variant === "sidebar") {
+    return (
+      <div className={`relative ${className ?? ""}`}>
+        <Languages
+          className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8a1f2d]"
+          aria-hidden="true"
+        />
+        {select}
+        <ChevronDown
+          className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[#59615c]"
+          aria-hidden="true"
+        />
+      </div>
+    );
   }
 
   if (variant === "inline") {
