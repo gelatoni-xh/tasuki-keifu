@@ -12,10 +12,6 @@ import { shouldIndexCompetitionRacePage } from "@/lib/seo";
 
 export const revalidate = 1800;
 
-export function generateStaticParams() {
-  return [];
-}
-
 type Props = { params: Promise<{ locale: string; slug: string; raceSlug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

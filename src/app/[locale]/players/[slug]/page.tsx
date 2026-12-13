@@ -33,10 +33,6 @@ type PlayerDetailPageProps = {
 
 export const revalidate = 1800;
 
-export function generateStaticParams() {
-  return [];
-}
-
 const raceResultsPageSize = 30;
 const PLAYER_METADATA_CACHE_TTL_MS = 1000 * 60 * 15;
 const PLAYER_DETAIL_CACHE_TTL_MS = 1000 * 60 * 10;

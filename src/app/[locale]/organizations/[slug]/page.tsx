@@ -12,10 +12,6 @@ import { buildLocalizedUrl, buildPageMetadata } from "@/lib/site";
 
 export const revalidate = 1800;
 
-export function generateStaticParams() {
-  return [];
-}
-
 type OrganizationDetailPageProps = {
   params: Promise<{
     locale: string;
