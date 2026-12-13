@@ -1,7 +1,8 @@
 "use client";
 
-import Image from "next/image";
+import { MessageSquarePlus } from "lucide-react";
 import { usePathname } from "next/navigation";
+import { BrandMark } from "@/components/brand-mark";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Locale } from "@/lib/i18n";
 import { feedbackCopy } from "@/lib/feedback/translations";
@@ -109,12 +110,7 @@ export function FeedbackWidget({ locale }: { locale: Locale }) {
         aria-haspopup="dialog"
         aria-label={copy.launcher}
       >
-        <Image
-          src="/feedback/tasuki-spirit.webp"
-          width={77}
-          height={96}
-          alt=""
-        />
+        <MessageSquarePlus className="feedback-launcher-icon" aria-hidden="true" />
         <span>{copy.launcher}</span>
       </button>
       <dialog
@@ -146,12 +142,7 @@ export function FeedbackWidget({ locale }: { locale: Locale }) {
           </header>
           {status === "success" ? (
             <div className="feedback-success" role="status">
-              <Image
-                src="/feedback/tasuki-spirit.webp"
-                width={77}
-                height={96}
-                alt=""
-              />
+              <BrandMark className="mx-auto h-12 w-12" />
               <h3>{copy.success}</h3>
               <p>{copy.successDetail}</p>
               <code>{receipt}</code>

@@ -494,7 +494,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
       : "grid grid-cols-[1.1fr_120px_80px_120px_140px_140px]";
 
   return (
-    <div className="min-h-screen bg-[#fbfaf7] text-[#1f2421]">
+    <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(competitionJsonLd) }}
@@ -508,39 +508,41 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
       <SiteHeader locale={locale} path={`/competitions/${edition.slug}`} />
-      <main className="px-5 py-10">
-        <div className="mx-auto max-w-6xl space-y-8">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
+        <div className="space-y-8">
           <Link
-            className="inline-flex items-center gap-2 text-sm font-medium text-[#8a1f2d]"
+            className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-[#0c1117] shadow-2xs transition hover:border-[#0c1117]"
             href={`/${locale}/competitions`}
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             {dictionary.competitions.backToList}
           </Link>
 
-          <header className="border border-[#ded8cc] bg-white p-6">
-            <div className="flex flex-wrap items-center gap-3 text-sm font-semibold uppercase tracking-[0.18em] text-[#8a1f2d]">
-              <p>{edition.competition.nameJa}</p>
+          <header className="panel">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="rounded-full bg-[#0c1117] px-3 py-1 font-mono text-[0.7rem] font-bold text-white">
+                {edition.competition.nameJa}
+              </span>
               {edition.competition.type ? (
-                <span className="border border-[#ded8cc] px-2 py-1 text-[11px] tracking-[0.12em] text-[#59615c]">
+                <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[0.7rem] font-semibold text-slate-600">
                   {formatCompetitionType(edition.competition.type, locale)}
                 </span>
               ) : null}
             </div>
             <div className="mt-4 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
               <div>
-                <h1 className="text-4xl font-semibold">{displayName}</h1>
-                <p className="mt-3 text-sm text-[#59615c]">
+                <h1 className="text-3xl font-extrabold tracking-tight text-[#0c1117] sm:text-5xl">{displayName}</h1>
+                <p className="stat-num mt-2.5 font-mono text-sm text-slate-500">
                   {formatCompetitionDate(edition.startsOn) || dictionary.common.emptyDash}
                   {edition.endsOn ? ` - ${formatCompetitionDate(edition.endsOn)}` : ""}
                 </p>
-                <p className="mt-4 max-w-3xl text-sm leading-7 text-[#59615c]">
+                <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-600">
                   {competitionSummary}
                 </p>
-                <div className="mt-4 flex flex-wrap gap-2 text-sm">
+                <div className="mt-4 flex flex-wrap gap-2 text-xs">
                   {teamResults.slice(0, 5).map((result) => (
                     <Link
-                      className="border border-[#ded8cc] px-3 py-1 text-[#8a1f2d] underline-offset-4 hover:underline"
+                      className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-[#0c1117] transition hover:border-[#0c1117] hover:bg-[#0c1117] hover:text-white"
                       data-analytics-event="competition_to_organization_click"
                       data-analytics-link-type="competition_header_team"
                       href={`/${locale}/organizations/${result.organization.slug}`}
@@ -551,11 +553,11 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                   ))}
                 </div>
               </div>
-              <div className="flex gap-3 text-sm text-[#59615c]">
-                <span className="border border-[#ded8cc] px-3 py-1">
+              <div className="flex flex-wrap gap-2 text-xs font-semibold text-slate-600">
+                <span className="stat-num rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 font-mono">
                   {interpolate(dictionary.competitions.raceCount, { count: sortedRaces.length })}
                 </span>
-                <span className="border border-[#ded8cc] px-3 py-1">
+                <span className="stat-num rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 font-mono">
                   {dictionary.competitions.resultCountLabel}: {resultCount}
                 </span>
               </div>
@@ -563,15 +565,15 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
           </header>
 
           <section className="space-y-5">
-            <nav className="border border-[#ded8cc] bg-[#f6f1e8] p-2" aria-label={dictionary.competitions.tabNav}>
-              <div className="flex flex-wrap gap-2">
+            <nav className="rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-2xs" aria-label={dictionary.competitions.tabNav}>
+              <div className="flex flex-wrap gap-1.5">
                 {availableTabs.map((tab) => (
                   <Link
                     key={tab.key}
-                    className={`px-4 py-2 text-sm font-semibold transition ${
+                    className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
                       activeTab === tab.key
-                        ? "bg-[#8a1f2d] text-white"
-                        : "bg-white text-[#6b5f54] hover:bg-[#efe7db] hover:text-[#8a1f2d]"
+                        ? "bg-[#0c1117] text-white shadow-xs"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-[#0c1117]"
                     }`}
                     href={buildCompetitionEditionHref(tab.key, tab.key === "race-units" ? selectedRaceUnit?.slug : undefined)}
                   >
@@ -582,49 +584,49 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
             </nav>
 
             {activeTab === "overview" ? (
-              <article className="border border-[#ded8cc] bg-white p-5">
-                <h2 className="text-xl font-semibold">{dictionary.competitions.tabOverview}</h2>
+              <article className="panel">
+                <h2 className="text-xl font-extrabold text-[#0c1117]">{dictionary.competitions.tabOverview}</h2>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  <div className="border border-[#e7e1d8] bg-[#fcfaf6] p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8a1f2d]">
+                  <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-4">
+                    <p className="font-mono text-[0.68rem] font-bold uppercase tracking-[0.12em] text-slate-500">
                       {dictionary.competitions.teamResults}
                     </p>
-                    <p className="mt-2 text-3xl font-semibold">{teamResults.length}</p>
+                    <p className="stat-num mt-2 font-mono text-3xl font-extrabold text-[#0c1117]">{teamResults.length}</p>
                   </div>
-                  <div className="border border-[#e7e1d8] bg-[#fcfaf6] p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8a1f2d]">
+                  <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-4">
+                    <p className="font-mono text-[0.68rem] font-bold uppercase tracking-[0.12em] text-slate-500">
                       {dictionary.competitions.teamSnapshots}
                     </p>
-                    <p className="mt-2 text-3xl font-semibold">{totalTeamSnapshotCount}</p>
+                    <p className="stat-num mt-2 font-mono text-3xl font-extrabold text-[#0c1117]">{totalTeamSnapshotCount}</p>
                   </div>
-                  <div className="border border-[#e7e1d8] bg-[#fcfaf6] p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8a1f2d]">
+                  <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-4">
+                    <p className="font-mono text-[0.68rem] font-bold uppercase tracking-[0.12em] text-slate-500">
                       {dictionary.competitions.raceUnits}
                     </p>
-                    <p className="mt-2 text-3xl font-semibold">{sortedRaces.length}</p>
+                    <p className="stat-num mt-2 font-mono text-3xl font-extrabold text-[#0c1117]">{sortedRaces.length}</p>
                   </div>
-                  <div className="border border-[#e7e1d8] bg-[#fcfaf6] p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8a1f2d]">
+                  <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-4">
+                    <p className="font-mono text-[0.68rem] font-bold uppercase tracking-[0.12em] text-slate-500">
                       {dictionary.competitions.resultCountLabel}
                     </p>
-                    <p className="mt-2 text-3xl font-semibold">{resultCount}</p>
+                    <p className="stat-num mt-2 font-mono text-3xl font-extrabold text-[#0c1117]">{resultCount}</p>
                   </div>
                 </div>
 
                 {hasEkidenTeamResults ? (
-                  <div className="mt-6 border border-[#e7e1d8] p-4">
-                    <h3 className="text-base font-semibold">{dictionary.competitions.teamResults}</h3>
-                    <div className="mt-4 space-y-3">
+                  <div className="mt-6 rounded-xl border border-slate-200/80 p-4">
+                    <h3 className="text-base font-bold text-[#0c1117]">{dictionary.competitions.teamResults}</h3>
+                    <div className="mt-4 divide-y divide-slate-100">
                       {teamResults.map((result) => (
-                        <div className="flex items-center justify-between border-b border-[#efe7db] pb-3 last:border-b-0 last:pb-0" key={result.id}>
+                        <div className="flex items-center justify-between py-3 first:pt-0 last:pb-0" key={result.id}>
                           <Link
-                            className="font-medium text-[#8a1f2d] underline-offset-4 hover:underline"
+                            className="font-bold text-[#0c1117] underline-offset-4 hover:underline"
                             href={`/${locale}/organizations/${result.organization.slug}`}
                           >
                             {result.organization.nameJa}
                           </Link>
-                          <div className="text-right text-sm text-[#59615c]">
-                            <p>{formatRankWithNotes(result.finalRank, result.notes, locale) || dictionary.common.emptyDash}</p>
+                          <div className="stat-num text-right font-mono text-xs text-slate-600">
+                            <p className="font-bold text-[#0c1117]">{formatRankWithNotes(result.finalRank, result.notes, locale) || dictionary.common.emptyDash}</p>
                             <p>{result.finalMark ? formatRaceMark(result.finalMark, locale) : dictionary.common.emptyDash}</p>
                           </div>
                         </div>
@@ -636,34 +638,36 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
             ) : null}
 
             {activeTab === "team-results" && hasEkidenTeamResults ? (
-              <article className="border border-[#ded8cc] bg-white p-5">
-                <h2 className="text-xl font-semibold">{dictionary.competitions.teamResults}</h2>
+              <article className="panel">
+                <h2 className="text-xl font-extrabold text-[#0c1117]">{dictionary.competitions.teamResults}</h2>
                 <div className="mt-4 overflow-x-auto">
                   <div className="min-w-[520px]">
-                    <div className={`${teamResultsGridClass} bg-[#f2eee7] px-3 py-2 text-xs font-semibold text-[#59615c]`}>
+                    <div className={`${teamResultsGridClass} rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs font-bold uppercase tracking-[0.05em] text-slate-500`}>
                       <span>{dictionary.competitions.team}</span>
                       {!hidesRepresentativeArea ? <span>{dictionary.competitions.area}</span> : null}
                       <span>{dictionary.competitions.rank}</span>
                       <span>{dictionary.competitions.mark}</span>
                     </div>
-                    <div className="divide-y divide-[#e7e1d8]">
+                    <div className="divide-y divide-slate-100">
                       {teamResults.map((result) => (
-                        <div className={`${teamResultsGridClass} px-3 py-3 text-sm`} key={result.id}>
+                        <div className={`${teamResultsGridClass} items-center px-3.5 py-3 text-sm transition hover:bg-slate-50/70`} key={result.id}>
                           <Link
-                            className="font-medium text-[#8a1f2d] underline-offset-4 hover:underline"
+                            className="font-bold text-[#0c1117] underline-offset-4 hover:underline"
                             href={`/${locale}/organizations/${result.organization.slug}`}
                           >
                             {result.organization.nameJa}
                           </Link>
                           {!hidesRepresentativeArea ? (
-                            <span className="text-[#59615c]">
+                            <span className="text-slate-500">
                               {formatRepresentativeLabel(result.notes, result.organization.prefecture)}
                             </span>
                           ) : null}
-                          <span className="text-[#59615c]">
+                          <span className="stat-num font-mono font-bold text-[#0c1117]">
                             {formatRankWithNotes(result.finalRank, result.notes, locale) || dictionary.common.emptyDash}
                           </span>
-                          <span>{result.finalMark ? formatRaceMark(result.finalMark, locale) : dictionary.common.emptyDash}</span>
+                          <span className="stat-num font-mono text-xs font-semibold text-slate-700">
+                            {result.finalMark ? formatRaceMark(result.finalMark, locale) : dictionary.common.emptyDash}
+                          </span>
                         </div>
                       ))}
                     </div>
@@ -673,11 +677,11 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
             ) : null}
 
             {activeTab === "snapshots" && maxSnapshotLeg > 0 ? (
-              <article className="border border-[#ded8cc] bg-white p-5">
-                <h2 className="text-xl font-semibold">{dictionary.competitions.teamSnapshots}</h2>
+              <article className="panel">
+                <h2 className="text-xl font-extrabold text-[#0c1117]">{dictionary.competitions.teamSnapshots}</h2>
                 <div className="mt-4 overflow-x-auto">
                   <div className="min-w-[820px]">
-                    <div className={`${snapshotGridClass} bg-[#f2eee7] px-3 py-2 text-xs font-semibold text-[#59615c]`}>
+                    <div className={`${snapshotGridClass} rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs font-bold uppercase tracking-[0.05em] text-slate-500`}>
                       <span>{dictionary.competitions.team}</span>
                       {!hidesRepresentativeArea ? <span>{dictionary.competitions.area}</span> : null}
                       <span>{dictionary.competitions.leg}</span>
@@ -685,41 +689,41 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                       <span>{dictionary.competitions.cumulativeMark}</span>
                       {!hidesGapFromLeader ? <span>{dictionary.competitions.gapFromLeader}</span> : null}
                     </div>
-                    <div className="divide-y divide-[#e7e1d8]">
+                    <div className="divide-y divide-slate-100">
                       {teamResults.map((result) =>
                         [...result.legSnapshots]
                           .sort((left, right) => left.leg - right.leg)
                           .map((snapshot, index) => (
                             <div
-                              className={`${snapshotGridClass} px-3 py-3 text-sm ${
-                                index === 0 ? "border-t border-[#d9d1c5]" : ""
+                              className={`${snapshotGridClass} items-center px-3.5 py-3 text-sm ${
+                                index === 0 ? "border-t border-slate-200" : ""
                               }`}
                               key={snapshot.id}
                             >
                               {index === 0 ? (
                                 <Link
-                                  className="font-medium text-[#8a1f2d] underline-offset-4 hover:underline"
+                                  className="font-bold text-[#0c1117] underline-offset-4 hover:underline"
                                   href={`/${locale}/organizations/${result.organization.slug}`}
                                 >
                                   {result.organization.nameJa}
                                 </Link>
                               ) : (
-                                <span className="text-[#c1b7aa]">{dictionary.common.emptyDash}</span>
+                                <span className="text-slate-300">{dictionary.common.emptyDash}</span>
                               )}
                               {!hidesRepresentativeArea ? (
-                                <span className={index === 0 ? "text-[#59615c]" : "text-[#c1b7aa]"}>
+                                <span className={index === 0 ? "text-slate-500" : "text-slate-300"}>
                                   {index === 0
                                     ? formatRepresentativeLabel(result.notes, result.organization.prefecture)
                                     : dictionary.common.emptyDash}
                                 </span>
                               ) : null}
-                              <span>{snapshot.leg}</span>
-                              <span className="text-[#59615c]">
+                              <span className="stat-num font-mono">{snapshot.leg}</span>
+                              <span className="stat-num font-mono text-slate-600">
                                 {formatRankWithNotes(snapshot.cumulativeRank, snapshot.notes, locale) || dictionary.common.emptyDash}
                               </span>
-                              <span>{snapshot.cumulativeMark ? formatRaceMark(snapshot.cumulativeMark, locale) : dictionary.common.emptyDash}</span>
+                              <span className="stat-num font-mono text-xs">{snapshot.cumulativeMark ? formatRaceMark(snapshot.cumulativeMark, locale) : dictionary.common.emptyDash}</span>
                               {!hidesGapFromLeader ? (
-                                <span>{snapshot.gapFromLeader ? formatRaceMark(snapshot.gapFromLeader, locale) : dictionary.common.emptyDash}</span>
+                                <span className="stat-num font-mono text-xs text-slate-500">{snapshot.gapFromLeader ? formatRaceMark(snapshot.gapFromLeader, locale) : dictionary.common.emptyDash}</span>
                               ) : null}
                             </div>
                           )),
@@ -732,21 +736,21 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
 
             {activeTab === "race-units" ? (
               <section className="space-y-5">
-                <h2 className="text-xl font-semibold">{dictionary.competitions.raceUnits}</h2>
+                <h2 className="text-xl font-extrabold text-[#0c1117]">{dictionary.competitions.raceUnits}</h2>
                 {sortedRaces.length > 0 ? (
                   <>
-                    <nav className="border border-[#ded8cc] bg-[#f6f1e8] p-3" aria-label={dictionary.competitions.raceUnits}>
-                      <div className="flex flex-wrap gap-2">
+                    <nav className="rounded-2xl border border-slate-200/80 bg-white p-2 shadow-2xs" aria-label={dictionary.competitions.raceUnits}>
+                      <div className="flex flex-wrap gap-1.5">
                         {sortedRaces.map((race) => {
                           const isActiveRace = selectedRaceUnit?.id === race.id;
 
                           return (
                             <Link
                               key={race.id}
-                              className={`px-4 py-2 text-sm font-semibold transition ${
+                              className={`rounded-xl px-3.5 py-2 text-sm font-bold transition ${
                                 isActiveRace
-                                  ? "bg-[#8a1f2d] text-white"
-                                  : "bg-white text-[#6b5f54] hover:bg-[#efe7db] hover:text-[#8a1f2d]"
+                                  ? "bg-[#0c1117] text-white shadow-xs"
+                                  : "text-slate-600 hover:bg-slate-100 hover:text-[#0c1117]"
                               }`}
                               href={buildCompetitionEditionHref("race-units", race.slug)}
                             >
@@ -758,21 +762,21 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                     </nav>
 
                     {selectedRaceUnit ? (
-                      <article className="border border-[#ded8cc] bg-white p-5">
-                        <div className="flex flex-col justify-between gap-3 border-b border-[#e7e1d8] pb-4 sm:flex-row sm:items-start">
+                      <article className="panel">
+                        <div className="flex flex-col justify-between gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-start">
                           <div>
-                            <h3 className="text-lg font-semibold">{selectedRaceUnit.name}</h3>
-                            <Link className="mt-2 inline-block text-sm text-[#8a1f2d] hover:underline" href={`/${locale}${buildCompetitionRacePath(slug, selectedRaceUnit.slug)}`}>
+                            <h3 className="text-lg font-extrabold text-[#0c1117]">{selectedRaceUnit.name}</h3>
+                            <Link className="mt-1.5 inline-block text-xs font-bold text-slate-600 hover:text-[#0c1117] hover:underline" href={`/${locale}${buildCompetitionRacePath(slug, selectedRaceUnit.slug)}`}>
                               {dictionary.competitions.resultCountLabel}: {selectedRaceUnit._count.raceResults} →
                             </Link>
-                            <p className="mt-1 text-sm text-[#59615c]">
+                            <p className="mt-1 text-xs text-slate-500">
                               {formatDiscipline(selectedRaceUnit.discipline, locale)}
                               {selectedRaceUnit.startsAt ? ` / ${formatCompetitionDate(selectedRaceUnit.startsAt)}` : ""}
                             </p>
                           </div>
                           {selectedRaceUnitDetails?.source?.url ? (
                             <a
-                              className="inline-flex items-center gap-1 text-sm font-medium text-[#8a1f2d] underline-offset-4 hover:underline"
+                              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-[#0c1117] hover:text-[#0c1117]"
                               data-analytics-event="source_outbound_click"
                               data-analytics-link-type="competition_source"
                               href={selectedRaceUnitDetails.source.url}
@@ -780,7 +784,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                               target="_blank"
                             >
                               {dictionary.competitions.source}
-                              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                             </a>
                           ) : null}
                         </div>
@@ -788,7 +792,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                         {selectedRaceUnitDetails && selectedRaceUnitDetails.raceResults.length > 0 ? (
                           <RaceResultsTable locale={locale} results={selectedRaceUnitDetails.raceResults} />
                         ) : (
-                          <p className="mt-4 text-sm text-[#59615c]">{dictionary.competitions.emptyResults}</p>
+                          <p className="mt-4 text-sm text-slate-500">{dictionary.competitions.emptyResults}</p>
                         )}
                       </article>
                     ) : null}

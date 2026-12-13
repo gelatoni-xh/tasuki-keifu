@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, ExternalLink, Medal, Users } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { prisma } from "@/lib/prisma";
+import { getTasukiTheme } from "@/lib/tasuki-colors";
 import { formatDate, formatMembershipRole, formatOrganizationType, formatRaceMark, formatRankWithNotes } from "@/lib/format";
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
 import { groupMembershipsByRole, isCurrentMembership, isMembershipPeriodUnknown } from "@/lib/membership";
@@ -279,8 +280,10 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
     ],
   };
 
+  const tasukiTheme = getTasukiTheme(organization.nameJa, organization.type);
+
   return (
-    <div className="min-h-screen bg-[#fbfaf7] text-[#1f2421]">
+    <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
@@ -290,100 +293,142 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
       <SiteHeader locale={locale} path={`/organizations/${organization.slug}`} />
-      <main className="px-5 py-10">
-        <div className="mx-auto max-w-6xl space-y-8">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
+        <div className="space-y-8">
           <Link
-            className="inline-flex items-center gap-2 text-sm font-medium text-[#8a1f2d]"
+            className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-bold text-[#141917] shadow-xs transition hover:border-[#9f1d2e] hover:text-[#9f1d2e]"
             href={`/${locale}/organizations`}
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             {dictionary.organizations.backToList}
           </Link>
 
-          <header className="border border-[#ded8cc] bg-white p-6">
-            <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-              <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#8a1f2d]">
-                  {formatOrganizationType(organization.type, locale)}
-                </p>
-                <h1 className="mt-3 text-4xl font-semibold">{organization.nameJa}</h1>
-                <p className="mt-3 text-sm text-[#59615c]">
-                  {organization.prefecture ?? dictionary.common.emptyDash}
-                </p>
-                <p className="mt-4 max-w-3xl text-sm leading-7 text-[#59615c]">
-                  {organizationSummary}
-                </p>
-                <div className="mt-4 flex flex-wrap gap-2 text-sm">
-                  {highlightedPeople.slice(0, 4).map((person) => (
-                    <Link
-                      className="border border-[#ded8cc] px-3 py-1 text-[#8a1f2d] underline-offset-4 hover:underline"
-                      data-analytics-event="player_profile_view"
-                      data-analytics-link-type="organization_header_player"
-                      href={`/${locale}/players/${person.slug}`}
-                      key={person.id}
+          {/* Team Tasuki Light Editorial Hero */}
+          <header
+            className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-[#0c1117] shadow-xs"
+            style={
+              {
+                "--tasuki-primary": tasukiTheme.primary,
+                "--tasuki-secondary": tasukiTheme.secondary,
+              } as React.CSSProperties
+            }
+          >
+            <div className="tasuki-ribbon h-2.5 w-full" />
+            <div
+              className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full opacity-14 blur-3xl"
+              style={{ backgroundColor: tasukiTheme.primary }}
+              aria-hidden="true"
+            />
+            <div className="relative p-6 sm:p-8">
+              <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[0.7rem] font-bold uppercase tracking-[0.14em]"
+                      style={{ backgroundColor: tasukiTheme.primary, color: tasukiTheme.onPrimary }}
                     >
-                      {person.displayNameJa}
-                    </Link>
-                  ))}
-                  {ekidenResults.slice(0, 3).map((result) => (
-                    <Link
-                      className="border border-[#ded8cc] px-3 py-1 text-[#8a1f2d] underline-offset-4 hover:underline"
-                      data-analytics-event="organization_to_competition_click"
-                      data-analytics-link-type="organization_header_competition"
-                      href={`/${locale}/competitions/${result.competitionEdition.slug}`}
-                      key={result.id}
-                    >
-                      {result.competitionEdition.shortName ?? result.competitionEdition.officialName}
-                    </Link>
-                  ))}
+                      {formatOrganizationType(organization.type, locale)}
+                    </span>
+                    {tasukiTheme.motif ? (
+                      <span
+                        className="rounded-full px-3 py-1 text-xs font-semibold"
+                        style={{ backgroundColor: tasukiTheme.tint, color: tasukiTheme.primary }}
+                      >
+                        {tasukiTheme.motif}
+                      </span>
+                    ) : null}
+                    {organization.prefecture ? (
+                      <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
+                        {organization.prefecture}
+                      </span>
+                    ) : null}
+                  </div>
+                  <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#0c1117] sm:text-5xl">
+                    {organization.nameJa}
+                  </h1>
+                  <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-600">{organizationSummary}</p>
+
+                  <div className="mt-5 flex flex-wrap gap-2 text-xs">
+                    {highlightedPeople.slice(0, 4).map((person) => (
+                      <Link
+                        className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-[#0c1117] transition hover:border-[#0c1117] hover:bg-[#0c1117] hover:text-white"
+                        data-analytics-event="player_profile_view"
+                        data-analytics-link-type="organization_header_player"
+                        href={`/${locale}/players/${person.slug}`}
+                        key={person.id}
+                      >
+                        {person.displayNameJa}
+                      </Link>
+                    ))}
+                    {ekidenResults.slice(0, 3).map((result) => (
+                      <Link
+                        className="rounded-full border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 transition hover:border-slate-400 hover:text-[#0c1117]"
+                        data-analytics-event="organization_to_competition_click"
+                        data-analytics-link-type="organization_header_competition"
+                        href={`/${locale}/competitions/${result.competitionEdition.slug}`}
+                        key={result.id}
+                      >
+                        {result.competitionEdition.shortName ?? result.competitionEdition.officialName}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
-                <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-                  {organizationStatItems.map((item) => (
-                    <div className="border border-[#e7e1d8] bg-[#fcfaf5] px-3 py-2" key={item.label}>
-                      <dt className="text-xs uppercase tracking-[0.12em] text-[#8b938e]">{item.label}</dt>
-                      <dd className="mt-1 text-lg font-semibold text-[#1f2421]">{item.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-              <div className="flex flex-col items-start gap-3">
+
                 {organization.websiteUrl ? (
-                  <a
-                    className="inline-flex items-center gap-1 text-sm font-medium text-[#8a1f2d] underline-offset-4 hover:underline"
-                    data-analytics-event="source_outbound_click"
-                    data-analytics-link-type="organization_website"
-                    href={organization.websiteUrl}
-                    rel="noreferrer"
-                    target="_blank"
-                  >
-                    {dictionary.organizations.website}
-                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  </a>
+                  <div className="flex shrink-0 flex-col items-start gap-3">
+                    <a
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#0c1117] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800"
+                      data-analytics-event="source_outbound_click"
+                      data-analytics-link-type="organization_website"
+                      href={organization.websiteUrl}
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      {dictionary.organizations.website}
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  </div>
                 ) : null}
               </div>
+
+              <dl className="mt-6 grid grid-cols-2 gap-3 border-t border-slate-100 pt-6 sm:grid-cols-4">
+                {organizationStatItems.map((item) => (
+                  <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3" key={item.label}>
+                    <dt className="font-mono text-[0.68rem] font-bold uppercase tracking-[0.14em] text-slate-500">
+                      {item.label}
+                    </dt>
+                    <dd className="stat-num mt-1 text-2xl font-extrabold text-[#0c1117]">{item.value}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           </header>
 
-          <section className="grid gap-5 lg:grid-cols-2">
-            <div className="border border-[#ded8cc] bg-white p-5">
-              <h2 className="text-lg font-semibold">{dictionary.organizations.currentPeople}</h2>
+          <section className="grid gap-6 lg:grid-cols-2">
+            <div className="panel">
+              <div className="flex items-center gap-2 border-b border-black/8 pb-3">
+                <Users className="h-4 w-4 text-[#9f1d2e]" aria-hidden="true" />
+                <h2 className="text-lg font-bold text-[#0f1412]">{dictionary.organizations.currentPeople}</h2>
+              </div>
               {currentMemberships.length > 0 ? (
                 <div className="mt-4 space-y-5">
                   {membershipSections.map((section) =>
                     section.current.length > 0 ? (
                       <div key={section.key}>
-                        <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-[#8a1f2d]">{section.label}</h3>
-                        <div className="mt-2 divide-y divide-[#e7e1d8]">
+                        <h3 className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-[#9f1d2e]">
+                          {section.label}
+                        </h3>
+                        <div className="mt-2 divide-y divide-black/6">
                           {section.current.map((membership) => (
                             <Link
-                              className="grid gap-2 py-3 text-sm transition hover:text-[#8a1f2d] sm:grid-cols-[1fr_auto]"
+                              className="grid gap-2 rounded-lg px-2 py-3 text-sm transition hover:bg-[#f5f4ef] hover:text-[#9f1d2e] sm:grid-cols-[1fr_auto]"
                               data-analytics-event="player_profile_view"
                               data-analytics-link-type="organization_current_player"
                               href={`/${locale}/players/${membership.person.slug}`}
                               key={membership.id}
                             >
-                              <span className="font-semibold">{membership.person.displayNameJa}</span>
-                              <span className="text-[#59615c]">
+                              <span className="font-bold text-[#0f1412]">{membership.person.displayNameJa}</span>
+                              <span className="stat-num font-mono text-xs text-[#646e69]">
                                 {formatMembershipSummary(membership.startDate, membership.startYear, membership.endDate, membership.endYear, membership.endState, false)}
                               </span>
                             </Link>
@@ -398,25 +443,30 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
               )}
             </div>
 
-            <div className="border border-[#ded8cc] bg-white p-5">
-              <h2 className="text-lg font-semibold">{dictionary.organizations.formerPeople}</h2>
+            <div className="panel">
+              <div className="flex items-center gap-2 border-b border-black/8 pb-3">
+                <Users className="h-4 w-4 text-[#173b32]" aria-hidden="true" />
+                <h2 className="text-lg font-bold text-[#0f1412]">{dictionary.organizations.formerPeople}</h2>
+              </div>
               {formerMemberships.length > 0 ? (
                 <div className="mt-4 space-y-5">
                   {membershipSections.map((section) =>
                     section.former.length > 0 ? (
                       <div key={section.key}>
-                        <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-[#8a1f2d]">{section.label}</h3>
-                        <div className="mt-2 divide-y divide-[#e7e1d8]">
+                        <h3 className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-[#173b32]">
+                          {section.label}
+                        </h3>
+                        <div className="mt-2 divide-y divide-black/6">
                           {section.former.map((membership) => (
                             <Link
-                              className="grid gap-2 py-3 text-sm transition hover:text-[#8a1f2d] sm:grid-cols-[1fr_auto]"
+                              className="grid gap-2 rounded-lg px-2 py-3 text-sm transition hover:bg-[#f5f4ef] hover:text-[#9f1d2e] sm:grid-cols-[1fr_auto]"
                               data-analytics-event="player_profile_view"
                               data-analytics-link-type="organization_former_player"
                               href={`/${locale}/players/${membership.person.slug}`}
                               key={membership.id}
                             >
-                              <span className="font-semibold">{membership.person.displayNameJa}</span>
-                              <span className="text-[#59615c]">
+                              <span className="font-bold text-[#0f1412]">{membership.person.displayNameJa}</span>
+                              <span className="stat-num font-mono text-xs text-[#646e69]">
                                 {formatMembershipSummary(membership.startDate, membership.startYear, membership.endDate, membership.endYear, membership.endState, true)}
                               </span>
                             </Link>
@@ -433,24 +483,26 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
           </section>
 
           {unknownMemberships.length > 0 ? (
-            <section className="border border-[#ded8cc] bg-white p-5">
-              <h2 className="text-lg font-semibold">{dictionary.organizations.unknownPeriodPeople}</h2>
+            <section className="panel">
+              <h2 className="text-lg font-bold text-[#0f1412]">{dictionary.organizations.unknownPeriodPeople}</h2>
               <div className="mt-4 space-y-5">
                 {unknownMembershipSections.map((section) =>
                   section.items.length > 0 ? (
                     <div key={section.key}>
-                      <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-[#8a1f2d]">{section.label}</h3>
-                      <div className="mt-2 divide-y divide-[#e7e1d8]">
+                      <h3 className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-[#9f1d2e]">
+                        {section.label}
+                      </h3>
+                      <div className="mt-2 divide-y divide-black/6">
                         {section.items.map((membership) => (
                           <Link
-                            className="grid gap-2 py-3 text-sm transition hover:text-[#8a1f2d] sm:grid-cols-[1fr_auto]"
+                            className="grid gap-2 rounded-lg px-2 py-3 text-sm transition hover:bg-[#f5f4ef] hover:text-[#9f1d2e] sm:grid-cols-[1fr_auto]"
                             data-analytics-event="player_profile_view"
                             data-analytics-link-type="organization_unknown_period_player"
                             href={`/${locale}/players/${membership.person.slug}`}
                             key={membership.id}
                           >
-                            <span className="font-semibold">{membership.person.displayNameJa}</span>
-                            <span className="text-[#59615c]">
+                            <span className="font-bold text-[#0f1412]">{membership.person.displayNameJa}</span>
+                            <span className="stat-num font-mono text-xs text-[#646e69]">
                               {membership.startYear != null
                                 ? `${membership.startYear} - ?`
                                 : dictionary.organizations.unknownPeriodLabel}
@@ -465,34 +517,52 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
             </section>
           ) : null}
 
-          <section className="border border-[#ded8cc] bg-white p-5">
-            <h2 className="text-lg font-semibold">{dictionary.organizations.ekidenResults}</h2>
+          <section className="panel">
+            <div className="flex items-center gap-2 border-b border-black/8 pb-3">
+              <Medal className="h-4 w-4 text-[#9f1d2e]" aria-hidden="true" />
+              <h2 className="text-lg font-bold text-[#0f1412]">{dictionary.organizations.ekidenResults}</h2>
+            </div>
             {ekidenResults.length > 0 ? (
               <div className="mt-4 overflow-x-auto">
                 <div className="min-w-[640px]">
-                  <div className="grid grid-cols-[1.2fr_1.3fr_120px_140px] bg-[#f2eee7] px-3 py-2 text-xs font-semibold text-[#59615c]">
+                  <div className="grid grid-cols-[1.2fr_1.3fr_120px_140px] rounded-lg bg-[#f0eee8] px-3.5 py-2.5 text-xs font-bold uppercase tracking-[0.06em] text-[#555e59]">
                     <span>{dictionary.organizations.competition}</span>
                     <span>{dictionary.organizations.edition}</span>
                     <span>{dictionary.organizations.finalRank}</span>
                     <span>{dictionary.organizations.finalMark}</span>
                   </div>
-                  <div className="divide-y divide-[#e7e1d8]">
-                    {ekidenResults.map((result) => (
-                      <Link
-                        className="grid grid-cols-[1.2fr_1.3fr_120px_140px] px-3 py-3 text-sm transition hover:bg-[#fbfaf7]"
-                        href={`/${locale}/competitions/${result.competitionEdition.slug}`}
-                        key={result.id}
-                      >
-                        <span>{result.competitionEdition.competition.nameJa}</span>
-                        <span className="font-medium text-[#8a1f2d]">
-                          {result.competitionEdition.shortName ?? result.competitionEdition.officialName}
-                        </span>
-                        <span className="text-[#59615c]">
-                          {formatRankWithNotes(result.finalRank, result.notes, locale) || dictionary.common.emptyDash}
-                        </span>
-                        <span className="text-[#59615c]">{result.finalMark ? formatRaceMark(result.finalMark, locale) : dictionary.common.emptyDash}</span>
-                      </Link>
-                    ))}
+                  <div className="divide-y divide-black/6">
+                    {ekidenResults.map((result) => {
+                      const rankBadge =
+                        result.finalRank === 1
+                          ? "bg-amber-400/20 text-amber-900 ring-1 ring-amber-500/40"
+                          : result.finalRank === 2
+                            ? "bg-slate-200 text-slate-800 ring-1 ring-slate-400/40"
+                            : result.finalRank === 3
+                              ? "bg-orange-200/70 text-orange-900 ring-1 ring-orange-400/40"
+                              : "bg-[#f5f4ef] text-[#36403b]";
+
+                      return (
+                        <Link
+                          className="grid grid-cols-[1.2fr_1.3fr_120px_140px] items-center px-3.5 py-3 text-sm transition hover:bg-[#faf9f5]"
+                          href={`/${locale}/competitions/${result.competitionEdition.slug}`}
+                          key={result.id}
+                        >
+                          <span className="text-[#36403b]">{result.competitionEdition.competition.nameJa}</span>
+                          <span className="font-bold text-[#9f1d2e]">
+                            {result.competitionEdition.shortName ?? result.competitionEdition.officialName}
+                          </span>
+                          <span>
+                            <span className={`stat-num inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${rankBadge}`}>
+                              {formatRankWithNotes(result.finalRank, result.notes, locale) || dictionary.common.emptyDash}
+                            </span>
+                          </span>
+                          <span className="stat-num font-mono text-xs font-semibold text-[#141917]">
+                            {result.finalMark ? formatRaceMark(result.finalMark, locale) : dictionary.common.emptyDash}
+                          </span>
+                        </Link>
+                      );
+                    })}
                   </div>
                 </div>
               </div>

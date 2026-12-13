@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, Search, X } from "lucide-react";
+import { BrandMark } from "@/components/brand-mark";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import type { Locale } from "@/lib/i18n";
 
@@ -12,6 +13,7 @@ type MobileSiteNavProps = {
   locale: Locale;
   siteLabel: string;
   siteName: string;
+  searchPlaceholder: string;
   currentPath: string;
   localeOptions: Array<{ value: Locale; label: string; href: string }>;
   primaryItems: NavigationItem[];
@@ -26,6 +28,7 @@ export function MobileSiteNav({
   locale,
   siteLabel,
   siteName,
+  searchPlaceholder,
   currentPath,
   localeOptions,
   primaryItems,
@@ -34,16 +37,21 @@ export function MobileSiteNav({
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#ded8cc] bg-[#fbfaf7]/95 backdrop-blur lg:hidden">
-      <div className="flex items-center justify-between gap-3 px-5 py-3">
-        <Link href={`/${locale}`} className="block min-w-0" onClick={() => setIsOpen(false)}>
-          <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-[#8a1f2d]">{siteLabel}</p>
-          <span className="block truncate text-lg font-semibold leading-tight">{siteName}</span>
+    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/92 text-[#0c1117] backdrop-blur-md lg:hidden">
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
+        <Link href={`/${locale}`} className="flex min-w-0 items-center gap-2.5" onClick={() => setIsOpen(false)}>
+          <BrandMark className="h-7 w-7 shrink-0" />
+          <div className="min-w-0">
+            <p className="truncate font-mono text-[0.6rem] font-bold uppercase tracking-[0.2em] text-slate-500">
+              {siteLabel}
+            </p>
+            <span className="block truncate text-base font-extrabold tracking-tight text-[#0c1117]">{siteName}</span>
+          </div>
         </Link>
         <div className="flex shrink-0 items-center gap-2">
           <LocaleSwitcher
             ariaLabel="Language"
-            className="w-[5.5rem]"
+            className="min-w-[6.2rem]"
             currentLocale={locale}
             options={localeOptions}
             variant="compact"
@@ -54,23 +62,43 @@ export function MobileSiteNav({
             aria-controls="mobile-site-navigation"
             aria-label={isOpen ? "Close navigation" : "Open navigation"}
             onClick={() => setIsOpen((open) => !open)}
-            className="inline-flex h-11 w-11 items-center justify-center border border-[#ded8cc] bg-white text-[#8a1f2d]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-[#0c1117] transition hover:bg-slate-100"
           >
-            {isOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+            {isOpen ? <X className="h-4 w-4" aria-hidden="true" /> : <Menu className="h-4 w-4" aria-hidden="true" />}
           </button>
         </div>
       </div>
+
       {isOpen && (
-        <div id="mobile-site-navigation" className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-[#ded8cc] bg-[#fbfaf7] px-5 py-4 shadow-lg">
-          <nav className="grid grid-cols-2 gap-2 text-sm font-medium" aria-label="Primary">
+        <div
+          id="mobile-site-navigation"
+          className="max-h-[calc(100dvh-4.25rem)] overflow-y-auto border-t border-slate-200/80 bg-white px-4 py-4 shadow-xl"
+        >
+          <form
+            action={`/${locale}/players`}
+            className="mb-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5"
+            onSubmit={() => setIsOpen(false)}
+          >
+            <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+            <input
+              type="search"
+              name="q"
+              placeholder={searchPlaceholder}
+              className="min-w-0 flex-1 bg-transparent text-sm text-[#0c1117] outline-none placeholder:text-slate-400"
+            />
+          </form>
+
+          <nav className="grid grid-cols-2 gap-2 text-sm font-semibold" aria-label="Primary">
             {primaryItems.map((item) => {
               const active = isActivePath(currentPath, item.href);
 
               return (
                 <Link
-                  className={active
-                    ? "border border-[#b53b4d] bg-[#8a1f2d] px-3 py-3 text-center text-white"
-                    : "border border-[#ded8cc] bg-white px-3 py-3 text-center text-[#59615c] transition hover:border-[#cfc7b8] hover:text-[#8a1f2d]"}
+                  className={
+                    active
+                      ? "rounded-xl bg-[#0c1117] px-3 py-3 text-center text-white shadow-xs"
+                      : "rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-center text-slate-700 transition hover:border-slate-300 hover:bg-white hover:text-[#0c1117]"
+                  }
                   href={`/${locale}${item.href}`}
                   key={item.href}
                   onClick={() => setIsOpen(false)}
@@ -80,15 +108,18 @@ export function MobileSiteNav({
               );
             })}
           </nav>
-          <nav className="mt-2 grid gap-2 text-sm" aria-label="Secondary">
+
+          <nav className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3 text-xs" aria-label="Secondary">
             {secondaryItems.map((item) => {
               const active = isActivePath(currentPath, item.href);
 
               return (
                 <Link
-                  className={active
-                    ? "border border-[#8a1f2d] bg-[#8a1f2d] px-3 py-3 text-center text-white shadow-sm"
-                    : "border border-[#ded8cc] bg-white px-3 py-3 text-center text-[#59615c] transition hover:border-[#cfc7b8] hover:text-[#8a1f2d]"}
+                  className={
+                    active
+                      ? "rounded-lg bg-slate-900 px-3 py-2 font-semibold text-white"
+                      : "rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-600 transition hover:bg-slate-50 hover:text-[#0c1117]"
+                  }
                   href={`/${locale}${item.href}`}
                   key={item.href}
                   onClick={() => setIsOpen(false)}

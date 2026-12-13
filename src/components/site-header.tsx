@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
+import { Search } from "lucide-react";
+import { BrandMark } from "@/components/brand-mark";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { MobileSiteNav } from "@/components/mobile-site-nav";
 import type { Locale } from "@/lib/i18n";
@@ -74,33 +76,29 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
         locale={locale}
         siteLabel={dictionary.site.label}
         siteName={dictionary.site.name}
+        searchPlaceholder={dictionary.common.homeSearchPlaceholder}
         currentPath={normalizedPath}
         localeOptions={localeOptions}
         primaryItems={navigationItems}
         secondaryItems={secondaryNavigationItems}
       />
 
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-72 flex-col overflow-y-auto overscroll-y-contain border-r border-[#d9d1c3] bg-[linear-gradient(180deg,#f8f4eb_0%,#f2ede2_100%)] lg:flex">
-        <div className="shrink-0 border-b border-[#d8cfbf] px-6 pt-8 pb-4">
-          <Link href={`/${locale}`} className="block">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#8a1f2d]">
-              {dictionary.site.label}
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-[0.02em] text-[#1f2421]">{dictionary.site.name}</h1>
-            <p className="mt-3 text-sm leading-6 text-[#59615c]">{dictionary.site.subtitle}</p>
-          </Link>
-          <LocaleSwitcher
-            ariaLabel="Language"
-            className="mt-4 w-36"
-            currentLocale={locale}
-            options={localeOptions}
-            variant="sidebar"
-          />
-        </div>
+      <header className="sticky top-0 z-40 hidden border-b border-slate-200/80 bg-white/92 text-[#0c1117] backdrop-blur-md lg:block">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-6 py-3">
+          <div className="flex items-center gap-8">
+            <Link href={`/${locale}`} className="group flex items-center gap-3">
+              <BrandMark className="h-8 w-8 shrink-0 transition-transform group-hover:scale-105" />
+              <div>
+                <p className="font-mono text-[0.62rem] font-bold uppercase tracking-[0.22em] text-slate-400">
+                  {dictionary.site.label}
+                </p>
+                <span className="block text-[1.05rem] font-extrabold tracking-tight text-[#0c1117]">
+                  {dictionary.site.name}
+                </span>
+              </div>
+            </Link>
 
-        <div className="min-h-0 flex-1 scroll-py-3 overflow-y-auto overscroll-y-contain [@media(max-height:26rem)]:flex-none [@media(max-height:26rem)]:overflow-visible">
-          <div className="flex min-h-full flex-col gap-6 px-6 pt-6 pb-8">
-            <nav className="flex flex-col gap-3" aria-label="Primary">
+            <nav className="flex items-center gap-1" aria-label="Primary">
               {navigationItems.map((item) => {
                 const active = isActivePath(normalizedPath, item.href);
 
@@ -108,43 +106,64 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
                   <Link
                     className={
                       active
-                        ? "border border-[#8a1f2d] bg-[#8a1f2d] px-4 py-4 text-white shadow-[0_12px_30px_rgba(138,31,45,0.16)]"
-                        : "border border-[#d8cfbf] bg-white/78 px-4 py-4 text-[#2d342f] transition hover:-translate-y-0.5 hover:border-[#c4b9a5] hover:bg-white"
+                        ? "rounded-full bg-[#0c1117] px-4 py-1.5 text-sm font-semibold text-white shadow-xs"
+                        : "rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-[#0c1117]"
                     }
                     href={`/${locale}${item.href}`}
                     key={item.href}
                   >
-                    <p className="text-lg font-semibold">{item.label}</p>
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <form
+              action={`/${locale}/players`}
+              className="flex w-48 items-center gap-2 rounded-full border border-slate-200 bg-slate-50/90 px-3.5 py-1.5 transition focus-within:w-60 focus-within:border-[#0c1117] focus-within:bg-white xl:w-56"
+            >
+              <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+              <input
+                type="search"
+                name="q"
+                placeholder={dictionary.common.search}
+                aria-label={dictionary.common.search}
+                className="min-w-0 flex-1 bg-transparent text-xs text-[#0c1117] outline-none placeholder:text-slate-400"
+              />
+            </form>
+
+            <nav className="flex items-center gap-1 border-l border-slate-200 pl-3" aria-label="Secondary">
+              {secondaryNavigationItems.map((item) => {
+                const active = isActivePath(normalizedPath, item.href);
+
+                return (
+                  <Link
+                    className={
+                      active
+                        ? "rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-[#0c1117]"
+                        : "rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-[#0c1117]"
+                    }
+                    href={`/${locale}${item.href}`}
+                    key={item.href}
+                  >
+                    {item.label}
                   </Link>
                 );
               })}
             </nav>
 
-            <div className="mt-auto space-y-5 border-t border-[#d8cfbf] pt-6">
-              <nav className="grid gap-3 text-sm" aria-label="Secondary">
-                {secondaryNavigationItems.map((item) => {
-                  const active = isActivePath(normalizedPath, item.href);
-
-                  return (
-                    <Link
-                      className={
-                        active
-                          ? "border border-[#8a1f2d] bg-[#8a1f2d] px-4 py-3 font-medium text-white shadow-[0_10px_24px_rgba(138,31,45,0.14)]"
-                          : "border border-[#d8cfbf] bg-white/82 px-4 py-3 text-[#2d342f] transition hover:-translate-y-0.5 hover:border-[#c4b9a5] hover:bg-white"
-                      }
-                      href={`/${locale}${item.href}`}
-                      key={item.href}
-                    >
-                      {item.label}
-                    </Link>
-                  );
-                })}
-              </nav>
-              <p className="text-sm leading-6 text-[#6a726d]">{dictionary.site.footer}</p>
-            </div>
+            <LocaleSwitcher
+              ariaLabel="Language"
+              className="w-28"
+              currentLocale={locale}
+              options={localeOptions}
+              variant="topbar"
+            />
           </div>
         </div>
-      </aside>
+      </header>
     </>
   );
 }

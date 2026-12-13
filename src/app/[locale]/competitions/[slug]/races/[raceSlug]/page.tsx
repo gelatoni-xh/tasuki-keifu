@@ -48,16 +48,26 @@ export default async function CompetitionRacePage({ params }: Props) {
     ],
   };
   return (
-    <div className="min-h-screen bg-[#fbfaf7] text-[#1f2421]">
+    <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c") }} />
       <SiteHeader locale={locale} path={path} />
-      <main className="mx-auto max-w-6xl space-y-6 px-5 py-10">
-        <Link className="text-sm text-[#8a1f2d] hover:underline" href={`/${locale}/competitions/${slug}`}>{edition.officialName}</Link>
-        <article className="border border-[#ded8cc] bg-white p-5">
-          <h1 className="text-2xl font-semibold">{edition.shortName ?? edition.officialName} {race.name}</h1>
-          <p className="mt-3 text-sm text-[#59615c]">{formatDiscipline(race.discipline, locale)} / {formatCompetitionDate(race.startsAt ?? edition.startsOn)} / {dictionary.competitions.resultCountLabel}: {race.raceResults.length}</p>
-          {source?.url ? <a className="mt-3 inline-block text-sm text-[#8a1f2d] hover:underline" href={source.url} target="_blank" rel="noreferrer">{dictionary.competitions.source}: {source.name}</a> : null}
-          {race.raceResults.length ? <RaceResultsTable locale={locale} results={race.raceResults} /> : <p className="mt-4 text-sm">{dictionary.competitions.emptyResults}</p>}
+      <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:py-10">
+        <Link className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-[#0c1117] shadow-2xs transition hover:border-[#0c1117]" href={`/${locale}/competitions/${slug}`}>
+          ← {edition.officialName}
+        </Link>
+        <article className="panel">
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#0c1117] sm:text-3xl">
+            {edition.shortName ?? edition.officialName} {race.name}
+          </h1>
+          <p className="stat-num mt-2 text-sm text-slate-500">
+            {formatDiscipline(race.discipline, locale)} / {formatCompetitionDate(race.startsAt ?? edition.startsOn)} / {dictionary.competitions.resultCountLabel}: {race.raceResults.length}
+          </p>
+          {source?.url ? (
+            <a className="mt-3 inline-block text-xs font-semibold text-slate-600 underline-offset-4 hover:text-[#0c1117] hover:underline" href={source.url} target="_blank" rel="noreferrer">
+              {dictionary.competitions.source}: {source.name}
+            </a>
+          ) : null}
+          {race.raceResults.length ? <RaceResultsTable locale={locale} results={race.raceResults} /> : <p className="mt-4 text-sm text-slate-500">{dictionary.competitions.emptyResults}</p>}
         </article>
       </main>
     </div>

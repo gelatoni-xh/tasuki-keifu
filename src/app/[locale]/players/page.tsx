@@ -12,6 +12,7 @@ import { JAPAN_PREFECTURES, isJapanPrefecture } from "@/lib/japan-prefectures";
 import { publicOrganizationTypes } from "@/lib/public-organizations";
 import { buildLocalizedUrl } from "@/lib/site";
 import { buildDirectoryMetadata, getDirectoryPage } from "@/lib/directory-metadata";
+import { getTasukiTheme } from "@/lib/tasuki-colors";
 import {
   getCurrentMembership,
   getHighSchoolMembership,
@@ -274,27 +275,26 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
   };
 
   return (
-    <div className="min-h-screen bg-[#fbfaf7] text-[#1f2421]">
+    <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(playersListJsonLd) }}
       />
       <SiteHeader locale={locale} path={pagePathWithQuery} />
-      <main className="px-5 py-10">
-        <div className="mx-auto max-w-6xl space-y-8">
-          <header className="space-y-3">
-            <div className="flex flex-col justify-between gap-4 border-b border-[#ded8cc] pb-6 sm:flex-row sm:items-end">
-              <div>
-                <h1 className="text-3xl font-semibold">{dictionary.players.listTitle}</h1>
-              </div>
-              <p className="text-sm font-medium text-[#8a1f2d]">
-                {interpolate(dictionary.players.resultCount, { count: totalPlayers })}
-              </p>
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
+        <div className="space-y-8">
+          <header className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
+            <div>
+              <p className="page-kicker">ATHLETES DIRECTORY</p>
+              <h1 className="page-title">{dictionary.players.listTitle}</h1>
             </div>
+            <p className="stat-num inline-flex items-center rounded-full border border-slate-200 bg-white px-4 py-1.5 font-mono text-xs font-bold text-[#0c1117] shadow-2xs">
+              {interpolate(dictionary.players.resultCount, { count: totalPlayers })}
+            </p>
           </header>
 
           <form
-            className="border border-[#ded8cc] bg-white p-4"
+            className="panel"
             action={`/${locale}/players`}
             data-analytics-event={hasActiveFilters ? "players_filter_apply" : "players_search_submit"}
             data-analytics-form="players_search"
@@ -302,10 +302,10 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
             <div className="grid gap-3 lg:grid-cols-[1.4fr_0.82fr_1.05fr_0.9fr_auto_auto]">
               <label className="filter-field">
                 <span className="filter-label">{dictionary.common.search}</span>
-                <div className="flex items-center gap-2 border border-[#cfc7b8] bg-[#fbfaf7] px-3 py-2">
-                  <Search className="h-4 w-4 shrink-0 text-[#8a1f2d]" aria-hidden="true" />
+                <div className="flex items-center gap-2 rounded-[0.65rem] border border-[#dbe2ea] bg-[#f8fafc] px-3 py-2 focus-within:border-[#0c1117] focus-within:bg-white">
+                  <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
                   <input
-                    className="w-full bg-transparent text-sm outline-none placeholder:text-[#8b938e]"
+                    className="w-full bg-transparent text-sm text-[#0c1117] outline-none placeholder:text-slate-400"
                     defaultValue={query}
                     name="q"
                     placeholder={dictionary.common.searchPlaceholder}
@@ -345,7 +345,7 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
               </label>
 
               <button
-                className="inline-flex items-center justify-center gap-2 self-end border border-[#8a1f2d] bg-[#8a1f2d] px-4 py-2 text-sm font-medium text-white"
+                className="inline-flex cursor-pointer items-center justify-center gap-2 self-end rounded-[0.65rem] bg-[#0c1117] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800"
                 type="submit"
               >
                 <Search className="h-4 w-4" aria-hidden="true" />
@@ -353,7 +353,7 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
               </button>
 
               <Link
-                className="inline-flex items-center justify-center gap-2 self-end border border-[#cfc7b8] px-4 py-2 text-sm font-medium text-[#59615c] transition hover:text-[#8a1f2d]"
+                className="inline-flex items-center justify-center gap-2 self-end rounded-[0.65rem] border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-[#0c1117]"
                 href={`/${locale}/players`}
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -362,20 +362,22 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
             </div>
           </form>
 
-          <section className="overflow-hidden border border-[#ded8cc] bg-white">
-            <div className="hidden grid-cols-[1.1fr_1fr_1fr_1.2fr] border-b border-[#ded8cc] bg-[#f2eee7] px-4 py-3 text-sm font-semibold text-[#59615c] md:grid">
+          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
+            <div className="hidden grid-cols-[1.15fr_1fr_1fr_1.2fr] border-b border-slate-200 bg-slate-50/90 px-5 py-3 text-xs font-bold uppercase tracking-[0.06em] text-slate-500 md:grid">
               <span>{dictionary.players.name}</span>
               <span>{dictionary.players.currentAffiliation}</span>
               <span>{dictionary.players.schoolHistory}</span>
               <span>{dictionary.players.personalBest}</span>
             </div>
             {totalPlayers > 0 ? (
-              <div className="divide-y divide-[#e7e1d8]">
+              <div className="divide-y divide-slate-100">
                 {paginatedPlayers.map((player) => {
                   const currentMembership = getCurrentMembership(player.memberships);
                   const displayedOrganization = currentMembership?.organization ?? getLatestRaceResultOrganization(player.raceResults);
                   const university = getUniversityMembership(player.memberships);
                   const highSchool = getHighSchoolMembership(player.memberships);
+                  const themeOrg = displayedOrganization ?? university?.organization ?? highSchool?.organization;
+                  const tasukiTheme = getTasukiTheme(themeOrg?.nameJa, themeOrg?.type);
                   const pbSummary = player.personalBests
                     .filter((pb) => ["m5000", "m10000", "half_marathon"].includes(pb.discipline))
                     .map((pb) => `${formatDiscipline(pb.discipline, locale)} ${pb.mark}`)
@@ -383,35 +385,46 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
 
                   return (
                     <Link
-                      className="grid grid-cols-2 gap-x-3 gap-y-2 px-3 py-2.5 text-[0.82rem] leading-snug transition hover:bg-[#fbfaf7] md:grid-cols-[1.1fr_1fr_1fr_1.2fr] md:gap-3 md:px-4 md:py-4 md:text-base md:leading-normal"
+                      className="group relative grid grid-cols-2 gap-x-3 gap-y-2 px-4 py-3.5 pl-5 text-[0.84rem] leading-snug transition hover:bg-slate-50/80 md:grid-cols-[1.15fr_1fr_1fr_1.2fr] md:items-center md:gap-4 md:px-5 md:py-4 md:pl-6 md:text-sm"
                       href={`/${locale}/players/${player.slug}`}
                       key={player.id}
                       data-analytics-event="player_profile_view"
                       data-analytics-link-type="players_list"
                     >
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-y-2.5 left-1.5 w-1 rounded-full transition-all group-hover:inset-y-1.5"
+                        style={{ backgroundColor: tasukiTheme.primary }}
+                      />
                       <span className="col-span-2 md:col-span-1">
-                        <strong className="mr-2 inline font-semibold md:mr-0 md:block">{player.displayNameJa}</strong>
-                        <span className="hidden text-sm text-[#59615c] md:inline">{player.displayNameRoman}</span>
-                        <span className="inline-flex border border-[#ded8cc] px-1.5 py-0.5 text-[0.65rem] text-[#8a1f2d] md:ml-0 md:mt-1 md:px-2 md:text-xs">
+                        <strong className="mr-2 inline text-base font-extrabold text-[#0c1117] md:mr-0 md:block">
+                          {player.displayNameJa}
+                        </strong>
+                        {player.displayNameRoman ? (
+                          <span className="hidden font-mono text-xs text-slate-400 md:inline">
+                            {player.displayNameRoman}
+                          </span>
+                        ) : null}
+                        <span className="ml-1 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[0.65rem] font-semibold text-slate-600 md:ml-0 md:mt-1 md:w-fit">
                           {formatPersonType(player.type, locale)}
                         </span>
                       </span>
-                      <span className="min-w-0">
-                        <span className="mr-1 text-[0.68rem] font-medium text-[#8b938e] md:mb-1 md:mr-0 md:block md:text-xs">
+                      <span className="min-w-0 font-semibold text-[#0c1117]">
+                        <span className="mr-1 text-[0.68rem] font-medium text-slate-400 md:mb-0.5 md:mr-0 md:block md:text-[0.7rem]">
                           {dictionary.players.currentAffiliation}
                         </span>
                         {displayedOrganization?.nameJa ?? dictionary.common.emptyDash}
                       </span>
-                      <span className="col-span-2 min-w-0 text-[0.76rem] text-[#59615c] md:col-span-1 md:text-sm">
-                        <span className="mr-1 text-[0.68rem] font-medium text-[#8b938e] md:mb-1 md:mr-0 md:block md:text-xs">
+                      <span className="col-span-2 min-w-0 text-xs text-slate-600 md:col-span-1">
+                        <span className="mr-1 text-[0.68rem] font-medium text-slate-400 md:mb-0.5 md:mr-0 md:block md:text-[0.7rem]">
                           {dictionary.players.schoolHistory}
                         </span>
                         <span className="md:block">{university?.organization.nameJa ?? dictionary.common.emptyDash}</span>
-                        <span className="mx-1 text-[#b7b1a7] md:hidden">/</span>
-                        <span className="md:block">{highSchool?.organization.nameJa ?? dictionary.common.emptyDash}</span>
+                        <span className="mx-1 text-slate-300 md:hidden">/</span>
+                        <span className="text-slate-500 md:block">{highSchool?.organization.nameJa ?? dictionary.common.emptyDash}</span>
                       </span>
-                      <span className="min-w-0 text-[0.76rem] text-[#59615c] md:text-sm">
-                        <span className="mr-1 text-[0.68rem] font-medium text-[#8b938e] md:mb-1 md:mr-0 md:block md:text-xs">
+                      <span className="stat-num min-w-0 font-mono text-xs font-medium text-slate-700">
+                        <span className="mr-1 font-sans text-[0.68rem] font-medium text-slate-400 md:mb-0.5 md:mr-0 md:block md:text-[0.7rem]">
                           {dictionary.players.personalBest}
                         </span>
                         {pbSummary || dictionary.common.emptyDash}
@@ -421,13 +434,13 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
                 })}
               </div>
             ) : (
-              <div className="px-4 py-10 text-center">
-                <h2 className="text-lg font-semibold">{dictionary.players.emptyTitle}</h2>
-                <p className="mt-2 text-sm text-[#59615c]">{dictionary.players.emptyDescription}</p>
-                <p className="mt-2 text-sm text-[#59615c]">{dictionary.common.noResultsHint}</p>
+              <div className="px-4 py-12 text-center">
+                <h2 className="text-lg font-bold text-[#0c1117]">{dictionary.players.emptyTitle}</h2>
+                <p className="mt-2 text-sm text-slate-500">{dictionary.players.emptyDescription}</p>
+                <p className="mt-2 text-sm text-slate-500">{dictionary.common.noResultsHint}</p>
                 <div className="mt-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
                   <Link
-                    className="inline-flex items-center justify-center gap-2 border border-[#8a1f2d] bg-[#8a1f2d] px-4 py-2 text-sm font-medium text-white"
+                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0c1117] px-5 py-2.5 text-sm font-bold text-white"
                     href={`/${locale}/players`}
                   >
                     {dictionary.common.reset}
@@ -438,8 +451,8 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
           </section>
 
           {totalPlayers > pageSize ? (
-            <nav className="flex flex-col items-center justify-between gap-3 border-t border-[#ded8cc] pt-4 sm:flex-row">
-              <p className="text-sm text-[#59615c]">
+            <nav className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 pt-5 sm:flex-row">
+              <p className="stat-num text-sm text-slate-500">
                 {interpolate(dictionary.players.pageSummary, {
                   current: currentPage,
                   total: totalPages,
@@ -448,10 +461,10 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <Link
                   aria-disabled={currentPage <= 1}
-                  className={`inline-flex items-center gap-1 border px-3 py-2 text-sm font-medium ${
+                  className={`inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm font-semibold ${
                     currentPage <= 1
-                      ? "pointer-events-none border-[#e7e1d8] text-[#b8b0a5]"
-                      : "border-[#cfc7b8] text-[#8a1f2d] hover:border-[#8a1f2d]"
+                      ? "pointer-events-none border-slate-200 text-slate-300"
+                      : "border-slate-200 bg-white text-[#0c1117] hover:border-[#0c1117]"
                   }`}
                   href={buildPlayersPath(locale, { ...paginationParams, page: currentPage - 1 })}
                 >
@@ -461,16 +474,16 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
                 <div className="flex flex-wrap items-center justify-center gap-1">
                   {paginationItems.map((item, index) =>
                     item === "ellipsis" ? (
-                      <span className="px-2 py-2 text-sm text-[#8b938e]" key={`ellipsis-${index}`}>
+                      <span className="px-2 py-2 text-sm text-slate-400" key={`ellipsis-${index}`}>
                         ...
                       </span>
                     ) : (
                       <Link
                         aria-current={item === currentPage ? "page" : undefined}
-                        className={`inline-flex h-9 min-w-9 items-center justify-center border px-3 text-sm font-medium ${
+                        className={`stat-num inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-3 text-sm font-semibold ${
                           item === currentPage
-                            ? "border-[#8a1f2d] bg-[#8a1f2d] text-white"
-                            : "border-[#cfc7b8] text-[#8a1f2d] hover:border-[#8a1f2d]"
+                            ? "border-[#0c1117] bg-[#0c1117] text-white"
+                            : "border-slate-200 bg-white text-slate-700 hover:border-[#0c1117] hover:text-[#0c1117]"
                         }`}
                         href={buildPlayersPath(locale, { ...paginationParams, page: item })}
                         key={item}
@@ -482,10 +495,10 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
                 </div>
                 <Link
                   aria-disabled={currentPage >= totalPages}
-                  className={`inline-flex items-center gap-1 border px-3 py-2 text-sm font-medium ${
+                  className={`inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm font-semibold ${
                     currentPage >= totalPages
-                      ? "pointer-events-none border-[#e7e1d8] text-[#b8b0a5]"
-                      : "border-[#cfc7b8] text-[#8a1f2d] hover:border-[#8a1f2d]"
+                      ? "pointer-events-none border-slate-200 text-slate-300"
+                      : "border-slate-200 bg-white text-[#0c1117] hover:border-[#0c1117]"
                   }`}
                   href={buildPlayersPath(locale, { ...paginationParams, page: currentPage + 1 })}
                 >
