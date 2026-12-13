@@ -1,11 +1,18 @@
-import type { OrganizationType } from "@prisma/client";
+import type { CompetitionType, OrganizationType } from "@prisma/client";
 import { isPublicOrganizationType } from "@/lib/public-organizations";
 
 export type SeoTier = "primary" | "secondary" | "thin";
 
 export const MIN_INDEXABLE_RACE_FINISHERS = 3;
 
-const organizationFallbackSlugPattern = /^(?:hs|jhs|club|univ)-|^organization-gov_/;
+export const ekidenCompetitionTypes: CompetitionType[] = [
+  "university_ekiden",
+  "high_school_ekiden",
+  "corporate_ekiden",
+  "mixed_ekiden",
+];
+
+const organizationFallbackSlugPattern = /^(?:hs|jhs|club|univ|org)-|^organization-gov_/;
 
 export function isOpaquePlayerSlug(slug: string) {
   return slug.startsWith("person-");
@@ -13,6 +20,14 @@ export function isOpaquePlayerSlug(slug: string) {
 
 export function isFallbackOrganizationSlug(slug: string) {
   return organizationFallbackSlugPattern.test(slug);
+}
+
+export function isEkidenCompetitionType(type: CompetitionType | null | undefined) {
+  if (!type) {
+    return false;
+  }
+
+  return ekidenCompetitionTypes.includes(type);
 }
 
 export function getPlayerSeoTier({
@@ -90,13 +105,13 @@ export function shouldIndexPlayerPage({
   personalBests: number;
   results: number;
 }) {
+  if (isOpaquePlayerSlug(slug)) {
+    return false;
+  }
+
   const seoTier = getPlayerSeoTier({ memberships, personalBests, results });
   if (isIndexableSeoTier(seoTier)) {
     return true;
-  }
-
-  if (isOpaquePlayerSlug(slug)) {
-    return false;
   }
 
   return memberships >= 1 || personalBests >= 1 || results >= 1;
@@ -119,16 +134,16 @@ export function shouldIndexOrganizationPage({
     return false;
   }
 
+  if (isFallbackOrganizationSlug(slug)) {
+    return false;
+  }
+
   const seoTier = getOrganizationSeoTier({ memberships, raceResults, teamResults });
   if (isIndexableSeoTier(seoTier)) {
     return true;
   }
 
-  if (isFallbackOrganizationSlug(slug)) {
-    return false;
-  }
-
-  return memberships >= 1 || raceResults >= 1 || teamResults >= 1;
+  return teamResults >= 1 || memberships >= 3 || raceResults >= 5;
 }
 
 export function shouldIndexCompetitionPage({
@@ -145,5 +160,19 @@ export function shouldIndexCompetitionPage({
     return true;
   }
 
-  return resultCount >= 1 || teamResultCount >= 1;
+  return teamResultCount >= 1;
+}
+
+export function shouldIndexCompetitionRacePage({
+  competitionType,
+  finisherCount,
+}: {
+  competitionType: CompetitionType | null | undefined;
+  finisherCount: number;
+}) {
+  if (!isEkidenCompetitionType(competitionType)) {
+    return false;
+  }
+
+  return finisherCount >= MIN_INDEXABLE_RACE_FINISHERS;
 }

@@ -71,6 +71,73 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: process.cwd(),
   },
+  async headers() {
+    return [
+      {
+        source: "/sitemap/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/robots.txt",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
+      {
+        source: "/ja",
+        headers: [
+          {
+            key: "CDN-Cache-Control",
+            value: "public, max-age=600, stale-while-revalidate=3600",
+          },
+        ],
+      },
+      {
+        source: "/ja/players/:slug",
+        headers: [
+          {
+            key: "CDN-Cache-Control",
+            value: "public, max-age=1800, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/ja/organizations/:slug",
+        headers: [
+          {
+            key: "CDN-Cache-Control",
+            value: "public, max-age=1800, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/ja/competitions/:slug",
+        headers: [
+          {
+            key: "CDN-Cache-Control",
+            value: "public, max-age=1800, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/ja/competitions/:slug/races/:raceSlug",
+        headers: [
+          {
+            key: "CDN-Cache-Control",
+            value: "public, max-age=1800, stale-while-revalidate=86400",
+          },
+        ],
+      },
+    ];
+  },
   async redirects() {
     return [
       {
