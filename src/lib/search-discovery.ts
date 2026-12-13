@@ -1,4 +1,5 @@
 import { publicCompetitionTypes } from "@/lib/public-competitions";
+import { publicOrganizationTypes } from "@/lib/public-organizations";
 import { prisma } from "@/lib/prisma";
 import {
   MIN_INDEXABLE_RACE_FINISHERS,
@@ -51,9 +52,15 @@ export async function getIndexablePlayers() {
 
 export async function getIndexableOrganizations() {
   const [organizations, changes] = await Promise.all([prisma.organization.findMany({
+    where: {
+      type: {
+        in: publicOrganizationTypes,
+      },
+    },
     select: {
       id: true,
       slug: true,
+      type: true,
       updatedAt: true,
       _count: {
         select: {
@@ -74,6 +81,7 @@ export async function getIndexableOrganizations() {
   return applyContentChanges(organizations, changes).filter((organization) =>
     shouldIndexOrganizationPage({
       slug: organization.slug,
+      type: organization.type,
       memberships: organization._count.memberships,
       raceResults: organization._count.raceResults,
       teamResults: organization._count.teamCompetitionResults,

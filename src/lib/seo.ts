@@ -1,3 +1,6 @@
+import type { OrganizationType } from "@prisma/client";
+import { isPublicOrganizationType } from "@/lib/public-organizations";
+
 export type SeoTier = "primary" | "secondary" | "thin";
 
 export const MIN_INDEXABLE_RACE_FINISHERS = 3;
@@ -101,15 +104,21 @@ export function shouldIndexPlayerPage({
 
 export function shouldIndexOrganizationPage({
   slug,
+  type,
   memberships,
   raceResults,
   teamResults,
 }: {
   slug: string;
+  type?: OrganizationType;
   memberships: number;
   raceResults: number;
   teamResults: number;
 }) {
+  if (type !== undefined && !isPublicOrganizationType(type)) {
+    return false;
+  }
+
   const seoTier = getOrganizationSeoTier({ memberships, raceResults, teamResults });
   if (isIndexableSeoTier(seoTier)) {
     return true;

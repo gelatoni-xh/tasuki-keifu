@@ -1,12 +1,23 @@
-import { unstable_cache } from "next/cache";
 import type { CompetitionType } from "@prisma/client";
+import { getScopeVersion } from "@/lib/cache-invalidation";
 import { prisma } from "@/lib/prisma";
 import { publicCompetitionTypes } from "@/lib/public-competitions";
 import { getEkidenAwards, rankFeaturedTeams } from "@/lib/home-highlights";
+import { getCachedValue } from "@/lib/server-cache";
 
 const ekidenTypes: CompetitionType[] = ["university_ekiden", "high_school_ekiden", "corporate_ekiden", "mixed_ekiden"];
+const HOME_DISCOVERY_CACHE_TTL_MS = 1000 * 60 * 60;
 
-export const getHomeDiscovery = unstable_cache(async () => {
+export async function getHomeDiscovery() {
+  const [competitionScopeVersion, playerScopeVersion] = await Promise.all([
+    getScopeVersion("competition-detail"),
+    getScopeVersion("player-detail"),
+  ]);
+
+  return getCachedValue(
+    `home-discovery:v2:${competitionScopeVersion}:${playerScopeVersion}`,
+    HOME_DISCOVERY_CACHE_TTL_MS,
+    async () => {
   const now = new Date();
   const [recentCompetitions, latestEkiden, teamGroups] = await Promise.all([
     prisma.competitionEdition.findMany({
@@ -90,4 +101,5 @@ export const getHomeDiscovery = unstable_cache(async () => {
     teamGroups: teamGroups.filter((group) => group.teams.length > 0),
     latestEkiden,
   };
-}, ["home-discovery-v2"], { revalidate: 3600, tags: ["home-discovery"] });
+  });
+}

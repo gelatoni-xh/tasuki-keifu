@@ -11,7 +11,7 @@ import {
   SourceType,
 } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { markToMilliseconds, upsertPersonalBestSnapshot } from "../scripts/lib/import-utils";
+import { markToMilliseconds, upsertPersonalBestSnapshot } from "./seed-helpers";
 import { normalizeJaForLookup, normalizePersonDisplayNameJa } from "../scripts/lib/name-normalization";
 import { normalizeCompetitionEditionNames } from "../scripts/lib/competition-edition-normalization";
 

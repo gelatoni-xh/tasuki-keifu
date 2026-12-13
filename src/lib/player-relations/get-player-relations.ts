@@ -1,17 +1,18 @@
+import { getScopeVersion } from "@/lib/cache-invalidation";
 import { prisma } from "@/lib/prisma";
 import { createLogger } from "@/lib/logger";
 import { buildPlayerRelations } from "@/lib/player-relations/build-player-relations";
+import {
+  PLAYER_RELATION_CACHE_TTL_MS as CACHE_TTL_MS,
+  buildPlayerRelationScopeHash,
+  isPlayerRelationCacheFresh,
+} from "@/lib/player-relations/relation-cache-freshness";
 import type { PlayerRelationCachePayload } from "@/lib/player-relations/types";
 
-const CACHE_TTL_MS = 1000 * 60 * 30;
 const relationLogger = createLogger("player-relation-cache", {
   cache_backend: "postgres_table",
   cache_namespace: "player-relations",
 });
-
-function isFresh(generatedAt: Date) {
-  return Date.now() - generatedAt.getTime() < CACHE_TTL_MS;
-}
 
 function isRelationPayload(value: unknown): value is PlayerRelationCachePayload {
   if (!value || typeof value !== "object") {
@@ -42,15 +43,19 @@ function isRelationPayload(value: unknown): value is PlayerRelationCachePayload 
 
 export async function getPlayerRelations(personId: string) {
   const startedAt = Date.now();
-  const cached = await prisma.playerRelationCache.findUnique({
-    where: { personId },
-    select: {
-      payload: true,
-      generatedAt: true,
-    },
-  });
+  const [cached, playerScopeVersion] = await Promise.all([
+    prisma.playerRelationCache.findUnique({
+      where: { personId },
+      select: {
+        payload: true,
+        generatedAt: true,
+        sourceHash: true,
+      },
+    }),
+    getScopeVersion("player-detail"),
+  ]);
 
-  if (cached && isFresh(cached.generatedAt) && isRelationPayload(cached.payload)) {
+  if (cached && isPlayerRelationCacheFresh(cached, playerScopeVersion) && isRelationPayload(cached.payload)) {
     relationLogger.info("relation_cache_hit", {
       person_id: personId,
       duration_ms: Date.now() - startedAt,
@@ -74,17 +79,21 @@ export async function getPlayerRelations(personId: string) {
     relation_count: payload.topRelations.length,
   });
 
+  const sourceHash = buildPlayerRelationScopeHash(playerScopeVersion);
+
   try {
     await prisma.playerRelationCache.upsert({
       where: { personId },
       update: {
         payload,
         generatedAt: new Date(payload.generatedAt),
+        sourceHash,
       },
       create: {
         personId,
         payload,
         generatedAt: new Date(payload.generatedAt),
+        sourceHash,
       },
     });
     relationLogger.info("relation_cache_upsert_success", {

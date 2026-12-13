@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { formatDiscipline, formatOrganizationType, formatPersonType } from "@/lib/format";
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
 import { JAPAN_PREFECTURES, isJapanPrefecture } from "@/lib/japan-prefectures";
+import { publicOrganizationTypes } from "@/lib/public-organizations";
 import { buildLocalizedUrl } from "@/lib/site";
 import { buildDirectoryMetadata, getDirectoryPage } from "@/lib/directory-metadata";
 import {
@@ -56,14 +57,6 @@ export async function generateMetadata({ params, searchParams }: Pick<PlayersPag
 
 const allowedStatuses: DataStatus[] = ["verified", "pending", "conflicting", "missing"];
 const pageSize = 10;
-const allowedOrganizationTypes: OrganizationType[] = [
-  "junior_high_school",
-  "high_school",
-  "university",
-  "prefecture_representative",
-  "student_union_select",
-  "corporate_team",
-];
 
 function normalizeJaSearchQuery(value: string) {
   return value.replace(/　/g, " ").replace(/\s+/g, "");
@@ -117,7 +110,7 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
   const dictionary = getDictionary(locale);
   const query = queryParams.q?.trim() ?? "";
   const normalizedJaQuery = normalizeJaSearchQuery(query);
-  const requestedOrganizationType = allowedOrganizationTypes.includes(queryParams.organizationType as OrganizationType)
+  const requestedOrganizationType = publicOrganizationTypes.includes(queryParams.organizationType as OrganizationType)
     ? (queryParams.organizationType as OrganizationType)
     : "";
   const organizationSlug = queryParams.organization?.trim() ?? "";
@@ -125,6 +118,7 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
     ? await prisma.organization.findFirst({
         where: {
           slug: organizationSlug,
+          type: { in: publicOrganizationTypes },
           OR: [{ memberships: { some: {} } }, { raceResults: { some: { organizationId: { not: null } } } }],
         },
       })
@@ -148,56 +142,71 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
 
   const organizationOptions = await prisma.organization.findMany({
     where: {
-      ...(organizationType ? { type: organizationType } : {}),
+      type: organizationType || { in: publicOrganizationTypes },
       OR: [{ memberships: { some: {} } }, { raceResults: { some: { organizationId: { not: null } } } }],
     },
     orderBy: [{ type: "asc" }, { nameJa: "asc" }],
   });
 
+  const playerWhereFilters: Prisma.PersonWhereInput[] = [];
+  if (query) {
+    playerWhereFilters.push({
+      OR: [
+        { displayNameJa: { contains: query, mode: "insensitive" } },
+        ...(normalizedJaQuery
+          ? [{ displayNameJaSearch: { contains: normalizedJaQuery, mode: "insensitive" as const } }]
+          : []),
+        { displayNameKana: { contains: query, mode: "insensitive" } },
+        { displayNameRoman: { contains: query, mode: "insensitive" } },
+        { displayNameZh: { contains: query, mode: "insensitive" } },
+        { displayNameEn: { contains: query, mode: "insensitive" } },
+        {
+          nameVariants: {
+            some: {
+              OR: [
+                { value: { contains: query, mode: "insensitive" } },
+                ...(normalizedJaQuery && normalizedJaQuery !== query
+                  ? [{ value: { contains: normalizedJaQuery, mode: "insensitive" as const } }]
+                  : []),
+              ],
+            },
+          },
+        },
+      ],
+    });
+  }
+  if (organizationSlug || organizationType) {
+    playerWhereFilters.push({
+      OR: [
+        {
+          memberships: {
+            some: {
+              organization: {
+                ...(organizationSlug ? { slug: organizationSlug } : {}),
+                ...(organizationType ? { type: organizationType } : {}),
+              },
+            },
+          },
+        },
+        {
+          raceResults: {
+            some: {
+              organizationId: { not: null },
+              organization: {
+                ...(organizationSlug ? { slug: organizationSlug } : {}),
+                ...(organizationType ? { type: organizationType } : {}),
+              },
+            },
+          },
+        },
+      ],
+    });
+  }
+
   const playerWhere: Prisma.PersonWhereInput = {
     ...(status ? { status } : {}),
     ...(hometown ? { hometown } : {}),
-    ...(query
-      ? {
-          OR: [
-            { displayNameJa: { contains: query, mode: "insensitive" } },
-            ...(normalizedJaQuery
-              ? [{ displayNameJaSearch: { contains: normalizedJaQuery, mode: "insensitive" as const } }]
-              : []),
-            { displayNameKana: { contains: query, mode: "insensitive" } },
-            { displayNameRoman: { contains: query, mode: "insensitive" } },
-            { displayNameZh: { contains: query, mode: "insensitive" } },
-            { displayNameEn: { contains: query, mode: "insensitive" } },
-          ],
-        }
-      : {}),
-    ...(organizationSlug || organizationType
-      ? {
-          OR: [
-            {
-              memberships: {
-                some: {
-                  organization: {
-                    ...(organizationSlug ? { slug: organizationSlug } : {}),
-                    ...(organizationType ? { type: organizationType } : {}),
-                  },
-                },
-              },
-            },
-            {
-              raceResults: {
-                some: {
-                  organizationId: { not: null },
-                  organization: {
-                    ...(organizationSlug ? { slug: organizationSlug } : {}),
-                    ...(organizationType ? { type: organizationType } : {}),
-                  },
-                },
-              },
-            },
-          ],
-        }
-      : {}),
+    ...(playerWhereFilters.length > 0 ? { AND: playerWhereFilters } : {}),
   };
 
   const totalPlayers = await prisma.person.count({
@@ -315,7 +324,7 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
                   type: organization.type,
                 }))}
                 organizationTypeLabel={dictionary.players.organizationTypeFilter}
-                organizationTypes={allowedOrganizationTypes.map((type) => ({
+                organizationTypes={publicOrganizationTypes.map((type) => ({
                   label: formatOrganizationType(type, locale),
                   value: type,
                 }))}

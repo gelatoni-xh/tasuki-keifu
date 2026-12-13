@@ -70,23 +70,17 @@ pnpm db:seed
 
 ## Data imports and maintenance
 
-Some import and maintenance entry-point scripts are not included in the public repository. The data-operation commands below require those scripts to be available locally.
-
-Import and maintenance scripts live alongside the website. Common commands include:
+Production event data is governed and written through the separate `tasuki-keifu-agent` (Governance v2) service rather than direct import scripts in this repository. Common maintenance commands include:
 
 ```sh
-pnpm import:hakone
-pnpm import:izumo
-pnpm generate:new-year-ekiden
-pnpm generate:national-prefectural-ekiden-men
-pnpm maint:audit-profile-coverage
+pnpm maint:pull-production-backup
+pnpm maint:audit-unconfirmed-organizations
 pnpm maint:recompute-player-relations
 ```
 
-- `scripts/imports/`: data generation and import entry points.
-- `scripts/maintenance/`: audit, backfill, and repair scripts.
-- `data/` and `tmp/`: local payloads, temporary files, and import artifacts.
-- Do not run `pnpm db:seed` during production deployment; business-data imports are a separate workflow.
+- `scripts/maintenance/`: audit, repair, and cleanup scripts (some local scripts are excluded from the public repository).
+- `data/` and `tmp/`: local temporary artifacts (gitignored).
+- Do not run `pnpm db:seed` during production deployment; business-data imports run through the governance agent.
 
 ## Repository layout
 
@@ -94,8 +88,7 @@ pnpm maint:recompute-player-relations
 - [`src/components`](./src/components): shared UI components
 - [`src/lib`](./src/lib): site configuration, localization, data utilities, and relationship logic
 - [`prisma`](./prisma): schema, migrations, and seed data
-- `scripts/imports/`: import entry points and payload generators
-- `scripts/maintenance/`: audits, repairs, backfills, and cleanup
+- `scripts/maintenance/`: audits, repairs, and cleanup
 - [`deploy`](./deploy): production deployment notes and example server configuration
 
 ## Deployment

@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { formatOrganizationType } from "@/lib/format";
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
 import { JAPAN_PREFECTURES, isJapanPrefecture } from "@/lib/japan-prefectures";
+import { publicOrganizationTypes } from "@/lib/public-organizations";
 import { buildLocalizedUrl } from "@/lib/site";
 import { buildDirectoryMetadata, getDirectoryPage } from "@/lib/directory-metadata";
 
@@ -46,14 +47,6 @@ export async function generateMetadata({ params, searchParams }: Pick<Organizati
   });
 }
 
-const allowedOrganizationTypes: OrganizationType[] = [
-  "junior_high_school",
-  "high_school",
-  "university",
-  "prefecture_representative",
-  "student_union_select",
-  "corporate_team",
-];
 const allowedStatuses: DataStatus[] = ["verified", "pending", "conflicting", "missing"];
 const pageSize = 10;
 
@@ -127,7 +120,7 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
   const dictionary = getDictionary(locale);
   const query = queryParams.q?.trim() ?? "";
   const normalizedQuery = normalizeSearchText(query);
-  const organizationType = allowedOrganizationTypes.includes(queryParams.type as OrganizationType)
+  const organizationType = publicOrganizationTypes.includes(queryParams.type as OrganizationType)
     ? (queryParams.type as OrganizationType)
     : "";
   const status = allowedStatuses.includes(queryParams.status as DataStatus)
@@ -137,11 +130,14 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
   const requestedPage = getDirectoryPage(queryParams.page);
   const organizations = await prisma.organization.findMany({
     where: {
-      ...(organizationType ? { type: organizationType } : {}),
+      type: organizationType || { in: publicOrganizationTypes },
       ...(status ? { status } : {}),
       ...(prefecture ? { prefecture } : {}),
     },
     include: {
+      nameVariants: {
+        select: { value: true },
+      },
       _count: {
         select: { memberships: true, raceResults: true, teamCompetitionResults: true },
       },
@@ -156,6 +152,7 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
           organization.nameZh,
           organization.nameEn,
           organization.shortName,
+          ...organization.nameVariants.map((variant) => variant.value),
         ].some((value) => includesNormalized(value, normalizedQuery)),
       )
     : organizations;
@@ -250,7 +247,7 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
                 <span className="filter-label">{dictionary.organizations.type}</span>
                 <select className="filter-input" defaultValue={organizationType} name="type">
                   <option value="">{dictionary.common.all}</option>
-                  {allowedOrganizationTypes.map((type) => (
+                  {publicOrganizationTypes.map((type) => (
                     <option key={type} value={type}>
                       {formatOrganizationType(type, locale)}
                     </option>

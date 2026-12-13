@@ -70,23 +70,17 @@ pnpm db:seed
 
 ## データ取り込みと保守
 
-一部の取り込み・保守用エントリースクリプトは公開リポジトリに含まれていません。以下のデータ操作コマンドには、対応するスクリプトをローカルに用意する必要があります。
-
-取り込み・保守スクリプトはサイト本体と同じリポジトリで管理しています。主なコマンドは次のとおりです。
+本番の大会データは、独立した `tasuki-keifu-agent`（Governance v2）が管理されたトランザクションで書き込みます。このリポジトリにはバックアップ取得や保守用コマンドを残しています。
 
 ```sh
-pnpm import:hakone
-pnpm import:izumo
-pnpm generate:new-year-ekiden
-pnpm generate:national-prefectural-ekiden-men
-pnpm maint:audit-profile-coverage
+pnpm maint:pull-production-backup
+pnpm maint:audit-unconfirmed-organizations
 pnpm maint:recompute-player-relations
 ```
 
-- `scripts/imports/`：データ生成・取り込みのエントリーポイント。
-- `scripts/maintenance/`：監査、補完、修正などの保守スクリプト。
-- `data/` と `tmp/`：ローカルの生成データ、一時ファイル、取り込み成果物。
-- 本番デプロイ時に `pnpm db:seed` を実行しないでください。業務データの取り込みは別の手順で行います。
+- `scripts/maintenance/`：監査、修正、クリーンアップ用スクリプト（一部ローカル専用）。
+- `data/` と `tmp/`：ローカルの一時成果物（gitignore 対象）。
+- 本番デプロイ時に `pnpm db:seed` を実行しないでください。業務データの取り込みはガバナンス Agent 側で行います。
 
 ## ディレクトリ構成
 
@@ -94,8 +88,7 @@ pnpm maint:recompute-player-relations
 - [`src/components`](./src/components)：共通 UI コンポーネント
 - [`src/lib`](./src/lib)：サイト設定、多言語対応、データ処理、関係構築ロジック
 - [`prisma`](./prisma)：スキーマ、マイグレーション、シードデータ
-- `scripts/imports/`：取り込み処理とデータ生成スクリプト
-- `scripts/maintenance/`：監査、修正、補完、クリーンアップ
+- `scripts/maintenance/`：監査、修正、クリーンアップ
 - [`deploy`](./deploy)：本番デプロイ手順とサーバー設定例
 
 ## デプロイ
