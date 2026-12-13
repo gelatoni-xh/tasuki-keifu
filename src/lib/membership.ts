@@ -19,9 +19,17 @@ export function sortMembershipsByStartDate(memberships: MembershipWithOrganizati
 }
 
 export function getCurrentMembership(memberships: MembershipWithOrganization[], now = new Date()) {
+  const startSortKey = (m: Pick<Membership, "startDate" | "startYear">) =>
+    m.startDate?.getTime() ?? (m.startYear != null ? Date.UTC(m.startYear, 0, 1) : 0);
+
   return (
-    getCurrentMemberships(memberships, now)
-      .sort((left, right) => getMembershipRolePriority(right.role) - getMembershipRolePriority(left.role))[0] ?? null
+    getCurrentMemberships(memberships, now).sort((left, right) => {
+      const roleDelta = getMembershipRolePriority(right.role) - getMembershipRolePriority(left.role);
+      if (roleDelta !== 0) return roleDelta;
+      const ongoingDelta = Number(right.endState === "ongoing") - Number(left.endState === "ongoing");
+      if (ongoingDelta !== 0) return ongoingDelta;
+      return startSortKey(right) - startSortKey(left);
+    })[0] ?? null
   );
 }
 
@@ -59,22 +67,50 @@ export function getUniversityMembership(memberships: MembershipWithOrganization[
 }
 
 export function isCurrentMembership(
-  membership: Pick<Membership, "startDate" | "endDate">,
+  membership: Pick<Membership, "startDate" | "endDate"> &
+    Partial<Pick<Membership, "startYear" | "endYear" | "endState">>,
   now = new Date(),
 ) {
-  if (!membership.startDate && !membership.endDate) {
+  if (membership.endState === "ended") {
     return false;
   }
 
-  const startsBeforeNow = !membership.startDate || membership.startDate <= now;
-  const hasNotEnded = !membership.endDate || membership.endDate >= now;
+  const currentYear = now.getUTCFullYear();
+  const startsBeforeNow = membership.startDate
+    ? membership.startDate <= now
+    : membership.startYear != null
+      ? membership.startYear <= currentYear
+      : true;
+  const hasNotEnded = membership.endDate
+    ? membership.endDate >= now
+    : membership.endYear != null
+      ? membership.endYear >= currentYear
+      : true;
+
+  if (membership.endState === "ongoing") {
+    return startsBeforeNow && hasNotEnded;
+  }
+
+  if (!membership.startDate && !membership.endDate) {
+    if (membership.startYear == null && membership.endYear == null) {
+      return false;
+    }
+    if (membership.endYear == null) {
+      return false;
+    }
+  }
 
   return startsBeforeNow && hasNotEnded;
 }
 
 export function isMembershipPeriodUnknown(
-  membership: Pick<Membership, "startDate" | "endDate" | "startYear" | "endYear">,
+  membership: Pick<Membership, "startDate" | "endDate" | "startYear" | "endYear"> &
+    Partial<Pick<Membership, "endState">>,
 ) {
+  if (membership.endState === "ongoing") {
+    return false;
+  }
+
   return !membership.startDate && !membership.endDate && !membership.startYear && !membership.endYear;
 }
 

@@ -84,6 +84,7 @@ export default async function ObservabilityPage({
   const resolutionLabel = (value: string) => ({
     unresolved: t("未解决", "Unresolved"),
     resolved: t("已解决", "Resolved"),
+    ignored: t("已忽略", "Ignored"),
     informational: t("提示信息", "Informational"),
     skipped: t("已跳过", "Skipped"),
   }[value] ?? value);

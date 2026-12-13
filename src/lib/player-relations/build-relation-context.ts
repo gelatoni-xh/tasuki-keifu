@@ -10,6 +10,7 @@ function buildMembershipWindows(
     endDate: Date | null;
     startYear: number | null;
     endYear: number | null;
+    endState: string | null;
   }>,
 ): MembershipWindow[] {
   return memberships.map((membership) => ({
@@ -19,6 +20,7 @@ function buildMembershipWindows(
     endDate: membership.endDate,
     startYear: membership.startYear,
     endYear: membership.endYear,
+    endState: membership.endState,
   }));
 }
 
@@ -39,6 +41,7 @@ export async function buildRelationContext(personId: string, relatedPersonIds: s
             endDate: true,
             startYear: true,
             endYear: true,
+            endState: true,
             organization: {
               select: {
                 type: true,
@@ -62,6 +65,7 @@ export async function buildRelationContext(personId: string, relatedPersonIds: s
             endDate: true,
             startYear: true,
             endYear: true,
+            endState: true,
             organization: {
               select: {
                 id: true,

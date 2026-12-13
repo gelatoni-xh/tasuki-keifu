@@ -41,8 +41,10 @@ sudo docker compose -f docker-compose.prod.yml up -d --build app
 Production deploy should normally run through GitHub Actions:
 
 ```text
-git push main -> build image archive -> upload to Ubuntu-3 -> docker load -> migrate deploy -> compose up
+git push main -> build image archive -> upload to Ubuntu-3 -> docker load -> conditional migrate deploy -> compose up
 ```
+
+The deploy workflow checks `_prisma_migrations` against `prisma/migrations/` first and automatically skips `prisma migrate deploy` when all migrations are already applied, avoiding redundant startup overhead on non-schema releases. Ubuntu-3 also provisions a persistent 2 GiB `/swapfile` (`vm.swappiness=10`) to cushion container build/reload spikes.
 
 Production logs:
 
@@ -88,15 +90,7 @@ Expected public behavior:
 
 Backup:
 
-```bash
-/opt/apps/tasuki-keifu/backup-db.sh
-```
-
-Cron:
-
-```text
-17 19 * * * ubuntu /opt/apps/tasuki-keifu/backup-db.sh >> /opt/apps/tasuki-keifu/backups/backup.log 2>&1
-```
+Production logical backups are pulled off-host from the Mac using `pnpm maint:pull-production-backup` (`scripts/local/pull-production-backup.sh`, scheduled by LaunchAgent `com.gelatoni.tasuki-keifu.backup-pull`) rather than a server-side cron script. See [`deploy/backup-local-pull.md`](./backup-local-pull.md) for backup pull, checksum verification, and isolated offline PostgreSQL restore steps.
 
 After adding DNS, issue HTTPS:
 

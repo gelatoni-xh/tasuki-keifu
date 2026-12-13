@@ -1,6 +1,6 @@
 # Governance V2 observability graph
 
-The graph in `src/lib/observability-graph.ts` is a reviewed presentation snapshot of the Agent's V2 workflow. It is not generated from runtime traces. The three top-level stages are normalization, membership governance, and person-fact governance. Dashed boxes inside the stages describe rules, LLM requests, and optional Web Search calls; they are not additional LangGraph nodes. The membership child Graph reflects Agent PR #51: six real stages, with a direct path from conflict collection to finalization when no substantive conflict exists.
+The graph in `src/lib/observability-graph.ts` is a reviewed presentation snapshot of the Agent's V2 workflow. It is not generated from runtime traces. The three top-level stages are normalization, membership governance, and person-fact governance. Dashed boxes inside the stages describe rules, LLM requests, and optional Web Search calls; they are not additional LangGraph nodes. The normalization stage includes a zero-dispute fast path skipping cross-check LLM when rules resolve every entity cleanly, and bounded-concurrency web research (default 2). The membership child Graph has nine real nodes (eight in a full batch plus `resolve_membership_organizations` in standalone `membership_only` mode), with a direct path from conflict collection to finalization when no substantive conflict exists; `person_facts_only` enters the person-facts child Graph directly.
 
 Before publishing an Agent workflow change, compare the Agent repository diff for:
 

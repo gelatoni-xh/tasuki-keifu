@@ -7,7 +7,7 @@ type Node = { id: string; label: Text; kind: Kind; checks?: readonly Text[]; tri
 const nodes: Node[] = [
   { id: "load_batch_context", label: ["加载批次上下文", "Load batch context", "バッチの文脈を読み込む"], kind: "graph" },
   { id: "organization_rules", label: ["组织规则投影", "Organization rules", "組織ルールの適用"], kind: "graph", checks: [
-    ["未确认组织类型（unknown、club、company）不建正式组织，仅在赛果中保留参赛名称快照。", "Unconfirmed organization types (unknown, club, company) do not create formal organizations and remain race-result name snapshots.", "未確定の組織種別（unknown・club・company）は正式組織を作成せず、競技結果の名称スナップショットとして保持する。"],
+    ["club 与 company 不建正式组织，仅保留参赛名称快照；unknown 先按规范名与别名精确检索已有正式组织，唯一命中时直接复用，否则仍降级为参赛名称快照且不自动新建。", "club and company never create formal organizations and remain race-result name snapshots; unknown first checks stored formal organizations by normalized name or alias, reusing a unique exact match and otherwise falling back to a snapshot without creating a new organization.", "club・company は正式組織を作成せず競技結果の名称スナップショットとして保持する。unknown はまず既存の正式組織を正規化名・別名で完全照合し、一意に一致した場合のみ再利用し、それ以外は新規作成せずスナップショットに留める。"],
     ["先复用来源映射与同批映射。", "Reuse source and same-batch mappings first.", "まず出典と同一バッチの対応付けを再利用する。"],
     ["名称规范化、类型兼容且只有一个候选时直接匹配。", "Match a sole candidate with normalized name and compatible type.", "正規化した名称と種別が一致する候補が一つなら対応付ける。"],
     ["无确定归属时保留独立来源组织。", "Keep a separate source organization when identity is uncertain.", "同一性が不明なら出典側の組織を独立して保持する。"],
@@ -15,7 +15,7 @@ const nodes: Node[] = [
   ] },
   { id: "organization_light_batch", label: ["组织轻量研究", "Organization triage", "組織の一次調査"], kind: "graph" },
   { id: "person_rules", label: ["人物身份规则投影", "Person identity rules", "人物同定ルールの適用"], kind: "graph", checks: [
-    ["检查来源映射、历史成绩、所属与生日。", "Check source mappings, historical results, affiliations and birth dates.", "出典の対応付け、過去の記録、所属、生年月日を確認する。"],
+    ["检查来源映射、历史成绩、所属与生日；候选召回兼容异体字、外文名片假名/拉丁文和轻量容错（仅扩大候选池，不放宽确定性自动匹配门槛）。", "Check source mappings, historical results, affiliations and birth dates; candidate recall covers kanji variants, katakana/Latin foreign names and lightweight typo recall (expanding candidate recall only, never loosening deterministic auto-matching).", "出典の対応付け、過去の記録、所属、生年月日を確認する。候補検索では異体字・カタカナ／ラテン表記・軽微な誤記も拾うが、確定的な自動一致の条件は緩めない。"],
     ["明确的生日或所属时间冲突阻止直接匹配。", "Explicit birth-date or affiliation-time conflicts block a direct match.", "生年月日や所属期間の明確な矛盾があれば直接照合しない。"],
     ["同名或同所属不足以确认同一人物；DNS 不是出场证明。", "Same name or affiliation alone is insufficient; DNS is not proof of participation.", "同名・同所属だけでは同一人物とせず、DNS は出場の証明としない。"],
   ] },
@@ -131,7 +131,7 @@ const nodes: Node[] = [
     ["同名、同读音、同所属都不足以单独确认；生日冲突不可匹配。", "Name, reading or affiliation alone is insufficient; conflicting birth dates cannot match.", "同名・同音・同所属だけでは確定せず、生年月日が矛盾すれば一致としない。"],
     ["同名同读音、同校且学年时间线相容的独立记录可综合支持同人，无需强制生日或注册号；核查实际矛盾与竞争候选。", "Independent records with matching name, reading and school and a compatible academic timeline can jointly support a match without a required birth date or registration number; check actual conflicts and competing candidates.", "同名・同じ読み・同じ学校で学年と時系列が整合する独立記録を総合して同一人物と判断でき、生年月日や登録番号は必須ではない。実際の矛盾と競合候補を確認する。"],
   ], outcomes: [["证据充分则匹配；均可排除则不同；否则未解决。", "Match with evidence, distinct if all are excluded, otherwise unresolved.", "証拠が十分なら一致、全候補を除外できれば別人、それ以外は未解決。"]] },
-  { id: "llm_cross", label: ["LLM · 交叉核查", "LLM · cross-check", "LLM · 横断検証"], kind: "llm", trigger: ["有来源数据；不联网。", "Source data exists; no web search.", "出典データがある場合。ウェブ検索なし。"], checks: [
+  { id: "llm_cross", label: ["LLM · 交叉核查", "LLM · cross-check", "LLM · 横断検証"], kind: "llm", trigger: ["存在需复核项或候选争议时触发（大组自动分片）；全员规则无争议解决时跳过；不联网。", "Runs when items need review or have competing candidates (large batches are chunked); skipped when all items resolve cleanly by deterministic rules; no web search.", "確認対象や競合候補がある場合に実行（大規模バッチは分割）。全件がルールのみで矛盾なく確定した場合は省略。ウェブ検索なし。"], checks: [
     ["找组织与人物判断中的实质矛盾、循环证据。", "Find substantive conflicts and circular evidence across organization and person decisions.", "組織と人物の判断にある実質的な矛盾や循環証拠を探す。"],
     ["DNS 不代表出场；成绩所属不自动证明 Membership。", "DNS is not participation; result affiliation does not prove membership.", "DNS は出場ではなく、記録上の所属だけで在籍を証明しない。"],
   ], outcomes: [["只提出问题；没有实质矛盾则返回空清单。", "Report issues only; return an empty list if none are substantive.", "問題のみ報告し、実質的な矛盾がなければ空リストを返す。"]] },
@@ -167,18 +167,18 @@ const nodes: Node[] = [
 const byId = Object.fromEntries(nodes.map((node) => [node.id, node])) as Record<string, Node>;
 const summaries: Record<string, Text> = {
   load_batch_context: ["读取批次数据和历史上下文，初始化治理状态。", "Load batch data and historical context; initialize governance state.", "バッチデータと過去の文脈を読み込み、処理状態を初期化する。"],
-  organization_light_batch: ["对未确定的组织候选进行批量 LLM 判断，不开放 Web Search。", "Batch LLM triage for uncertain organizations; no Web Search.", "未確定の組織候補を LLM で一括判定する。Web Search は使わない。"],
-  person_light_batch: ["对未确定的人物候选进行批量 LLM 判断，不开放 Web Search。", "Batch LLM triage for uncertain people; no Web Search.", "未確定の人物候補を LLM で一括判定する。Web Search は使わない。"],
-  prepare_cross_check: ["复制当前归一化状态，准备跨实体核查。", "Copy the current normalization state for cross-entity checks.", "現在の同定状態を複製し、エンティティ横断検証を準備する。"],
-  normalization_cross_check: ["核查组织、人物和证据之间的实质矛盾，只提出问题。", "Check substantive conflicts among organizations, people and evidence; report issues only.", "組織・人物・証拠の実質的な矛盾を調べ、問題のみ報告する。"],
+  organization_light_batch: ["对未确定的组织候选进行批量 LLM 判断（大组自动分片），不开放 Web Search。", "Batch LLM triage for uncertain organizations (automatically chunked for large batches); no Web Search.", "未確定の組織候補を LLM で一括判定する（大規模バッチは自動分割）。Web Search は使わない。"],
+  person_light_batch: ["对未确定的人物候选进行批量 LLM 判断（大组自动分片），不开放 Web Search。", "Batch LLM triage for uncertain people (automatically chunked for large batches); no Web Search.", "未確定の人物候補を LLM で一括判定する（大規模バッチは自動分割）。Web Search は使わない。"],
+  prepare_cross_check: ["复制当前归一化状态；若全批组织与人物均已由规则无争议解决，则跳过交叉核查与后续重研直接汇总。", "Copy the current normalization state; if every organization and person resolved cleanly via rules with zero disputes, skip cross-check and research directly to finalize.", "現在の同定状態を複製する。全件がルールのみで矛盾なく確定している場合は横断検証と追加調査を省略し、そのまま確定へ進む。"],
+  normalization_cross_check: ["核查组织、人物和证据之间的实质矛盾，只提出问题；大组按上限自动分片执行。", "Check substantive conflicts among organizations, people and evidence; report issues only, chunked automatically for large batches.", "組織・人物・証拠の実質的な矛盾を調べ、問題のみ報告する（大規模バッチは自動分割）。"],
   organization_adjudication: ["仅用独立组织证据补充裁决需复核的组织。", "Adjudicate organizations requiring review using independent organization evidence.", "独立した組織の証拠のみで、再確認が必要な組織を裁定する。"],
-  organization_network_research: ["逐个研究仍待确认的组织；模型可以按需搜索。", "Research uncertain organizations one by one; the model may search when needed.", "未確定の組織を個別に調査し、必要に応じて検索できる。"],
+  organization_network_research: ["按受控并发（默认 2）逐个研究仍待确认的组织；模型可以按需搜索。", "Research uncertain organizations with bounded concurrency (default 2); the model may search when needed.", "未確定の組織を制御された並列度（既定 2）で個別に調査し、必要に応じて検索できる。"],
   affected_person_reassessment: ["组织判断变化后，只重评受影响人物。", "Reassess only people affected by a changed organization decision.", "組織の判断が変わった場合、影響を受けた人物のみ再評価する。"],
-  normalization_deep_research: ["仅对符合身份疑难门槛的人物深研；可选 Web Search。", "Deep research only for eligible identity disputes; Web Search is available.", "条件を満たす人物同定の難件のみ詳細調査する。Web Search を利用できる。"],
+  normalization_deep_research: ["按受控并发（默认 2）仅对符合身份疑难门槛的人物深研；可选 Web Search。", "Deep research only for eligible identity disputes with bounded concurrency (default 2); Web Search is available.", "条件を満たす人物同定の難件のみ制御された並列度（既定 2）で詳細調査する。Web Search を利用できる。"],
   finalize_normalization: ["汇总实体映射，并根据输入决定后续治理路径。", "Finalize entity mappings and route to downstream governance as needed.", "エンティティの対応付けを確定し、入力に応じて後続の処理を選ぶ。"],
   govern_membership: ["编译子 Graph 包含九个真实节点（完整批次执行八个，单独运行前先补齐关系目标组织）；图中展开规则、条件分支和按人研究。", "This compiled child Graph has nine real nodes (eight in a full batch, plus organization resolution when run standalone), with rules, conditional routing and per-person research expanded here.", "このコンパイル済みサブ Graph は九つの実ノード（完全バッチでは八つ、単独実行時は所属先組織の同定を追加）で構成され、ルール・条件分岐・人物単位の調査を展開している。"],
   membership_rules: ["严格去重后整合来源履历、确认组织的参赛观察、学校时间窗口与冲突规则。", "After strict deduplication, combine source history, confirmed team observations, school windows and conflict rules.", "厳密に重複整理した後、出典履歴・確認済み組織の大会観測・学校期間・矛盾ルールを統合する。"],
-  membership_deep_research: ["每个冲突人物发起一次完整履历研究，模型可按需联网。", "Make one full-history research request for each person with conflicts; the model may search as needed.", "矛盾のある人物ごとに全履歴を一回調査し、必要に応じてウェブ検索できる。"],
+  membership_deep_research: ["按受控并发（默认 2）为每个冲突人物发起一次完整履历研究，模型可按需联网。", "Make one full-history research request per person with conflicts using bounded concurrency (default 2); the model may search as needed.", "矛盾のある人物ごとに制御された並列度（既定 2）で全履歴を一回調査し、必要に応じてウェブ検索できる。"],
   member_result: ["生成拟议履历新增、更新、严格重复删除和未解决事项，不直接写入业务数据库。", "Produce proposed affiliation creates, updates, strict duplicate deletions and unresolved issues without writing business data.", "所属履歴の新規・更新・厳密な重複削除案と未解決事項を作り、業務データベースへ直接書き込まない。"],
   verify_person_facts: ["个人事实子 Graph 比较出生日期、出身地、登录陆协和 PB，汇总冲突并校验决定；不调用 LLM。", "The person-facts child Graph compares birth date, hometown, registered association and PB, then collects conflicts and validates decisions; no LLM is called.", "人物情報サブ Graph は生年月日・出身地・登録陸協・PB を比較し、矛盾の集約と判断の検証を行います。LLM は呼び出しません。"],
   fact_result: ["生成拟议个人事实变更，不直接写入业务数据库。", "Produce proposed person-fact changes without writing business data directly.", "人物情報の変更案を作成し、業務データベースへ直接書き込まない。"],
@@ -192,7 +192,7 @@ const order = ["load_batch_context", "organization_rules", "organization_light_b
 const auxiliary: Array<[string, string, Text]> = [
   ["organization_light_batch", "llm_org", ["有组织候选", "Candidates", "組織候補あり"]],
   ["person_light_batch", "llm_person", ["有人物候选", "Candidates", "人物候補あり"]],
-  ["normalization_cross_check", "llm_cross", ["有来源数据", "Source data", "出典データあり"]],
+  ["normalization_cross_check", "llm_cross", ["存在争议或需核查", "Disputes / review needed", "確認対象あり"]],
   ["organization_adjudication", "llm_adjudicate", ["需复核组织", "Review needed", "再確認が必要"]],
   ["organization_network_research", "llm_org_net", ["待确认组织", "Uncertain organization", "未確定の組織"]],
   ["llm_org_net", "web_org", ["模型按需", "If needed", "必要に応じて"]],
@@ -214,6 +214,7 @@ export function buildGraphSource(language: GraphLanguage) {
   const lines = ["flowchart TB", `START(("${label(["开始", "Start", "開始"], language)}")) --> ${declaration(order[0], language)}`,
     `subgraph NORMALIZATION["${label(["01 · 实体归一化与交叉核查", "01 · Entity normalization and cross-check", "01 · エンティティ同定と横断検証"], language)}"]`, "direction TB"];
   for (let i = 1; i < order.length; i++) lines.push(edge(order[i - 1], declaration(order[i], language)));
+  lines.push(`prepare_cross_check -. "${label(["无争议规则直通", "Zero-dispute fast path", "矛盾なし直行"], language)}" .-> finalize_normalization`);
   for (const [from, to, text] of auxiliary.slice(0, 9)) lines.push(`${from} -. "${label(text, language)}" .-> ${declaration(to, language)}`);
   lines.push("end", `subgraph MEMBERSHIP["${label(["02 · 履历治理", "02 · Affiliation governance", "02 · 所属履歴の管理"], language)}"]`, "direction TB", declaration("govern_membership", language));
   lines.push(declaration("resolve_membership_organizations", language),
