@@ -152,12 +152,24 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
   }
 
   const now = new Date();
-  const unknownMemberships = organization.memberships.filter((membership) => isMembershipPeriodUnknown(membership));
-  const currentMemberships = organization.memberships.filter(
-    (membership) => !unknownMemberships.includes(membership) && isCurrentMembership(membership, now),
+  const currentYear = now.getUTCFullYear();
+  const isYearOnlyOngoing = (m: (typeof organization.memberships)[number]) =>
+    !m.startDate && !m.endDate && m.startYear != null && m.startYear <= currentYear &&
+    (m.endYear == null ? m.endState === "ongoing" : m.endYear >= currentYear);
+  const isYearOnlyUnknown = (m: (typeof organization.memberships)[number]) =>
+    !m.startDate && !m.endDate && m.startYear != null && m.endYear == null && m.endState === "unknown";
+  const unknownMemberships = organization.memberships.filter(
+    (membership) => isMembershipPeriodUnknown(membership) || isYearOnlyUnknown(membership),
   );
+  const unknownIds = new Set(unknownMemberships.map((m) => m.id));
+  const currentMemberships = organization.memberships.filter(
+    (membership) =>
+      !unknownIds.has(membership.id) &&
+      (isCurrentMembership(membership, now) || isYearOnlyOngoing(membership)),
+  );
+  const currentIds = new Set(currentMemberships.map((m) => m.id));
   const formerMemberships = organization.memberships.filter(
-    (membership) => !unknownMemberships.includes(membership) && !currentMemberships.includes(membership),
+    (membership) => !unknownIds.has(membership.id) && !currentIds.has(membership.id),
   );
   const currentByRole = groupMembershipsByRole(currentMemberships);
   const formerByRole = groupMembershipsByRole(formerMemberships);
@@ -165,9 +177,19 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
   const ekidenResults = organization.teamCompetitionResults.filter((result) =>
     result.competitionEdition.competition.type?.includes("ekiden"),
   );
-  const formatMembershipSummary = (startDate: Date | null, startYear: number | null, endDate: Date | null, endYear: number | null) => {
+  const formatMembershipSummary = (
+    startDate: Date | null,
+    startYear: number | null,
+    endDate: Date | null,
+    endYear: number | null,
+    endState?: string | null,
+    isFormer = false,
+  ) => {
     const start = formatDate(startDate) || startYear?.toString() || dictionary.common.emptyDash;
-    const end = formatDate(endDate) || endYear?.toString() || dictionary.common.present;
+    const end =
+      formatDate(endDate) ||
+      endYear?.toString() ||
+      (isFormer || endState === "ended" ? "?" : dictionary.common.present);
 
     return `${start} - ${end}`;
   };
@@ -367,7 +389,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
                             >
                               <span className="font-semibold">{membership.person.displayNameJa}</span>
                               <span className="text-[#59615c]">
-                                {formatMembershipSummary(membership.startDate, membership.startYear, membership.endDate, membership.endYear)}
+                                {formatMembershipSummary(membership.startDate, membership.startYear, membership.endDate, membership.endYear, membership.endState, false)}
                               </span>
                             </Link>
                           ))}
@@ -400,7 +422,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
                             >
                               <span className="font-semibold">{membership.person.displayNameJa}</span>
                               <span className="text-[#59615c]">
-                                {formatMembershipSummary(membership.startDate, membership.startYear, membership.endDate, membership.endYear)}
+                                {formatMembershipSummary(membership.startDate, membership.startYear, membership.endDate, membership.endYear, membership.endState, true)}
                               </span>
                             </Link>
                           ))}
@@ -433,7 +455,11 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
                             key={membership.id}
                           >
                             <span className="font-semibold">{membership.person.displayNameJa}</span>
-                            <span className="text-[#59615c]">{dictionary.organizations.unknownPeriodLabel}</span>
+                            <span className="text-[#59615c]">
+                              {membership.startYear != null
+                                ? `${membership.startYear} - ?`
+                                : dictionary.organizations.unknownPeriodLabel}
+                            </span>
                           </Link>
                         ))}
                       </div>

@@ -50,6 +50,14 @@ export default async function ObservabilityPage({
     completed_with_unresolved: t("已完成（有未解决）", "Completed with unresolved"),
     failed: t("失败", "Failed"),
     partial: t("部分完成", "Partial"),
+    succeeded: t("已成功", "Succeeded"),
+    skipped: t("已跳过", "Skipped"),
+    planned: t("已计划", "Planned"),
+    applied: t("已应用", "Applied"),
+    superseded: t("已替代", "Superseded"),
+    pending: t("待发送", "Pending"),
+    sending: t("发送中", "Sending"),
+    sent: t("已发送", "Sent"),
   }[value] ?? value);
   const modeLabel = (value: string) => ({
     dry_run: t("试运行", "Dry run"),
@@ -59,10 +67,24 @@ export default async function ObservabilityPage({
     create: t("新增", "Create"),
     update: t("更新", "Update"),
     delete: t("删除", "Delete"),
+    create_organization: t("新建组织", "Create organization"),
+    create_person: t("新建人物", "Create person"),
+    source_mapping: t("来源映射", "Source mapping"),
+    name_variant: t("名称变体", "Name variant"),
+    membership: t("更新履历", "Upsert affiliation"),
+    delete_membership: t("删除重复履历", "Delete duplicate affiliation"),
+    person_fact: t("更新个人事实", "Update person fact"),
+    personal_best: t("更新 PB", "Update PB"),
+    race_result: t("写入比赛成绩", "Upsert race result"),
+    team_result: t("写入队伍成绩", "Upsert team result"),
+    merge_person: t("合并人物", "Merge person"),
+    merge_organization: t("合并组织", "Merge organization"),
+    split_person: t("拆分人物", "Split person"),
   }[value] ?? value);
   const resolutionLabel = (value: string) => ({
     unresolved: t("未解决", "Unresolved"),
     resolved: t("已解决", "Resolved"),
+    informational: t("提示信息", "Informational"),
     skipped: t("已跳过", "Skipped"),
   }[value] ?? value);
   const severityLabel = (value: string) => ({
@@ -75,6 +97,12 @@ export default async function ObservabilityPage({
     person_fact_conflict: t("个人事实冲突", "Person fact conflict"),
     insufficient_evidence: t("证据不足", "Insufficient evidence"),
     identity_unresolved: t("身份未确定", "Identity unresolved"),
+    membership_conflict: t("履历冲突", "Affiliation conflict"),
+    membership_unresolved: t("履历未确定", "Affiliation unresolved"),
+    membership_organization_unresolved: t("履历组织未确定", "Affiliation organization unresolved"),
+    circular_evidence: t("循环证据", "Circular evidence"),
+    organization_variant: t("组织变体待核查", "Organization variant"),
+    organization_duplicate_candidates: t("存量组织重复候选", "Duplicate stored organizations"),
     research_budget_exhausted: t("研究预算耗尽", "Research budget exhausted"),
   }[value] ?? value);
   const data = detailView ? await getObservabilityOverview(query.task, signedIn) : null;
@@ -154,6 +182,11 @@ export default async function ObservabilityPage({
             <Badge>{modeLabel(current.mode)}</Badge>
           </div>
           <p className="break-all font-mono text-xs">{current.id}</p>
+          {signedIn && current.errorMessage && (
+            <p className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">
+              {t("失败原因", "Failure reason")}: {current.errorMessage}
+            </p>
+          )}
           {current.mode === "dry_run" && <p className="text-sm text-stone-600">{t("试运行只生成计划，不写入业务数据；下方统计保留该次运行的历史结果。", "A dry run produces plans without writing business data. The figures below preserve that run's historical results.")}</p>}
           <p>
             {t("导入", "Imported")} {number(current.summary?.importedRows)} ·{" "}
@@ -182,6 +215,9 @@ export default async function ObservabilityPage({
                   <div><dt className="text-stone-500">{t("尝试执行耗时", "Attempt time")}</dt><dd className="font-mono">{metric(metrics.attemptDurationMs, " ms")}</dd></div>
                   <div><dt className="text-stone-500">{t("重试耗时", "Retry time")}</dt><dd className="font-mono">{metric(metrics.retryDurationMs, " ms")}</dd></div>
                   <div><dt className="text-stone-500">{t("Agent 执行 / 累计耗时", "Agent runs / total time")}</dt><dd className="font-mono">{metric(metrics.agentExecutions)} / {metric(metrics.agentDurationMs, " ms")}</dd></div>
+                  {typeof metrics.codeCommitSha === "string" && metrics.codeCommitSha && (
+                    <div><dt className="text-stone-500">{t("代码版本", "Code commit")}</dt><dd className="font-mono">{metrics.codeCommitSha.slice(0, 12)}</dd></div>
+                  )}
                 </dl>
               </div>
               <div>
@@ -231,7 +267,18 @@ export default async function ObservabilityPage({
             <p className="text-sm">
               {t("当前节点", "Current node")}:{" "}
               <code>{batch.currentNode ?? "—"}</code>
+              {batch.attemptNo != null && (
+                <span className="ml-3 text-stone-500">
+                  {t("尝试", "Attempt")} #{batch.attemptNo}
+                  {batch.attemptStatus ? ` (${statusLabel(batch.attemptStatus)})` : ""}
+                </span>
+              )}
             </p>
+            {signedIn && batch.attemptError && (
+              <p className="text-xs text-red-800">
+                {t("尝试异常", "Attempt error")}: {batch.attemptError}
+              </p>
+            )}
             <p className="text-sm">
               {t("导入", "Imported")} {number(batch.summary?.importedRows)} ·{" "}
               {t("修复", "Repairs")} {number(batch.summary?.repairs)} ·{" "}
@@ -251,7 +298,7 @@ export default async function ObservabilityPage({
                       key={a.id}
                       className="border-t border-line pt-2 text-xs"
                     >
-                      <code>{a.agentKey}</code> · {a.status} · v{a.agentVersion}
+                      <code>{a.agentKey}</code> · {statusLabel(a.status)} · v{a.agentVersion}
                       <p className="mt-1 text-stone-500">
                         LLM {number(a.metrics?.llmCalls)} · {t("网络", "web")}{" "}
                         {number(a.metrics?.networkCalls)} · tokens{" "}
@@ -295,7 +342,7 @@ export default async function ObservabilityPage({
                           ].map(([key, label]) => <span key={key}>{label}: {metric((a.metrics?.normalizationSummary as Record<string, unknown> | undefined)?.[key])}</span>)}
                         </div>
                       )}
-                      {records(a.metrics?.researchCalls).length > 0 && (
+                      {signedIn && records(a.metrics?.researchCalls).length > 0 && (
                         <div className="mt-3 overflow-x-auto">
                           <table className="w-full text-left">
                             <caption className="text-left font-medium">{t("模型物理请求", "Physical model requests")}</caption>
@@ -321,15 +368,15 @@ export default async function ObservabilityPage({
         {data.findings.map((f) => (
           <article className="panel space-y-3" key={f.id}>
             <div className="flex flex-wrap gap-2">
+              <Badge>{f.unitType} {f.unitKey}</Badge>
               <Badge>{resolutionLabel(f.resolutionStatus)}</Badge>
               <Badge>{severityLabel(f.severity)}</Badge>
               <code className="text-xs">{findingCodeLabel(f.findingCode)}</code>
             </div>
             <p>{f.reason}</p>
             <p className="break-all text-xs text-stone-500">{f.subjectRef}</p>
-            {f.evidence
-              .filter((e) => e.url && /^https?:\/\//.test(e.url))
-              .map((e, i) => (
+            {f.evidence.map((e, i) =>
+              e.url && /^https?:\/\//.test(e.url) ? (
                 <p key={i} className="text-sm">
                   <a
                     href={e.url}
@@ -341,7 +388,13 @@ export default async function ObservabilityPage({
                   </a>
                   {e.quote && <span> — {e.quote.slice(0, 400)}</span>}
                 </p>
-              ))}
+              ) : (e.sourceKey || e.quote) ? (
+                <p key={i} className="break-all text-xs text-stone-600">
+                  {e.sourceKey && <code>{e.sourceKey}</code>}
+                  {e.quote && <span>{e.sourceKey ? " — " : ""}{e.quote.slice(0, 400)}</span>}
+                </p>
+              ) : null,
+            )}
           </article>
         ))}
         {!data.findings.length && (
@@ -398,8 +451,8 @@ export default async function ObservabilityPage({
       </>}
       <p className="text-xs text-stone-500">
         {t(
-          "最近 20 个任务；所选任务最多展示 300 个批次、100 条执行 / 问题 / 变更。",
-          "Latest 20 tasks; up to 300 batches and 100 executions / findings / changes for the selected task.",
+          "最近 20 个任务；所选任务最多展示 300 个批次、300 条最新尝试执行与 100 条问题 / 变更。",
+          "Latest 20 tasks; up to 300 batches, 300 latest-attempt executions, and 100 findings / changes for the selected task.",
         )}
       </p>
       </>}

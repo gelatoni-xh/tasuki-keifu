@@ -7,6 +7,7 @@ type Node = { id: string; label: Text; kind: Kind; checks?: readonly Text[]; tri
 const nodes: Node[] = [
   { id: "load_batch_context", label: ["加载批次上下文", "Load batch context", "バッチの文脈を読み込む"], kind: "graph" },
   { id: "organization_rules", label: ["组织规则投影", "Organization rules", "組織ルールの適用"], kind: "graph", checks: [
+    ["未确认组织类型（unknown、club、company）不建正式组织，仅在赛果中保留参赛名称快照。", "Unconfirmed organization types (unknown, club, company) do not create formal organizations and remain race-result name snapshots.", "未確定の組織種別（unknown・club・company）は正式組織を作成せず、競技結果の名称スナップショットとして保持する。"],
     ["先复用来源映射与同批映射。", "Reuse source and same-batch mappings first.", "まず出典と同一バッチの対応付けを再利用する。"],
     ["名称规范化、类型兼容且只有一个候选时直接匹配。", "Match a sole candidate with normalized name and compatible type.", "正規化した名称と種別が一致する候補が一つなら対応付ける。"],
     ["无确定归属时保留独立来源组织。", "Keep a separate source organization when identity is uncertain.", "同一性が不明なら出典側の組織を独立して保持する。"],
@@ -93,7 +94,7 @@ const nodes: Node[] = [
     ["来源可靠度至少为 3 时补空；已有日期不一致则保留原值并输出 unresolved。", "Fill an empty value only at reliability 3 or higher; preserve a conflicting existing date and report unresolved.", "信頼度 3 以上の出典で空欄を補完し、既存日付と異なる場合は上書きせず unresolved とする。"],
   ] },
   { id: "fact_hometown", label: ["规则 · 可靠来源补空籍贯", "Rule · fill missing hometown", "ルール · 信頼できる出典で出身地を補完"], kind: "internal", checks: [
-    ["跳过 DNS 和身份未解决的行。", "Skip DNS and unresolved identities.", "DNS と人物同定が未解決の行を除外する。"],
+    ["跳过身份未解决的行；DNS 保留为成绩状态，不跳过个人事实核验。", "Skip unresolved identities; DNS stays a result status and does not skip person-fact verification.", "人物同定が未解決の行を除外する。DNS は競技結果の状態として保持し、人物情報の検証は除外しない。"],
     ["只有原值为空且来源可靠度至少为 3 才补空。", "Fill only an empty value from a source with reliability at least 3.", "既存値が空で、出典の信頼度が 3 以上の場合だけ補完する。"],
     ["已有不同出身地不自动覆盖，记录为 unresolved 冲突；可靠度不足的候选记录为 unresolved。", "Do not overwrite a different existing hometown; report it as unresolved. Report candidates from low-reliability sources as unresolved too.", "異なる既存の出身地は自動上書きせず unresolved とする。信頼度が低い出典の候補も unresolved として記録する。"],
   ] },
@@ -104,7 +105,7 @@ const nodes: Node[] = [
     ["同值的新资料也推进证据日期；缺少日期、同日不同值、同批同人不同值均记录 unresolved。写入事务再次核验新旧，避免旧计划覆盖新值。", "Advance evidence dates even for unchanged values. Missing dates, same-day conflicts and conflicting rows for one person are unresolved. Recheck recency in the write transaction to reject stale plans.", "同じ値でも新しい資料の日付を記録する。日付不足、同日の異なる値、同一バッチ内の同人の矛盾は unresolved とする。書込時にも日付を再検証し、古い計画の上書きを防ぐ。"],
   ] },
   { id: "fact_pb", label: ["规则 · PB 项目 / 成绩 / 来源比较", "Rule · PB event / mark / source", "ルール · PB 種目／記録／出典の比較"], kind: "internal", checks: [
-    ["跳过 DNS、未确定身份和不支持的项目。", "Skip DNS, unresolved identities and unsupported events.", "DNS、人物同定が未解決の行、対象外種目を除外する。"],
+    ["跳过未确定身份和不支持的项目；DNS 保留为成绩状态，不跳过 PB 核验。", "Skip unresolved identities and unsupported events; DNS stays a result status and does not skip PB verification.", "人物同定が未解決の行と対象外種目を除外する。DNS は競技結果の状態として保持し、PB の検証は除外しない。"],
     ["成绩可解析且来源可靠度至少为 3。", "Require a valid mark and source reliability of at least 3.", "解析可能な記録と 3 以上の出典信頼度を要する。"],
     ["原值为空时新增；已有 PB 仅在同项目新成绩更快时更新。来源达到最低可信门槛后，不比较新旧来源评级或资料新旧；同批候选取最快值。PB 日期自动取对应赛事组日期并随更新写入。", "Create a missing PB; update an existing PB only with a faster mark in the same event. Once the source meets the minimum reliability threshold, neither relative source ratings nor source recency block an improvement. Keep the fastest candidate per batch. Set the PB date from the corresponding race group's date whenever the PB changes.", "未登録なら追加し、既存 PB は同種目でより速い記録の場合のみ更新する。出典が最低信頼度を満たせば、新旧出典の信頼度差や資料の新旧で改善を妨げない。同一バッチでは最速値を採用する。PB 日付は該当するレース組の日付を自動設定し、PB 更新時に保存する。"],
     ["来源缺失或可靠度低于 3、成绩无法解析、现有成绩不可比较时记录 unresolved；更慢或相同成绩正常跳过。", "Report unresolved when the source is missing or rated below 3, or the mark cannot be parsed or compared. Slower or equal marks are routine skips.", "出典がない、出典信頼度が 3 未満、または記録を解析・比較できない場合は unresolved とする。遅い記録や同記録は通常のスキップとする。"],
@@ -117,7 +118,7 @@ const nodes: Node[] = [
   ] },
   { id: "fact_result", label: ["拟议个人事实变更", "Proposed fact changes", "人物情報の変更案"], kind: "result" },
   { id: "aggregate_governance_result", label: ["汇总治理计划", "Assemble governance plan", "ガバナンス計画の集約"], kind: "result", checks: [
-    ["身份 unresolved、映射冲突或循环证据未解除的来源行保留为 unresolved，不生成该行的正式赛果或人物来源映射；履历日期冲突不阻止已确认身份的成绩独立写入。", "Keep rows with unresolved identity, mapping conflicts or circular evidence unresolved; do not create their race results or person source mappings. Affiliation-date conflicts do not block results for confirmed identities.", "人物同定の未解決・対応付けの矛盾・循環証拠が残る行は unresolved とし、その行の正式な競技結果や人物の出典対応付けを作成しません。所属期間の矛盾は、人物同定が確定した行の記録を妨げません。"],
+    ["身份 unresolved、映射冲突或循环证据未解除的来源行保留为 unresolved，不创建临时人物，也不生成该行的正式赛果或人物来源映射；履历日期冲突不阻止已确认身份的成绩独立写入。", "Keep rows with unresolved identity, mapping conflicts or circular evidence unresolved; do not create temporary people, race results or person source mappings for them. Affiliation-date conflicts do not block results for confirmed identities.", "人物同定の未解決・対応付けの矛盾・循環証拠が残る行は unresolved とし、仮人物・正式な競技結果・人物の出典対応付けを作成しません。所属期間の矛盾は、人物同定が確定した行の記録を妨げません。"],
   ] },
   { id: "business_writer", label: ["业务 Writer · 计划后写入", "Business Writer · persist after planning", "業務 Writer · 計画後に保存"], kind: "result", checks: [
     ["dry_run 仅保存计划；apply 在版本校验后通过事务写入。", "dry_run stores the plan only; apply writes in a transaction after version checks.", "dry_run は計画のみを保存し、apply はバージョン確認後にトランザクションで書き込む。"],
@@ -175,7 +176,7 @@ const summaries: Record<string, Text> = {
   affected_person_reassessment: ["组织判断变化后，只重评受影响人物。", "Reassess only people affected by a changed organization decision.", "組織の判断が変わった場合、影響を受けた人物のみ再評価する。"],
   normalization_deep_research: ["仅对符合身份疑难门槛的人物深研；可选 Web Search。", "Deep research only for eligible identity disputes; Web Search is available.", "条件を満たす人物同定の難件のみ詳細調査する。Web Search を利用できる。"],
   finalize_normalization: ["汇总实体映射，并根据输入决定后续治理路径。", "Finalize entity mappings and route to downstream governance as needed.", "エンティティの対応付けを確定し、入力に応じて後続の処理を選ぶ。"],
-  govern_membership: ["编译子 Graph 包含六个真实节点；图中展开规则、条件分支和按人研究。", "This compiled child Graph has six real nodes, with rules, conditional routing and per-person research expanded here.", "このコンパイル済みサブ Graph は六つの実ノードで構成され、ルール・条件分岐・人物単位の調査を展開している。"],
+  govern_membership: ["编译子 Graph 包含九个真实节点（完整批次执行八个，单独运行前先补齐关系目标组织）；图中展开规则、条件分支和按人研究。", "This compiled child Graph has nine real nodes (eight in a full batch, plus organization resolution when run standalone), with rules, conditional routing and per-person research expanded here.", "このコンパイル済みサブ Graph は九つの実ノード（完全バッチでは八つ、単独実行時は所属先組織の同定を追加）で構成され、ルール・条件分岐・人物単位の調査を展開している。"],
   membership_rules: ["严格去重后整合来源履历、确认组织的参赛观察、学校时间窗口与冲突规则。", "After strict deduplication, combine source history, confirmed team observations, school windows and conflict rules.", "厳密に重複整理した後、出典履歴・確認済み組織の大会観測・学校期間・矛盾ルールを統合する。"],
   membership_deep_research: ["每个冲突人物发起一次完整履历研究，模型可按需联网。", "Make one full-history research request for each person with conflicts; the model may search as needed.", "矛盾のある人物ごとに全履歴を一回調査し、必要に応じてウェブ検索できる。"],
   member_result: ["生成拟议履历新增、更新、严格重复删除和未解决事项，不直接写入业务数据库。", "Produce proposed affiliation creates, updates, strict duplicate deletions and unresolved issues without writing business data.", "所属履歴の新規・更新・厳密な重複削除案と未解決事項を作り、業務データベースへ直接書き込まない。"],
@@ -228,13 +229,14 @@ export function buildGraphSource(language: GraphLanguage) {
     "membership_deduplication -.-> member_dedup", "membership_rules -.-> member_source", "membership_timeline -.-> member_window", "collect_membership_conflicts -.-> member_conflict", "finalize_membership -.-> member_result");
   for (const [from, to, text] of auxiliary.slice(9)) lines.push(`${from} -. "${label(text, language)}" .-> ${declaration(to, language)}`);
   lines.push("end", `subgraph FACTS["${label(["03 · 个人事实治理", "03 · Person fact governance", "03 · 人物情報の管理"], language)}"]`, "direction TB", declaration("verify_person_facts", language));
+  lines.push(`PERSON_FACTS_ONLY(("${label(["个人事实单独运行", "Standalone Person Facts", "人物情報の単独実行"], language)}")) --> compare_person_facts`);
   for (const id of ["compare_person_facts", "fact_birth_date", "fact_hometown", "fact_registration", "fact_pb", "collect_person_fact_conflicts", "validate_person_fact_decisions", "fact_result"]) lines.push(declaration(id, language));
   lines.push("verify_person_facts --> compare_person_facts", "compare_person_facts -.-> fact_birth_date", "compare_person_facts -.-> fact_hometown", "compare_person_facts -.-> fact_registration", "compare_person_facts -.-> fact_pb", "compare_person_facts --> collect_person_fact_conflicts", "collect_person_fact_conflicts --> validate_person_fact_decisions", "validate_person_fact_decisions --> fact_result", "end");
-  lines.push(`finalize_normalization -. "${label(["有履历或关联组织", "Affiliation input", "所属情報あり"], language)}" .-> govern_membership`,
+  lines.push(`finalize_normalization -. "${label(["有履历、确认组织或既有履历", "Affiliation input or history", "所属情報または既存履歴あり"], language)}" .-> govern_membership`,
     `finalize_normalization -. "${label(["出生日期 / 籍贯 / 登录陆协 / PB", "Birth date / hometown / association / PB", "生年月日／出身地／登録陸協／PB"], language)}" .-> verify_person_facts`,
     `finalize_normalization -. "${label(["无需下游治理", "No downstream work", "後続処理なし"], language)}" .-> ${declaration("aggregate_governance_result", language)}`,
     `finalize_membership -. "${label(["还有个人事实待核查", "Person facts remain", "人物情報の確認あり"], language)}" .-> verify_person_facts`,
-    `finalize_membership -. "${label(["无需个人事实核查", "No fact check", "人物情報の確認なし"], language)}" .-> aggregate_governance_result`, "verify_person_facts --> aggregate_governance_result",
+    `finalize_membership -. "${label(["无需个人事实核查", "No fact check", "人物情報の確認なし"], language)}" .-> aggregate_governance_result`, "validate_person_fact_decisions --> aggregate_governance_result",
     "aggregate_governance_result --> business_writer", `business_writer --> END(("${label(["结束", "End", "終了"], language)}"))`);
   const classes: Record<Kind, string> = { graph: "fill:#e5f1f5,stroke:#5790a5,color:#244f60", child: "fill:#eee5ee,stroke:#967096,color:#63485f", internal: "fill:#fff8ed,stroke:#bd914b,color:#6d512b,stroke-dasharray:4 3", llm: "fill:#e5eef8,stroke:#427eae,color:#214b70,stroke-dasharray:4 3", web: "fill:#fff0e6,stroke:#cf8152,color:#7d472d,stroke-dasharray:4 3", result: "fill:#e7f0e3,stroke:#5b835e,color:#36523a" };
   for (const [kind, style] of Object.entries(classes)) lines.push(`classDef ${kind === "graph" ? "graphNode" : kind} ${style},stroke-width:1.5px;`);

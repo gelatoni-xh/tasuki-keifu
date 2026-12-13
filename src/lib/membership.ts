@@ -1,4 +1,4 @@
-import type { Membership, MembershipRole, Organization, PersonType, Race, RaceResult } from "@prisma/client";
+import type { Membership, MembershipRole, Organization, Race, RaceResult } from "@prisma/client";
 import type { Locale } from "@/lib/i18n";
 import { getDictionary } from "@/lib/i18n";
 
@@ -11,15 +11,11 @@ export type RaceResultWithOrganizationAndRace = RaceResult & {
   race: Pick<Race, "startsAt">;
 };
 
-export type MembershipOverlap = "overlap" | "not_overlap" | "unknown";
-
 export function sortMembershipsByStartDate(memberships: MembershipWithOrganization[]) {
-  return [...memberships].sort((a, b) => {
-    const aTime = a.startDate?.getTime() ?? 0;
-    const bTime = b.startDate?.getTime() ?? 0;
+  const startSortKey = (m: Pick<Membership, "startDate" | "startYear">) =>
+    m.startDate?.getTime() ?? (m.startYear != null ? Date.UTC(m.startYear, 0, 1) : 0);
 
-    return aTime - bTime;
-  });
+  return [...memberships].sort((a, b) => startSortKey(a) - startSortKey(b));
 }
 
 export function getCurrentMembership(memberships: MembershipWithOrganization[], now = new Date()) {
@@ -106,26 +102,6 @@ export function groupMembershipsByRole<T extends Pick<Membership, "role">>(membe
   };
 }
 
-export function derivePersonTypeFromMemberships(
-  memberships: Array<Pick<Membership, "role" | "startDate" | "endDate">>,
-  fallback: PersonType = "athlete",
-  now = new Date(),
-): PersonType {
-  const currentMemberships = memberships.filter((membership) => isCurrentMembership(membership, now));
-
-  if (currentMemberships.length > 0) {
-    return [...currentMemberships].sort(
-      (left, right) => getMembershipRolePriority(right.role) - getMembershipRolePriority(left.role),
-    )[0]?.role ?? fallback;
-  }
-
-  const latestHistoricalMembership = [...memberships]
-    .filter((membership) => membership.endDate)
-    .sort((left, right) => (right.endDate?.getTime() ?? 0) - (left.endDate?.getTime() ?? 0))[0];
-
-  return latestHistoricalMembership?.role ?? fallback;
-}
-
 function getAcademicYearStartYear(date: Date) {
   const month = date.getUTCMonth() + 1;
   const year = date.getUTCFullYear();
@@ -134,10 +110,10 @@ function getAcademicYearStartYear(date: Date) {
 }
 
 export function inferCurrentUniversityGrade(
-  membership: MembershipWithOrganization | null,
+  membership: Pick<Membership, "startDate" | "endDate" | "endState"> | null,
   now = new Date(),
 ) {
-  if (!membership?.startDate) {
+  if (!membership?.startDate || membership.endState === "ended") {
     return null;
   }
 
@@ -151,80 +127,31 @@ export function inferCurrentUniversityGrade(
   const startAcademicYear = getAcademicYearStartYear(membership.startDate);
   const currentAcademicYear = getAcademicYearStartYear(now);
   const grade = currentAcademicYear - startAcademicYear + 1;
+  const maxGrade = membership.endDate ? 6 : 4;
 
-  return grade > 0 ? grade : null;
+  return grade > 0 && grade <= maxGrade ? grade : null;
 }
 
-export function formatMembershipPeriod(membership: MembershipWithOrganization, locale: Locale = "ja") {
+export function formatMembershipPeriod(
+  membership: Pick<Membership, "startDate" | "endDate" | "startYear" | "endYear" | "endState">,
+  locale: Locale = "ja",
+) {
   const start = membership.startDate
-    ? `${membership.startDate.getFullYear()}`
-    : "";
-  const end = membership.endDate
-    ? `${membership.endDate.getFullYear()}`
-    : getDictionary(locale).common.present;
+    ? `${membership.startDate.getUTCFullYear()}`
+    : membership.startYear != null
+      ? `${membership.startYear}`
+      : "";
+  const endYearLabel = membership.endDate
+    ? `${membership.endDate.getUTCFullYear()}`
+    : membership.endYear != null
+      ? `${membership.endYear}`
+      : "";
 
-  if (!start && !membership.endDate) {
+  if (!start && !endYearLabel) {
     return "";
   }
 
+  const end = endYearLabel || (membership.endState === "ended" ? "?" : getDictionary(locale).common.present);
+
   return `${start || "?"} - ${end}`;
-}
-
-export function getMembershipOverlap(
-  first: Pick<Membership, "startDate" | "endDate" | "startYear" | "endYear">,
-  second: Pick<Membership, "startDate" | "endDate" | "startYear" | "endYear">,
-  now = new Date(),
-): MembershipOverlap {
-  if (first.startDate || first.endDate || second.startDate || second.endDate) {
-    if (!first.startDate || !second.startDate) {
-      return "unknown";
-    }
-
-    const firstEnd = first.endDate ?? now;
-    const secondEnd = second.endDate ?? now;
-
-    return first.startDate <= secondEnd && second.startDate <= firstEnd ? "overlap" : "not_overlap";
-  }
-
-  if (first.startYear && second.startYear) {
-    const firstEndYear = first.endYear ?? now.getFullYear();
-    const secondEndYear = second.endYear ?? now.getFullYear();
-
-    return first.startYear <= secondEndYear && second.startYear <= firstEndYear ? "overlap" : "not_overlap";
-  }
-
-  return "unknown";
-}
-
-function getMembershipTimelineBounds(
-  membership: Pick<Membership, "startDate" | "endDate" | "startYear" | "endYear">,
-  now = new Date(),
-) {
-  const start = membership.startYear ?? membership.startDate?.getUTCFullYear() ?? null;
-
-  if (!start) {
-    return null;
-  }
-
-  const end = membership.endYear ?? membership.endDate?.getUTCFullYear() ?? now.getUTCFullYear();
-
-  return { start, end };
-}
-
-export function getMembershipOverlapYears(
-  first: Pick<Membership, "startDate" | "endDate" | "startYear" | "endYear">,
-  second: Pick<Membership, "startDate" | "endDate" | "startYear" | "endYear">,
-  now = new Date(),
-) {
-  const firstBounds = getMembershipTimelineBounds(first, now);
-  const secondBounds = getMembershipTimelineBounds(second, now);
-
-  if (!firstBounds || !secondBounds) {
-    return 0;
-  }
-
-  const start = Math.max(firstBounds.start, secondBounds.start);
-  const end = Math.min(firstBounds.end, secondBounds.end);
-
-  return end > start ? end - start : 0;
 }
