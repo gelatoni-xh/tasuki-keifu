@@ -70,23 +70,17 @@ pnpm db:seed
 
 ## 数据导入与维护
 
-部分导入和维护入口脚本未包含在公开仓库中；下列数据操作命令需要先准备对应脚本。
-
-导入与维护脚本和主站代码放在同一仓库，常用命令包括：
+正式赛事数据由独立的 `tasuki-keifu-agent`（Governance v2）经受控事务写入，不再通过主站直写导入脚本写入业务表。本仓库保留数据库备份拉取与日常维护命令：
 
 ```sh
-pnpm import:hakone
-pnpm import:izumo
-pnpm generate:new-year-ekiden
-pnpm generate:national-prefectural-ekiden-men
-pnpm maint:audit-profile-coverage
+pnpm maint:pull-production-backup
+pnpm maint:audit-unconfirmed-organizations
 pnpm maint:recompute-player-relations
 ```
 
-- `scripts/imports/`：数据生成与导入入口。
-- `scripts/maintenance/`：审计、回填、修复等维护脚本。
-- `data/` 和 `tmp/`：本地生成的数据载荷、临时文件和导入产物。
-- 生产部署不应执行 `pnpm db:seed`；业务数据导入是独立流程。
+- `scripts/maintenance/`：审计、修复与清理脚本（部分本地脚本未纳入公开仓库）。
+- `data/` 和 `tmp/`：本地临时产物（已 gitignore）。
+- 生产部署不应执行 `pnpm db:seed`；业务数据导入由治理 Agent 独立完成。
 
 ## 仓库结构
 
@@ -94,8 +88,7 @@ pnpm maint:recompute-player-relations
 - [`src/components`](./src/components)：共享 UI 组件
 - [`src/lib`](./src/lib)：站点配置、多语言、数据工具与关系构建逻辑
 - [`prisma`](./prisma)：schema、迁移与种子数据
-- `scripts/imports/`：导入入口与数据载荷生成脚本
-- `scripts/maintenance/`：审计、修复、回填与清理脚本
+- `scripts/maintenance/`：审计、修复与清理脚本
 - [`deploy`](./deploy)：生产部署说明与服务器配置示例
 
 ## 部署

@@ -11,6 +11,12 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      force_migrate:
+        description: "Force running prisma migrate deploy even if all migrations appear applied"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -68,6 +74,7 @@ jobs:
         run: |
           docker build -t tasuki-keifu-app:latest .
           docker save tasuki-keifu-app:latest | gzip > tasuki-keifu-image.tar.gz
+          find prisma/migrations -mindepth 2 -maxdepth 2 -name migration.sql -exec dirname {} \; | xargs -r -n1 basename | LC_ALL=C sort > expected-migrations.txt
 
       - name: Copy deployment files
         uses: appleboy/scp-action@v1
@@ -75,7 +82,7 @@ jobs:
           host: ${{ secrets.UBUNTU3_HOST }}
           username: ${{ secrets.UBUNTU3_USER }}
           key: ${{ secrets.UBUNTU3_SSH_KEY }}
-          source: "tasuki-keifu-image.tar.gz,docker-compose.prod.yml"
+          source: "tasuki-keifu-image.tar.gz,docker-compose.prod.yml,expected-migrations.txt"
           target: "/tmp/tasuki-keifu-deploy"
 
       - name: Deploy on Ubuntu-3
@@ -89,9 +96,30 @@ jobs:
             mkdir -p /opt/apps/tasuki-keifu
             cp /tmp/tasuki-keifu-deploy/docker-compose.prod.yml /opt/apps/tasuki-keifu/docker-compose.prod.yml
             sudo docker load -i /tmp/tasuki-keifu-deploy/tasuki-keifu-image.tar.gz
+            rm -f /tmp/tasuki-keifu-deploy/tasuki-keifu-image.tar.gz
             cd /opt/apps/tasuki-keifu
             test -f .env.production
-            sudo docker compose -f docker-compose.prod.yml --env-file .env.production run --rm app pnpm prisma migrate deploy
+            need_migrate=false
+            if [ "${{ inputs.force_migrate == true }}" = "true" ]; then
+              echo "force_migrate enabled; running prisma migrate deploy."
+              need_migrate=true
+            elif sudo docker exec tasuki-keifu-postgres psql -U tasuki_keifu_user -d tasuki_keifu -At -c 'SELECT migration_name FROM public."_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL ORDER BY migration_name' > /tmp/tasuki-keifu-deploy/applied-migrations.txt 2>/dev/null; then
+              LC_ALL=C sort -u /tmp/tasuki-keifu-deploy/applied-migrations.txt > /tmp/tasuki-keifu-deploy/applied-migrations.sorted.txt
+              pending_migrations=$(LC_ALL=C comm -23 /tmp/tasuki-keifu-deploy/expected-migrations.txt /tmp/tasuki-keifu-deploy/applied-migrations.sorted.txt || true)
+              if [ -n "$pending_migrations" ]; then
+                echo "Pending Prisma migrations detected:"
+                printf '%s\n' "$pending_migrations"
+                need_migrate=true
+              else
+                echo "All $(wc -l < /tmp/tasuki-keifu-deploy/expected-migrations.txt) Prisma migrations are already applied; skipping prisma migrate deploy."
+              fi
+            else
+              echo "Could not inspect _prisma_migrations; falling back to prisma migrate deploy."
+              need_migrate=true
+            fi
+            if [ "$need_migrate" = "true" ]; then
+              sudo docker compose -f docker-compose.prod.yml --env-file .env.production run --rm app pnpm prisma migrate deploy
+            fi
             sudo docker compose -f docker-compose.prod.yml --env-file .env.production up -d app
             sudo docker image prune -f
             sleep 5

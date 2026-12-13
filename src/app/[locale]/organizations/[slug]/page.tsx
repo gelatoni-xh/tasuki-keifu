@@ -93,6 +93,7 @@ export async function generateMetadata({ params }: OrganizationDetailPageProps):
 
   if (!shouldIndexOrganizationPage({
     slug,
+    type: organization.type,
     memberships: organization._count.memberships,
     raceResults: organization._count.raceResults,
     teamResults: organization._count.teamCompetitionResults,
