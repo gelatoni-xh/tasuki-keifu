@@ -1,8 +1,9 @@
 import { prisma } from "@/lib/prisma";
-import { countOverlapYears, getStageLabel } from "@/lib/player-relations/relation-helpers";
+import { countOverlapYears, getStageLabel, windowsOverlap } from "@/lib/player-relations/relation-helpers";
 import type {
   HeadToHeadComparisonStatus,
   HeadToHeadMatch,
+  MembershipWindow,
   PlayerHeadToHeadPayload,
   PlayerRelationContext,
   RelationStageKey,
@@ -19,6 +20,7 @@ type SharedContextInput = {
     endDate: Date | null;
     startYear: number | null;
     endYear: number | null;
+    endState: string | null;
   }>;
 };
 
@@ -68,20 +70,16 @@ function compareResults({
   return { status, rankDiff, markDiffMillis };
 }
 
-function windowsOverlap(
-  left: SharedContextInput["memberships"][number],
-  right: SharedContextInput["memberships"][number],
-) {
-  const leftStart = left.startDate?.getUTCFullYear() ?? left.startYear;
-  const leftEnd = left.endDate?.getUTCFullYear() ?? left.endYear ?? new Date().getUTCFullYear();
-  const rightStart = right.startDate?.getUTCFullYear() ?? right.startYear;
-  const rightEnd = right.endDate?.getUTCFullYear() ?? right.endYear ?? new Date().getUTCFullYear();
-
-  if (leftStart === null || leftStart === undefined || rightStart === null || rightStart === undefined) {
-    return left.organizationId === right.organizationId;
-  }
-
-  return leftStart <= rightEnd && rightStart <= leftEnd;
+function toMembershipWindow(membership: SharedContextInput["memberships"][number]): MembershipWindow {
+  return {
+    organizationId: membership.organizationId,
+    organizationType: membership.organization.type,
+    startDate: membership.startDate,
+    endDate: membership.endDate,
+    startYear: membership.startYear,
+    endYear: membership.endYear,
+    endState: membership.endState,
+  };
 }
 
 function buildSharedContext(left: SharedContextInput, right: SharedContextInput): PlayerRelationContext {
@@ -93,12 +91,14 @@ function buildSharedContext(left: SharedContextInput, right: SharedContextInput)
   };
 
   for (const leftMembership of left.memberships) {
+    const leftWindow = toMembershipWindow(leftMembership);
     for (const rightMembership of right.memberships) {
       if (leftMembership.organizationId !== rightMembership.organizationId) {
         continue;
       }
 
-      if (!windowsOverlap(leftMembership, rightMembership)) {
+      const rightWindow = toMembershipWindow(rightMembership);
+      if (!windowsOverlap(leftWindow, rightWindow)) {
         continue;
       }
 
@@ -108,53 +108,11 @@ function buildSharedContext(left: SharedContextInput, right: SharedContextInput)
       }
 
       if (leftMembership.organization.type === "junior_high_school") {
-        teamOverlapYears.juniorHighSchool = Math.max(teamOverlapYears.juniorHighSchool, countOverlapYears({
-          organizationId: leftMembership.organizationId,
-          organizationType: leftMembership.organization.type,
-          startDate: leftMembership.startDate,
-          endDate: leftMembership.endDate,
-          startYear: leftMembership.startYear,
-          endYear: leftMembership.endYear,
-        }, {
-          organizationId: rightMembership.organizationId,
-          organizationType: rightMembership.organization.type,
-          startDate: rightMembership.startDate,
-          endDate: rightMembership.endDate,
-          startYear: rightMembership.startYear,
-          endYear: rightMembership.endYear,
-        }));
+        teamOverlapYears.juniorHighSchool = Math.max(teamOverlapYears.juniorHighSchool, countOverlapYears(leftWindow, rightWindow));
       } else if (leftMembership.organization.type === "high_school") {
-        teamOverlapYears.highSchool = Math.max(teamOverlapYears.highSchool, countOverlapYears({
-          organizationId: leftMembership.organizationId,
-          organizationType: leftMembership.organization.type,
-          startDate: leftMembership.startDate,
-          endDate: leftMembership.endDate,
-          startYear: leftMembership.startYear,
-          endYear: leftMembership.endYear,
-        }, {
-          organizationId: rightMembership.organizationId,
-          organizationType: rightMembership.organization.type,
-          startDate: rightMembership.startDate,
-          endDate: rightMembership.endDate,
-          startYear: rightMembership.startYear,
-          endYear: rightMembership.endYear,
-        }));
+        teamOverlapYears.highSchool = Math.max(teamOverlapYears.highSchool, countOverlapYears(leftWindow, rightWindow));
       } else if (leftMembership.organization.type === "university") {
-        teamOverlapYears.university = Math.max(teamOverlapYears.university, countOverlapYears({
-          organizationId: leftMembership.organizationId,
-          organizationType: leftMembership.organization.type,
-          startDate: leftMembership.startDate,
-          endDate: leftMembership.endDate,
-          startYear: leftMembership.startYear,
-          endYear: leftMembership.endYear,
-        }, {
-          organizationId: rightMembership.organizationId,
-          organizationType: rightMembership.organization.type,
-          startDate: rightMembership.startDate,
-          endDate: rightMembership.endDate,
-          startYear: rightMembership.startYear,
-          endYear: rightMembership.endYear,
-        }));
+        teamOverlapYears.university = Math.max(teamOverlapYears.university, countOverlapYears(leftWindow, rightWindow));
       }
     }
   }
@@ -223,6 +181,7 @@ export async function buildPlayerHeadToHead(leftPersonId: string, rightPersonId:
             endDate: true,
             startYear: true,
             endYear: true,
+            endState: true,
             organization: {
               select: {
                 type: true,
@@ -243,6 +202,7 @@ export async function buildPlayerHeadToHead(leftPersonId: string, rightPersonId:
             endDate: true,
             startYear: true,
             endYear: true,
+            endState: true,
             organization: {
               select: {
                 type: true,

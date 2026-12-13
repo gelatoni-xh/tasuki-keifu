@@ -6,7 +6,7 @@
 
 [访问日文站点](https://tasukikeifu.com/ja) · [访问英文站点](https://tasukikeifu.com/en) · [开发与数据概览](#项目范围)
 
-本仓库包含公开网站、基于 PostgreSQL / Prisma 的数据模型、赛事数据导入脚本和运维辅助脚本。
+本仓库包含公开网站、基于 PostgreSQL / Prisma 的数据模型、治理可观测性视图和运维辅助脚本。
 
 ## 项目范围
 

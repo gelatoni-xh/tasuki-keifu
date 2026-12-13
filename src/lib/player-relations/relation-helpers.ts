@@ -23,27 +23,50 @@ function toBoundaryYear(date: Date | null | undefined, fallback: number | null |
   return fallback ?? null;
 }
 
-export function windowsOverlap(left: MembershipWindow, right: MembershipWindow) {
-  const leftStart = toBoundaryYear(left.startDate, left.startYear);
-  const leftEnd = toBoundaryYear(left.endDate, left.endYear) ?? new Date().getUTCFullYear();
-  const rightStart = toBoundaryYear(right.startDate, right.startYear);
-  const rightEnd = toBoundaryYear(right.endDate, right.endYear) ?? new Date().getUTCFullYear();
+function resolveEndYear(window: MembershipWindow, currentYear: number) {
+  const explicitEnd = toBoundaryYear(window.endDate, window.endYear);
+  if (explicitEnd !== null) {
+    return explicitEnd;
+  }
 
-  if (leftStart === null || rightStart === null) {
-    return left.organizationId === right.organizationId;
+  if (window.endState === "ongoing") {
+    return currentYear;
+  }
+
+  return null;
+}
+
+export function windowsOverlap(left: MembershipWindow, right: MembershipWindow, now = new Date()) {
+  if (left.organizationId !== right.organizationId) {
+    return false;
+  }
+
+  const currentYear = now.getUTCFullYear();
+  const leftStart = toBoundaryYear(left.startDate, left.startYear);
+  const leftEnd = resolveEndYear(left, currentYear);
+  const rightStart = toBoundaryYear(right.startDate, right.startYear);
+  const rightEnd = resolveEndYear(right, currentYear);
+
+  if (leftStart === null || leftEnd === null || rightStart === null || rightEnd === null) {
+    return false;
   }
 
   return leftStart <= rightEnd && rightStart <= leftEnd;
 }
 
-export function countOverlapYears(left: MembershipWindow, right: MembershipWindow) {
+export function countOverlapYears(left: MembershipWindow, right: MembershipWindow, now = new Date()) {
+  if (left.organizationId !== right.organizationId) {
+    return 0;
+  }
+
+  const currentYear = now.getUTCFullYear();
   const leftStart = toBoundaryYear(left.startDate, left.startYear);
-  const leftEnd = toBoundaryYear(left.endDate, left.endYear) ?? new Date().getUTCFullYear();
+  const leftEnd = resolveEndYear(left, currentYear);
   const rightStart = toBoundaryYear(right.startDate, right.startYear);
-  const rightEnd = toBoundaryYear(right.endDate, right.endYear) ?? new Date().getUTCFullYear();
+  const rightEnd = resolveEndYear(right, currentYear);
 
   if (leftStart === null || leftEnd === null || rightStart === null || rightEnd === null) {
-    return left.organizationId === right.organizationId ? 1 : 0;
+    return 0;
   }
 
   const start = Math.max(leftStart, rightStart);

@@ -107,6 +107,7 @@ export type MembershipWindow = {
   endDate: Date | null;
   startYear: number | null;
   endYear: number | null;
+  endState?: string | null;
 };
 
 export type HeadToHeadComparisonStatus = "left_ahead" | "right_ahead" | "tie" | "not_comparable";

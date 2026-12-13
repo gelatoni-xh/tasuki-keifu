@@ -153,10 +153,6 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
   }
 
   const now = new Date();
-  const currentYear = now.getUTCFullYear();
-  const isYearOnlyOngoing = (m: (typeof organization.memberships)[number]) =>
-    !m.startDate && !m.endDate && m.startYear != null && m.startYear <= currentYear &&
-    (m.endYear == null ? m.endState === "ongoing" : m.endYear >= currentYear);
   const isYearOnlyUnknown = (m: (typeof organization.memberships)[number]) =>
     !m.startDate && !m.endDate && m.startYear != null && m.endYear == null && m.endState === "unknown";
   const unknownMemberships = organization.memberships.filter(
@@ -164,9 +160,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
   );
   const unknownIds = new Set(unknownMemberships.map((m) => m.id));
   const currentMemberships = organization.memberships.filter(
-    (membership) =>
-      !unknownIds.has(membership.id) &&
-      (isCurrentMembership(membership, now) || isYearOnlyOngoing(membership)),
+    (membership) => !unknownIds.has(membership.id) && isCurrentMembership(membership, now),
   );
   const currentIds = new Set(currentMemberships.map((m) => m.id));
   const formerMemberships = organization.memberships.filter(

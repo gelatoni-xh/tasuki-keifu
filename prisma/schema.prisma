@@ -816,6 +816,7 @@ model GovernanceBatch {
   rawPayloadRef String
   payloadHash   String
   payloadBytes  Int
+  payloadGzip   Bytes?
   recordCount   Int
   status        String                 @default("queued")
   summary       Json?

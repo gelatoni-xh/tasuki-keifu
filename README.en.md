@@ -6,7 +6,7 @@ Explore the connections between Japanese ekiden athletes and organizations acros
 
 [Japanese website](https://tasukikeifu.com/ja) · [English website](https://tasukikeifu.com/en) · [Development and data overview](#project-scope)
 
-This repository contains the public website, a PostgreSQL / Prisma data model, race-data import scripts, and operations utilities.
+This repository contains the public website, a PostgreSQL / Prisma data model, the governance observability dashboard, and operations utilities.
 
 ## Project scope
 
