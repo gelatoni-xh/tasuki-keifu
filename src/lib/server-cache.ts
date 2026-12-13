@@ -11,10 +11,25 @@ const globalForServerCache = globalThis as typeof globalThis & {
 };
 
 const cacheLogger = createLogger("server-cache");
+const MAX_CACHE_ENTRIES = 1000;
 const cacheStore = globalForServerCache.__tasukiServerCache ?? new Map<string, CacheEntry<unknown>>();
 
 if (!globalForServerCache.__tasukiServerCache) {
   globalForServerCache.__tasukiServerCache = cacheStore;
+}
+
+function pruneServerCache(now: number, maxEntries = MAX_CACHE_ENTRIES) {
+  if (cacheStore.size < maxEntries) return;
+  for (const [entryKey, entry] of cacheStore.entries()) {
+    if (!entry.promise && entry.expiresAt <= now) {
+      cacheStore.delete(entryKey);
+    }
+  }
+  while (cacheStore.size >= maxEntries) {
+    const oldestKey = cacheStore.keys().next().value;
+    if (oldestKey === undefined) break;
+    cacheStore.delete(oldestKey);
+  }
 }
 
 export async function getCachedValue<T>(
@@ -67,9 +82,12 @@ export async function getCachedValue<T>(
 
   const promise = loader()
     .then((value) => {
+      const settledAt = Date.now();
+      pruneServerCache(settledAt);
+      cacheStore.delete(key);
       cacheStore.set(key, {
         value,
-        expiresAt: Date.now() + ttlMs,
+        expiresAt: settledAt + ttlMs,
       });
 
       cacheLogger.info("cache_set", {

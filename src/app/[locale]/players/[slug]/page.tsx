@@ -371,7 +371,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
   const relationPreviewEntries = [...sharedRelationEntries, ...rivalRelationEntries];
   const relatedPlayerIds = relationPreviewEntries.map((entry: PlayerRelationEntry) => entry.relatedPersonId);
   const relatedPlayers = relatedPlayerIds.length > 0
-    ? await getCachedValue(`player:detail:${player.id}:related:${relatedPlayerIds.join(",")}`, PLAYER_DETAIL_CACHE_TTL_MS, async () =>
+    ? await getCachedValue(`player:detail:${playerScopeVersion}:${player.id}:related:${relatedPlayerIds.join(",")}`, PLAYER_DETAIL_CACHE_TTL_MS, async () =>
         prisma.person.findMany({
           where: {
             id: { in: relatedPlayerIds },

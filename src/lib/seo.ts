@@ -2,7 +2,7 @@ export type SeoTier = "primary" | "secondary" | "thin";
 
 export const MIN_INDEXABLE_RACE_FINISHERS = 3;
 
-const organizationFallbackSlugPattern = /^(hs|jhs|club|univ)-/;
+const organizationFallbackSlugPattern = /^(?:hs|jhs|club|univ)-|^organization-gov_/;
 
 export function isOpaquePlayerSlug(slug: string) {
   return slug.startsWith("person-");

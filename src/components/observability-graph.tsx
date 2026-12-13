@@ -70,7 +70,7 @@ export function ObservabilityGraph({ language }: { language: GraphLanguage }) {
     node?.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
   };
   const details = hovered ? graphNode(hovered) : null;
-  const alias = hovered && ({ organization_light_batch: "llm_org", person_light_batch: "llm_person", normalization_cross_check: "llm_cross", organization_adjudication: "llm_adjudicate", organization_network_research: "llm_org_net", affected_person_reassessment: "llm_reassess", normalization_deep_research: "llm_deep" } as Record<string, string>)[hovered];
+  const alias = hovered && ({ organization_light_batch: "llm_org", person_light_batch: "llm_person", normalization_cross_check: "llm_cross", organization_adjudication: "llm_adjudicate", organization_network_research: "llm_org_net", affected_person_reassessment: "llm_reassess", normalization_deep_research: "llm_deep", membership_deep_research: "llm_membership" } as Record<string, string>)[hovered];
   const inspection = alias ? graphNode(alias) : details;
   const sections = inspection ? [
     [text.trigger, inspection.trigger ? [inspection.trigger] : []],
