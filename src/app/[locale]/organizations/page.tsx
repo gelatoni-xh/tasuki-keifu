@@ -11,6 +11,7 @@ import { JAPAN_PREFECTURES, isJapanPrefecture } from "@/lib/japan-prefectures";
 import { publicOrganizationTypes } from "@/lib/public-organizations";
 import { buildLocalizedUrl } from "@/lib/site";
 import { buildDirectoryMetadata, getDirectoryPage } from "@/lib/directory-metadata";
+import { getTasukiTheme } from "@/lib/tasuki-colors";
 
 type OrganizationsPageProps = {
   params: Promise<{
@@ -206,7 +207,7 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
   };
 
   return (
-    <div className="min-h-screen bg-[#fbfaf7] text-[#1f2421]">
+    <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationsListJsonLd) }}
@@ -215,26 +216,27 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
         locale={locale}
         path={buildOrganizationsPath(locale, { q: query, type: organizationType, status, prefecture })}
       />
-      <main className="px-5 py-10">
-        <div className="mx-auto max-w-6xl space-y-8">
-          <header className="flex flex-col justify-between gap-4 border-b border-[#ded8cc] pb-6 sm:flex-row sm:items-end">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
+        <div className="space-y-8">
+          <header className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
             <div>
-              <h1 className="text-3xl font-semibold">{dictionary.organizations.listTitle}</h1>
-              <p className="mt-2 text-sm text-[#59615c]">{dictionary.organizations.listDescription}</p>
+              <p className="page-kicker">ORGANIZATIONS &amp; TEAMS</p>
+              <h1 className="page-title">{dictionary.organizations.listTitle}</h1>
+              <p className="page-description">{dictionary.organizations.listDescription}</p>
             </div>
-            <p className="text-sm font-medium text-[#8a1f2d]">
+            <p className="stat-num inline-flex items-center rounded-full border border-slate-200 bg-white px-4 py-1.5 font-mono text-xs font-bold text-[#0c1117] shadow-2xs">
               {interpolate(dictionary.organizations.resultCount, { count: filteredOrganizations.length })}
             </p>
           </header>
 
-          <form action={`/${locale}/organizations`} className="border border-[#ded8cc] bg-white p-4">
-            <div className="grid gap-3 lg:grid-cols-[1fr_0.8fr_0.75fr_0.85fr_auto_auto]">
+          <form action={`/${locale}/organizations`} className="panel">
+            <div className="grid gap-3 lg:grid-cols-[1.2fr_0.8fr_0.75fr_auto_auto]">
               <label className="filter-field">
                 <span className="filter-label">{dictionary.common.search}</span>
-                <div className="flex items-center gap-2 border border-[#cfc7b8] bg-[#fbfaf7] px-3 py-2">
-                  <Search className="h-4 w-4 shrink-0 text-[#8a1f2d]" aria-hidden="true" />
+                <div className="flex items-center gap-2 rounded-[0.65rem] border border-[#dbe2ea] bg-[#f8fafc] px-3 py-2 focus-within:border-[#0c1117] focus-within:bg-white">
+                  <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
                   <input
-                    className="w-full bg-transparent text-sm outline-none placeholder:text-[#8b938e]"
+                    className="w-full bg-transparent text-sm text-[#0c1117] outline-none placeholder:text-slate-400"
                     defaultValue={query}
                     name="q"
                     placeholder={dictionary.organizations.searchPlaceholder}
@@ -268,7 +270,7 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
               </label>
 
               <button
-                className="inline-flex items-center justify-center gap-2 self-end border border-[#8a1f2d] bg-[#8a1f2d] px-4 py-2 text-sm font-medium text-white"
+                className="inline-flex cursor-pointer items-center justify-center gap-2 self-end rounded-[0.65rem] bg-[#0c1117] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800"
                 type="submit"
               >
                 <Search className="h-4 w-4" aria-hidden="true" />
@@ -276,7 +278,7 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
               </button>
 
               <Link
-                className="inline-flex items-center justify-center gap-2 self-end border border-[#cfc7b8] px-4 py-2 text-sm font-medium text-[#59615c] transition hover:text-[#8a1f2d]"
+                className="inline-flex items-center justify-center gap-2 self-end rounded-[0.65rem] border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-[#0c1117]"
                 href={`/${locale}/organizations`}
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -285,50 +287,88 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
             </div>
           </form>
 
-          <div className="divide-y divide-[#e7e1d8] border-y border-[#ded8cc] bg-white">
-            {paginatedOrganizations.length > 0 ? paginatedOrganizations.map((organization) => (
-              <Link
-                className="grid gap-3 px-4 py-5 transition hover:bg-[#fbfaf7] md:grid-cols-[1.3fr_0.8fr_0.7fr_auto]"
-                href={`/${locale}/organizations/${organization.slug}`}
-                key={organization.id}
-              >
-                <div>
-                  <h2 className="text-xl font-semibold">{organization.nameJa}</h2>
-                  <p className="mt-2 text-sm text-[#59615c]">{organization.prefecture ?? dictionary.common.emptyDash}</p>
-                </div>
-                <div className="text-sm text-[#59615c]">
-                  <p className="text-xs font-medium text-[#8b938e]">{dictionary.organizations.type}</p>
-                  <p className="mt-1">{formatOrganizationType(organization.type, locale)}</p>
-                </div>
-                <div className="text-sm text-[#59615c]">
-                  <p className="text-xs font-medium text-[#8b938e]">{dictionary.organizations.affiliatedPlayers}</p>
-                  <p className="mt-1">{organization._count.memberships}</p>
-                </div>
-                <span className="inline-flex items-center gap-1 self-center text-sm font-medium text-[#8a1f2d]">
-                  {dictionary.organizations.affiliatedPlayers}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </span>
-              </Link>
-            )) : (
-              <div className="px-4 py-10 text-center">
-                <h2 className="text-lg font-semibold">{dictionary.organizations.emptyTitle}</h2>
-                <p className="mt-2 text-sm text-[#59615c]">{dictionary.organizations.emptyDescription}</p>
-                <p className="mt-2 text-sm text-[#59615c]">{dictionary.common.noResultsHint}</p>
-                <div className="mt-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          {paginatedOrganizations.length > 0 ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {paginatedOrganizations.map((organization) => {
+                const theme = getTasukiTheme(organization.nameJa, organization.type);
+
+                return (
                   <Link
-                    className="inline-flex items-center justify-center gap-2 border border-[#8a1f2d] bg-[#8a1f2d] px-4 py-2 text-sm font-medium text-white"
-                    href={`/${locale}/organizations`}
+                    className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 pt-6 shadow-2xs transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md"
+                    href={`/${locale}/organizations/${organization.slug}`}
+                    key={organization.id}
                   >
-                    {dictionary.common.reset}
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 top-0 h-1.5"
+                      style={{
+                        backgroundImage: `linear-gradient(115deg, ${theme.primary} 0%, ${theme.primary} 74%, ${theme.secondary} 74%, ${theme.secondary} 100%)`,
+                      }}
+                    />
+
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.68rem] font-bold"
+                          style={{ backgroundColor: theme.tint, color: theme.primary }}
+                        >
+                          <span
+                            className="inline-block h-1.5 w-1.5 -skew-x-12 rounded-[1px]"
+                            style={{ backgroundColor: theme.primary }}
+                            aria-hidden="true"
+                          />
+                          {formatOrganizationType(organization.type, locale)}
+                        </span>
+                        <span className="text-xs font-medium text-slate-400">
+                          {organization.prefecture ?? dictionary.common.emptyDash}
+                        </span>
+                      </div>
+
+                      <h2 className="mt-3 text-xl font-extrabold tracking-tight text-[#0c1117]">
+                        {organization.nameJa}
+                      </h2>
+                      {theme.motif ? (
+                        <p className="mt-1 text-xs text-slate-500">{theme.motif}</p>
+                      ) : null}
+                    </div>
+
+                    <div className="mt-6 flex items-end justify-between border-t border-slate-100 pt-3.5">
+                      <div>
+                        <p className="text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                          {dictionary.organizations.affiliatedPlayers}
+                        </p>
+                        <p className="stat-num mt-0.5 font-mono text-2xl font-extrabold text-[#0c1117]">
+                          {organization._count.memberships}
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-[#0c1117] transition group-hover:bg-[#0c1117] group-hover:text-white">
+                        {dictionary.organizations.affiliatedPlayers}
+                        <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" aria-hidden="true" />
+                      </span>
+                    </div>
                   </Link>
-                </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="panel py-12 text-center">
+              <h2 className="text-lg font-bold text-[#0c1117]">{dictionary.organizations.emptyTitle}</h2>
+              <p className="mt-2 text-sm text-slate-500">{dictionary.organizations.emptyDescription}</p>
+              <p className="mt-2 text-sm text-slate-500">{dictionary.common.noResultsHint}</p>
+              <div className="mt-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                <Link
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0c1117] px-5 py-2.5 text-sm font-bold text-white"
+                  href={`/${locale}/organizations`}
+                >
+                  {dictionary.common.reset}
+                </Link>
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           {filteredOrganizations.length > pageSize ? (
-            <nav className="flex flex-col items-center justify-between gap-3 border-t border-[#ded8cc] pt-4 sm:flex-row">
-              <p className="text-sm text-[#59615c]">
+            <nav className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 pt-5 sm:flex-row">
+              <p className="stat-num text-sm text-slate-500">
                 {interpolate(dictionary.organizations.pageSummary, {
                   current: currentPage,
                   total: totalPages,
@@ -337,10 +377,10 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <Link
                   aria-disabled={currentPage <= 1}
-                  className={`inline-flex items-center gap-1 border px-3 py-2 text-sm font-medium ${
+                  className={`inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm font-semibold ${
                     currentPage <= 1
-                      ? "pointer-events-none border-[#e7e1d8] text-[#b8b0a5]"
-                      : "border-[#cfc7b8] text-[#8a1f2d] hover:border-[#8a1f2d]"
+                      ? "pointer-events-none border-slate-200 text-slate-300"
+                      : "border-slate-200 bg-white text-[#0c1117] hover:border-[#0c1117]"
                   }`}
                   href={buildOrganizationsPath(locale, {
                     q: query,
@@ -356,16 +396,16 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
                 <div className="flex flex-wrap items-center justify-center gap-1">
                   {paginationItems.map((item, index) =>
                     item === "ellipsis" ? (
-                      <span className="px-2 py-2 text-sm text-[#8b938e]" key={`ellipsis-${index}`}>
+                      <span className="px-2 py-2 text-sm text-slate-400" key={`ellipsis-${index}`}>
                         ...
                       </span>
                     ) : (
                       <Link
                         aria-current={item === currentPage ? "page" : undefined}
-                        className={`inline-flex h-9 min-w-9 items-center justify-center border px-3 text-sm font-medium ${
+                        className={`stat-num inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-3 text-sm font-semibold ${
                           item === currentPage
-                            ? "border-[#8a1f2d] bg-[#8a1f2d] text-white"
-                            : "border-[#cfc7b8] text-[#8a1f2d] hover:border-[#8a1f2d]"
+                            ? "border-[#0c1117] bg-[#0c1117] text-white"
+                            : "border-slate-200 bg-white text-slate-700 hover:border-[#0c1117] hover:text-[#0c1117]"
                         }`}
                         href={buildOrganizationsPath(locale, {
                           q: query,
@@ -383,10 +423,10 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
                 </div>
                 <Link
                   aria-disabled={currentPage >= totalPages}
-                  className={`inline-flex items-center gap-1 border px-3 py-2 text-sm font-medium ${
+                  className={`inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm font-semibold ${
                     currentPage >= totalPages
-                      ? "pointer-events-none border-[#e7e1d8] text-[#b8b0a5]"
-                      : "border-[#cfc7b8] text-[#8a1f2d] hover:border-[#8a1f2d]"
+                      ? "pointer-events-none border-slate-200 text-slate-300"
+                      : "border-slate-200 bg-white text-[#0c1117] hover:border-[#0c1117]"
                   }`}
                   href={buildOrganizationsPath(locale, {
                     q: query,
