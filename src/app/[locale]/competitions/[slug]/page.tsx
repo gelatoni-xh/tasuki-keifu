@@ -28,8 +28,8 @@ type CompetitionEditionPageProps = {
   }>;
 };
 
-const COMPETITION_METADATA_CACHE_TTL_MS = 1000 * 60 * 5;
-const COMPETITION_DETAIL_CACHE_TTL_MS = 1000 * 60 * 2;
+const COMPETITION_METADATA_CACHE_TTL_MS = 1000 * 60 * 15;
+const COMPETITION_DETAIL_CACHE_TTL_MS = 1000 * 60 * 10;
 const pageLogger = createLogger("competition-detail-page");
 
 function buildCompetitionKeywordVariants(edition: {

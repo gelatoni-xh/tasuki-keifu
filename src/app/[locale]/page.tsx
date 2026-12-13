@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { ArrowRight, Search } from "lucide-react";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { HomeHighlights } from "@/components/home-highlights";
 import { SiteHeader } from "@/components/site-header";
 import { getHomeDiscovery } from "@/lib/home-discovery";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { buildOrganizationJsonLd, buildPageMetadata, buildWebsiteJsonLd } from "@/lib/site";
+
+export const revalidate = 600;
 
 type HomePageProps = {
   params: Promise<{
@@ -40,7 +41,6 @@ export default async function HomePage({ params }: HomePageProps) {
     notFound();
   }
 
-  await connection();
   const discovery = await getHomeDiscovery();
   const locale = localeParam;
   const dictionary = getDictionary(locale);

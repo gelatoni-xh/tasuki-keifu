@@ -8,7 +8,13 @@ import { formatCompetitionDate } from "@/lib/competition-display";
 import { formatDiscipline } from "@/lib/format";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { buildLocalizedUrl, buildPageMetadata } from "@/lib/site";
-import { MIN_INDEXABLE_RACE_FINISHERS } from "@/lib/seo";
+import { shouldIndexCompetitionRacePage } from "@/lib/seo";
+
+export const revalidate = 1800;
+
+export function generateStaticParams() {
+  return [];
+}
 
 type Props = { params: Promise<{ locale: string; slug: string; raceSlug: string }> };
 
@@ -24,7 +30,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${edition.shortName ?? edition.officialName} ${race.name} | 結果・順位・記録`,
     description: `${edition.officialName}の${race.name}の結果。${race.raceResults.length}件の出場選手・順位・記録と所属を掲載し、各選手の大会成績・PB・所属履歴を確認できます。`,
   });
-  if (race.raceResults.filter((result) => result.mark !== null && ((result.markMillis ?? 0) > 0 || (result.rank ?? 0) > 0)).length < MIN_INDEXABLE_RACE_FINISHERS) {
+  const finisherCount = race.raceResults.filter((result) => result.mark !== null && ((result.markMillis ?? 0) > 0 || (result.rank ?? 0) > 0)).length;
+  if (!shouldIndexCompetitionRacePage({ competitionType: edition.competition.type, finisherCount })) {
     metadata.robots = { index: false, follow: true, googleBot: { index: false, follow: true } };
   }
   return metadata;
