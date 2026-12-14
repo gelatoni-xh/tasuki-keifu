@@ -272,14 +272,14 @@ export async function getPersonalBestRankingData(discipline: EventDiscipline) {
 
 export async function getOrganizationCompareData(leftSlug: string, rightSlug: string) {
   const scopeVersion = await getScopeVersion("organization-detail");
-  return getCachedValue(`seo-compare:${leftSlug}:${rightSlug}:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
+  return getCachedValue(`seo-compare:v2:${leftSlug}:${rightSlug}:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
     const [left, right] = await Promise.all([
       prisma.organization.findUnique({
         where: { slug: leftSlug },
         include: {
           _count: { select: { memberships: true, raceResults: true, teamCompetitionResults: true } },
           teamCompetitionResults: {
-            where: { finalRank: { not: null } },
+            where: { finalRank: { not: null }, competitionEdition: { isListed: true } },
             include: { competitionEdition: { include: { competition: true } } },
             orderBy: [{ competitionEdition: { year: "desc" } }, { competitionEdition: { startsOn: "desc" } }],
           },
@@ -290,7 +290,7 @@ export async function getOrganizationCompareData(leftSlug: string, rightSlug: st
         include: {
           _count: { select: { memberships: true, raceResults: true, teamCompetitionResults: true } },
           teamCompetitionResults: {
-            where: { finalRank: { not: null } },
+            where: { finalRank: { not: null }, competitionEdition: { isListed: true } },
             include: { competitionEdition: { include: { competition: true } } },
             orderBy: [{ competitionEdition: { year: "desc" } }, { competitionEdition: { startsOn: "desc" } }],
           },
@@ -320,37 +320,12 @@ export async function getOrganizationCompareData(leftSlug: string, rightSlug: st
       }
     }
 
-    const [leftTopPbs, rightTopPbs] = await Promise.all([
-      prisma.personalBest.findMany({
-        where: {
-          discipline: "m10000",
-          markMillis: { gt: 0 },
-          person: { memberships: { some: { organizationId: left.id } } },
-        },
-        include: { person: true },
-        orderBy: { markMillis: "asc" },
-        take: 6,
-      }),
-      prisma.personalBest.findMany({
-        where: {
-          discipline: "m10000",
-          markMillis: { gt: 0 },
-          person: { memberships: { some: { organizationId: right.id } } },
-        },
-        include: { person: true },
-        orderBy: { markMillis: "asc" },
-        take: 6,
-      }),
-    ]);
-
     return {
       left,
       right,
       sharedMeetings,
       leftWins,
       rightWins,
-      leftTopPbs,
-      rightTopPbs,
     };
   });
 }
