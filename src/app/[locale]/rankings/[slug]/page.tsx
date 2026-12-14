@@ -32,37 +32,37 @@ function buildRankingMeta(slug: string, locale: Locale) {
     switch (locale) {
       case "zh":
         return {
-          title: `箱根驿传 第${leg}区 历代区间纪录排行榜 TOP 30`,
-          description: `箱根驿传第${leg}区历代最快区间成绩排行榜，汇总历届选手用时、所属大学、届次与区间赏记录。`,
-          h1: `箱根驿传 第${leg}区 历代区间纪录榜`,
+          title: `箱根驿传 第${leg}区 历代区间纪录排行榜 TOP 10`,
+          description: `箱根驿传第${leg}区公式历代前10最快区间成绩排行榜，汇总历届选手用时、所属大学与届次记录。`,
+          h1: `箱根驿传 第${leg}区 历代区间纪录 TOP 10`,
           keywords: [`箱根驿传 第${leg}区`, `箱根驿传${leg}区纪录`, "箱根驿传区间赏"],
         };
       case "zh-Hant":
         return {
-          title: `箱根驛傳 第${leg}區 歷代區間紀錄排行榜 TOP 30`,
-          description: `箱根驛傳第${leg}區歷代最快區間成績排行榜，彙整歷屆選手用時、所屬大學與屆次記錄。`,
-          h1: `箱根驛傳 第${leg}區 歷代區間紀錄榜`,
+          title: `箱根驛傳 第${leg}區 歷代區間紀錄排行榜 TOP 10`,
+          description: `箱根驛傳第${leg}區官方歷代前10最快區間成績排行榜，彙整歷屆選手用時、所屬大學與屆次記錄。`,
+          h1: `箱根驛傳 第${leg}區 歷代區間紀錄 TOP 10`,
           keywords: [`箱根驛傳 第${leg}區`, `箱根驛傳${leg}區紀錄`],
         };
       case "ko":
         return {
-          title: `하코네 역전 ${leg}구 역대 구간 기록 랭킹 TOP 30`,
-          description: `하코네 역전 ${leg}구 역대 최고 구간 기록 순위, 출전 선수, 소속 대학 및 대회 회차 정보를 확인하세요.`,
-          h1: `하코네 역전 ${leg}구 역대 구간 기록 랭킹`,
+          title: `하코네 역전 ${leg}구 역대 구간 기록 랭킹 TOP 10`,
+          description: `하코네 역전 ${leg}구 공식 역대 상위 10위 구간 기록 순위, 출전 선수, 소속 대학 및 대회 회차 정보를 확인하세요.`,
+          h1: `하코네 역전 ${leg}구 역대 구간 기록 TOP 10`,
           keywords: [`하코네 역전 ${leg}구`, "하코네 역전 구간 기록"],
         };
       case "en":
         return {
-          title: `Hakone Ekiden Leg ${leg} All-Time Fastest Splits Ranking`,
-          description: `Top 30 fastest Hakone Ekiden Leg ${leg} times in our archive, with runner profiles, universities, and edition links.`,
-          h1: `Hakone Ekiden Leg ${leg} All-Time Ranking`,
+          title: `Hakone Ekiden Leg ${leg} All-Time Fastest Splits TOP 10`,
+          description: `Official Top 10 all-time fastest Hakone Ekiden Leg ${leg} splits, with runner profiles, universities, and edition records.`,
+          h1: `Hakone Ekiden Leg ${leg} All-Time TOP 10`,
           keywords: [`Hakone Ekiden Leg ${leg}`, `Hakone Ekiden Leg ${leg} record`],
         };
       default:
         return {
-          title: `箱根駅伝 ${leg}区 歴代区間記録ランキング TOP30`,
-          description: `箱根駅伝${leg}区の歴代好記録ランキング。収録大会の区間タイム上位30件を選手・大学・回次別に一覧表示します。`,
-          h1: `箱根駅伝 ${leg}区 歴代区間記録ランキング`,
+          title: `箱根駅伝 ${leg}区 歴代区間記録ランキング TOP10`,
+          description: `箱根駅伝${leg}区の公式歴代上位10傑ランキング。区間タイム・選手・大学・回次別に一覧表示します。`,
+          h1: `箱根駅伝 ${leg}区 歴代区間記録 TOP10`,
           keywords: [`箱根駅伝 ${leg}区`, `箱根駅伝 ${leg}区 歴代`, `箱根駅伝 ${leg}区 記録`],
         };
     }
@@ -205,11 +205,11 @@ export default async function RankingPage({ params }: Props) {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  <th className="py-2.5 pr-3">Rank</th>
-                  <th className="py-2.5 pr-3">Athlete</th>
-                  <th className="py-2.5 pr-3">Team</th>
-                  <th className="py-2.5 pr-3">Edition</th>
-                  <th className="py-2.5 text-right">Time</th>
+                  <th className="py-2.5 pr-3">{locale === "en" ? "Rank" : locale === "ko" ? "순위" : locale === "zh" || locale === "zh-Hant" ? "排名" : "順位"}</th>
+                  <th className="py-2.5 pr-3">{locale === "en" ? "Athlete" : locale === "ko" ? "선수" : locale === "zh" ? "选手" : locale === "zh-Hant" ? "選手" : "選手"}</th>
+                  <th className="py-2.5 pr-3">{locale === "en" ? "Team" : locale === "ko" ? "소속" : locale === "zh" ? "大学" : locale === "zh-Hant" ? "大學" : "大学"}</th>
+                  <th className="py-2.5 pr-3">{locale === "en" ? "Edition" : locale === "ko" ? "대회" : locale === "zh" ? "届次" : locale === "zh-Hant" ? "屆次" : "大会"}</th>
+                  <th className="py-2.5 text-right">{locale === "en" ? "Time" : locale === "ko" ? "기록" : locale === "zh" ? "成绩" : locale === "zh-Hant" ? "成績" : "記録"}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -305,9 +305,9 @@ export default async function RankingPage({ params }: Props) {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                <th className="py-2.5 pr-3">Rank</th>
-                <th className="py-2.5 pr-3">Athlete</th>
-                <th className="py-2.5 pr-3">Affiliation</th>
+                <th className="py-2.5 pr-3">{locale === "en" ? "Rank" : locale === "ko" ? "순위" : locale === "zh" || locale === "zh-Hant" ? "排名" : "順位"}</th>
+                <th className="py-2.5 pr-3">{locale === "en" ? "Athlete" : locale === "ko" ? "선수" : locale === "zh" ? "选手" : locale === "zh-Hant" ? "選手" : "選手"}</th>
+                <th className="py-2.5 pr-3">{locale === "en" ? "Affiliation" : locale === "ko" ? "소속" : locale === "zh" ? "所属" : locale === "zh-Hant" ? "所屬" : "所属"}</th>
                 <th className="py-2.5 text-right">PB</th>
               </tr>
             </thead>

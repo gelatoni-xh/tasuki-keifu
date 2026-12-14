@@ -228,7 +228,7 @@ function getSectionLabels(locale: Locale) {
         titles: "優勝",
         podiums: "3位内",
         top8: "入賞",
-        legLabel: (n: number) => `${n}区 歴代榜`,
+        legLabel: (n: number) => `${n}区 歴代記録`,
       };
   }
 }
@@ -264,15 +264,17 @@ export default async function SeoHubPage({ params }: Props) {
               ? `The 103rd Hakone Ekiden takes place on January 2–3, 2027. Defending champion ${lastChampName} leads the 10 seeded universities alongside the 103rd Qualifier advancers. Compare recent Izumo, All-Japan University, and historical Hakone leg records below.`
               : `第103回箱根駅伝は2027年1月2日・3日に開催されます。前回（第102回）優勝の${lastChampName}を含む上位10校がシード権を獲得し、第103回予選会通過校とともに本戦へ挑みます。最新の出雲・全日本成績と歴代区間記録をあわせて確認できます。`;
 
+    const compareOrgMap = new Map(data.compareOrgs.map((org) => [org.slug, org]));
+
     return (
-      <div className="min-h-screen bg-[#f8f7f4] text-[#0c1117]">
+      <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }} />
         <SiteHeader locale={locale} path={`/hubs/${slug}`} />
         <main className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
-          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-            <p className="text-xs font-bold uppercase tracking-widest text-[#8a1f2d]">{meta.badge}</p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{meta.h1}</h1>
-            <div className="mt-4 rounded-lg border-l-4 border-[#8a1f2d] bg-[#fbfaf7] p-4">
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">{meta.badge}</p>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#0c1117] sm:text-4xl">{meta.h1}</h1>
+            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4">
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{labels.summaryTitle}</p>
               <p className="mt-1.5 text-sm leading-7 text-slate-700">{answerSummary}</p>
             </div>
@@ -297,7 +299,7 @@ export default async function SeoHubPage({ params }: Props) {
                     <tr key={row.id}>
                       <td className="py-2.5 pr-3 font-semibold tabular-nums">{row.finalRank}</td>
                       <td className="py-2.5 pr-3">
-                        <Link className="font-medium text-[#8a1f2d] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
+                        <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
                           {localizeOrganizationName(row.organization, locale)}
                         </Link>
                       </td>
@@ -323,7 +325,7 @@ export default async function SeoHubPage({ params }: Props) {
                     <tr key={row.id}>
                       <td className="py-2.5 pr-3 font-semibold tabular-nums">{row.finalRank}</td>
                       <td className="py-2.5 pr-3">
-                        <Link className="font-medium text-[#8a1f2d] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
+                        <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
                           {localizeOrganizationName(row.organization, locale)}
                         </Link>
                       </td>
@@ -337,7 +339,7 @@ export default async function SeoHubPage({ params }: Props) {
 
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
             <h2 className="flex items-center gap-2 text-lg font-bold">
-              <Trophy className="h-5 w-5 text-[#8a1f2d]" />
+              <Trophy className="h-5 w-5 text-[#0c1117]" />
               {labels.historyTitle}
             </h2>
             <div className="mt-4 overflow-x-auto">
@@ -356,7 +358,7 @@ export default async function SeoHubPage({ params }: Props) {
                     return (
                       <tr key={ed.id}>
                         <td className="py-2.5 pr-4">
-                          <Link className="font-semibold text-[#8a1f2d] hover:underline" href={`/${locale}/competitions/${ed.slug}`}>
+                          <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/competitions/${ed.slug}`}>
                             {localizeCompetitionEditionName(ed, locale)} ({ed.year})
                           </Link>
                         </td>
@@ -403,13 +405,21 @@ export default async function SeoHubPage({ params }: Props) {
               {FEATURED_COMPARE_PAIRS.slice(0, 9).map((pair) => {
                 const parsed = parseComparePair(pair);
                 if (!parsed) return null;
+                const leftOrg = compareOrgMap.get(parsed.leftSlug);
+                const rightOrg = compareOrgMap.get(parsed.rightSlug);
+                const leftLabel = leftOrg
+                  ? localizeOrganizationName(leftOrg, locale)
+                  : parsed.leftSlug.replace(/-university|-high-school/g, "");
+                const rightLabel = rightOrg
+                  ? localizeOrganizationName(rightOrg, locale)
+                  : parsed.rightSlug.replace(/-university|-high-school/g, "");
                 return (
                   <Link
                     key={pair}
                     href={`/${locale}/compare/${pair}`}
-                    className="flex items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 transition hover:border-[#0c1117] hover:text-[#0c1117]"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 transition hover:border-[#0c1117] hover:text-[#0c1117]"
                   >
-                    <span className="truncate">{parsed.leftSlug.replace(/-university|-high-school/g, "")} vs {parsed.rightSlug.replace(/-university|-high-school/g, "")}</span>
+                    <span className="truncate">{leftLabel} vs {rightLabel}</span>
                     <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                   </Link>
                 );
@@ -437,14 +447,14 @@ export default async function SeoHubPage({ params }: Props) {
             : `第77回全国高校駅伝（都大路）は2026年12月20日に京都で開催されます。本サイト収録の直近${hsData.editions.length}大会では${topSchoolName}が優勝${topSchool?.titles ?? 0}回・3位以内${topSchool?.podiums ?? 0}回でトップの実績を誇ります。`;
 
   return (
-    <div className="min-h-screen bg-[#f8f7f4] text-[#0c1117]">
+    <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }} />
       <SiteHeader locale={locale} path={`/hubs/${slug}`} />
       <main className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
-        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-          <p className="text-xs font-bold uppercase tracking-widest text-[#8a1f2d]">{meta.badge}</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{meta.h1}</h1>
-          <div className="mt-4 rounded-lg border-l-4 border-[#8a1f2d] bg-[#fbfaf7] p-4">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">{meta.badge}</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#0c1117] sm:text-4xl">{meta.h1}</h1>
+          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{labels.summaryTitle}</p>
             <p className="mt-1.5 text-sm leading-7 text-slate-700">{hsSummary}</p>
           </div>
@@ -468,7 +478,7 @@ export default async function SeoHubPage({ params }: Props) {
                   return (
                     <tr key={ed.id}>
                       <td className="py-2.5 pr-4">
-                        <Link className="font-semibold text-[#8a1f2d] hover:underline" href={`/${locale}/competitions/${ed.slug}`}>
+                        <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/competitions/${ed.slug}`}>
                           {localizeCompetitionEditionName(ed, locale)} ({ed.year})
                         </Link>
                       </td>
@@ -509,7 +519,7 @@ export default async function SeoHubPage({ params }: Props) {
                   <tr key={row.organization.id}>
                     <td className="py-2.5 pr-3 font-semibold tabular-nums">{idx + 1}</td>
                     <td className="py-2.5 pr-3">
-                      <Link className="font-medium text-[#8a1f2d] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
+                      <Link className="font-medium text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
                         {localizeOrganizationName(row.organization, locale)}
                       </Link>
                     </td>
