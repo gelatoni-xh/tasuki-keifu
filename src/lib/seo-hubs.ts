@@ -151,6 +151,18 @@ export async function getHakone2027HubData() {
     const latestHakone = hakoneEditions[0] ?? null;
     const seededTeams = latestHakone?.teamCompetitionResults.slice(0, 10) ?? [];
     const qualifiedTeams = qualifier103?.teamCompetitionResults.slice(0, 10) ?? [];
+    const compareSlugs = Array.from(
+      new Set(
+        FEATURED_COMPARE_PAIRS.slice(0, 9).flatMap((pair) => {
+          const parsed = parseComparePair(pair);
+          return parsed ? [parsed.leftSlug, parsed.rightSlug] : [];
+        }),
+      ),
+    );
+    const compareOrgs = await prisma.organization.findMany({
+      where: { slug: { in: compareSlugs } },
+      select: { slug: true, nameJa: true, nameZh: true, nameEn: true, shortName: true, type: true },
+    });
 
     return {
       hakoneEditions,
@@ -160,6 +172,7 @@ export async function getHakone2027HubData() {
       qualifiedTeams,
       izumo38,
       allJapan58,
+      compareOrgs,
     };
   });
 }
@@ -226,7 +239,7 @@ export async function getHighSchoolEkiden2026HubData() {
 
 export async function getHakoneLegRankingData(leg: number) {
   const scopeVersion = await getScopeVersion("competition-detail");
-  return getCachedValue(`seo-ranking:hakone-leg-${leg}:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
+  return getCachedValue(`seo-ranking:hakone-leg-${leg}:top10:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
     const results = await prisma.raceResult.findMany({
       where: {
         markMillis: { gt: 0 },
@@ -250,7 +263,7 @@ export async function getHakoneLegRankingData(leg: number) {
         },
       },
       orderBy: [{ markMillis: "asc" }, { rank: "asc" }],
-      take: 30,
+      take: 10,
     });
 
     return results;
