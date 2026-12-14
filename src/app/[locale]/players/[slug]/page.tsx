@@ -5,6 +5,7 @@ import type { Source } from "@prisma/client";
 import { ArrowLeft, ExternalLink, Medal, Network, Timer, UserRound } from "lucide-react";
 import { CareerLineageBar } from "@/components/career-lineage-bar";
 import { SiteHeader } from "@/components/site-header";
+import { ShareBar } from "@/components/share-bar";
 import { getScopeVersion } from "@/lib/cache-invalidation";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
 import { createLogger } from "@/lib/logger";
@@ -211,6 +212,7 @@ export async function generateMetadata({ params }: PlayerDetailPageProps): Promi
     path: `/players/${slug}`,
     locale,
     keywords,
+    useDynamicOgImage: true,
   });
 
   if (!shouldIndexPlayerPage({
@@ -620,13 +622,20 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
       <SiteHeader locale={locale} path={`/players/${player.slug}`} />
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
         <div className="space-y-8">
-          <Link
-            className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-bold text-[#141917] shadow-xs transition hover:border-[#9f1d2e] hover:text-[#9f1d2e]"
-            href={`/${locale}/players`}
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            {dictionary.players.backToList}
-          </Link>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Link
+              className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-bold text-[#141917] shadow-xs transition hover:border-[#9f1d2e] hover:text-[#9f1d2e]"
+              href={`/${locale}/players`}
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              {dictionary.players.backToList}
+            </Link>
+            <ShareBar
+              locale={locale}
+              url={buildLocalizedUrl(locale, `/players/${player.slug}`)}
+              title={`${player.displayNameJa} | 襷の系譜`}
+            />
+          </div>
 
           {/* Athlete Tasuki Light Editorial Hero */}
           <header

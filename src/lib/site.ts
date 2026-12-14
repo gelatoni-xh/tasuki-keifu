@@ -77,6 +77,7 @@ type BuildMetadataInput = {
   locale: Locale;
   keywords?: string[];
   type?: "website" | "article";
+  useDynamicOgImage?: boolean;
 };
 
 export function buildPageMetadata({
@@ -86,6 +87,7 @@ export function buildPageMetadata({
   locale,
   keywords = [],
   type = "website",
+  useDynamicOgImage = false,
 }: BuildMetadataInput): Metadata {
   return {
     title,
@@ -106,13 +108,15 @@ export function buildPageMetadata({
       title,
       description,
       url: buildLocalizedPath(locale, path),
-      images: [{ url: defaultSocialImage, width: 1200, height: 630, alt: siteConfig.searchName }],
+      ...(useDynamicOgImage
+        ? {}
+        : { images: [{ url: defaultSocialImage, width: 1200, height: 630, alt: siteConfig.searchName }] }),
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [defaultSocialImage],
+      ...(useDynamicOgImage ? {} : { images: [defaultSocialImage] }),
     },
   };
 }

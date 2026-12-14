@@ -3,6 +3,7 @@ import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Trophy } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
+import { ShareBar } from "@/components/share-bar";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { localizeCompetitionEditionName, localizeOrganizationName } from "@/lib/entity-localization";
 import {
@@ -108,6 +109,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: meta.title,
     description: meta.description,
     keywords: meta.keywords,
+    useDynamicOgImage: true,
   });
 }
 
@@ -273,6 +275,9 @@ export default async function SeoHubPage({ params }: Props) {
             <div className="mt-4 rounded-lg border-l-4 border-[#8a1f2d] bg-[#fbfaf7] p-4">
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{labels.summaryTitle}</p>
               <p className="mt-1.5 text-sm leading-7 text-slate-700">{answerSummary}</p>
+            </div>
+            <div className="mt-4">
+              <ShareBar locale={locale} url={buildLocalizedUrl(locale, `/hubs/${slug}`)} title={meta.title} />
             </div>
           </section>
 

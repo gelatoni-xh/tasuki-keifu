@@ -3,6 +3,7 @@ import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
+import { ShareBar } from "@/components/share-bar";
 import { isLocale, type Locale } from "@/lib/i18n";
 import {
   localizeCompetitionEditionName,
@@ -76,6 +77,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: meta.title,
     description: meta.description,
     keywords: meta.keywords,
+    useDynamicOgImage: true,
   });
 }
 
@@ -133,6 +135,14 @@ export default async function OrganizationComparePage({ params }: Props) {
             <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4 text-sm leading-7 text-slate-600">
               {summary}
             </p>
+            <div className="mt-4">
+              <ShareBar
+                locale={locale}
+                url={buildLocalizedUrl(locale, `/compare/${pair}`)}
+                title={meta.title}
+                shareText={`${leftName} vs ${rightName} (${data.leftWins}–${data.rightWins}) | ${meta.title}`}
+              />
+            </div>
 
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <Link
