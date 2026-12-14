@@ -77,6 +77,31 @@ class PollTests(unittest.TestCase):
                 self.assertEqual(len(fetch.call_args.args[1]["urlList"]), 1)
             self.assertEqual(poll.load_state(state), urls)
 
+    def test_reads_all_five_locale_sitemaps_and_rejects_unknown_locale(self):
+        xml_by_sitemap = {
+            "static": b'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://tasukikeifu.com/ja</loc><lastmod>2026-12-14</lastmod></url></urlset>',
+            "players": b'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://tasukikeifu.com/ja/players/a</loc><lastmod>2026-12-14</lastmod></url></urlset>',
+            "competitions": b'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://tasukikeifu.com/ja/competitions/b</loc><lastmod>2026-12-14</lastmod></url></urlset>',
+            "organizations": b'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://tasukikeifu.com/ja/organizations/c</loc><lastmod>2026-12-14</lastmod></url></urlset>',
+            "zh": b'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://tasukikeifu.com/zh/hubs/hakone-2027</loc><lastmod>2026-12-14</lastmod></url></urlset>',
+            "zh-Hant": b'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://tasukikeifu.com/zh-Hant/hubs/hakone-2027</loc><lastmod>2026-12-14</lastmod></url></urlset>',
+            "ko": b'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://tasukikeifu.com/ko/hubs/hakone-2027</loc><lastmod>2026-12-14</lastmod></url></urlset>',
+            "en": b'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://tasukikeifu.com/en/hubs/hakone-2027</loc><lastmod>2026-12-14</lastmod></url></urlset>',
+        }
+        def fake_fetch(url, payload=None):
+            name = url.rsplit("/", 1)[1].removesuffix(".xml")
+            return 200, xml_by_sitemap[name]
+        with patch.object(poll, "fetch", side_effect=fake_fetch):
+            urls = poll.read_sitemaps("http://localhost")
+        self.assertEqual(len(urls), 8)
+        self.assertIn("https://tasukikeifu.com/zh/hubs/hakone-2027", urls)
+        self.assertIn("https://tasukikeifu.com/ko/hubs/hakone-2027", urls)
+
+        bad_locale = b'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://tasukikeifu.com/fr/players/a</loc><lastmod>2026-12-14</lastmod></url></urlset>'
+        with patch.object(poll, "fetch", return_value=(200, bad_locale)):
+            with self.assertRaises(ValueError):
+                poll.read_sitemaps("http://localhost")
+
     def test_empty_invalid_or_external_sitemap_fails(self):
         for body in [b'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"/>', b'broken',
                      b'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://evil.test/ja</loc><lastmod>2026-11-07</lastmod></url></urlset>']:

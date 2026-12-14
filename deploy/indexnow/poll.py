@@ -15,9 +15,14 @@ import xml.etree.ElementTree as ET
 SITE = "https://tasukikeifu.com"
 KEY = "f7f4f95dfab8450d8fa853a347a68960"
 ENDPOINT = "https://api.indexnow.org/indexnow"
-SITEMAPS = ("static", "players", "competitions", "organizations")
+SITEMAPS = ("static", "players", "competitions", "organizations", "zh", "zh-Hant", "ko", "en")
+ALLOWED_LOCALE_PREFIXES = ("/ja", "/zh", "/zh-Hant", "/ko", "/en")
 NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 BATCH_SIZE = 500
+
+
+def is_valid_locale_path(path):
+    return any(path == prefix or path.startswith(prefix + "/") for prefix in ALLOWED_LOCALE_PREFIXES)
 
 
 def database_signature():
@@ -74,7 +79,7 @@ def read_sitemaps(origin):
             modified = (entry.findtext(NS + "lastmod") or "").strip()
             parsed = urlsplit(url)
             if (parsed.scheme != "https" or parsed.netloc != "tasukikeifu.com"
-                    or not (parsed.path == "/ja" or parsed.path.startswith("/ja/"))
+                    or not is_valid_locale_path(parsed.path)
                     or parsed.query or parsed.fragment or not modified):
                 raise ValueError(f"Invalid URL or missing lastmod in {name}: {url}")
             current[url] = modified
