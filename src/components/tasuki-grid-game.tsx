@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "@/components/app-link";
 import { Check, Copy, Eye, RefreshCw, Search, Share2, Sparkles, Trophy, X } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
@@ -269,6 +270,7 @@ export function TasukiGridGame({
   puzzle: TasukiGridPuzzle;
   shareUrl: string;
 }) {
+  const router = useRouter();
   const c = COPY[locale];
   const storageKey = `tasuki-grid:v1:${puzzle.seedKey}`;
 
@@ -285,21 +287,24 @@ export function TasukiGridGame({
   const [copied, setCopied] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Restore saved progress for daily puzzle
+  // Restore saved progress for daily puzzle (scheduled asynchronously for SSR hydration safety)
   useEffect(() => {
     if (!puzzle.isDaily) return;
-    try {
-      const raw = localStorage.getItem(storageKey);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as SavedGameState;
-      if (Array.isArray(parsed.cells) && parsed.cells.length === 3) {
-        setCells(parsed.cells);
-        setGuessesLeft(typeof parsed.guessesLeft === "number" ? parsed.guessesLeft : MAX_GUESSES);
-        setFinished(Boolean(parsed.finished));
+    const timer = setTimeout(() => {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as SavedGameState;
+        if (Array.isArray(parsed.cells) && parsed.cells.length === 3) {
+          setCells(parsed.cells);
+          setGuessesLeft(typeof parsed.guessesLeft === "number" ? parsed.guessesLeft : MAX_GUESSES);
+          setFinished(Boolean(parsed.finished));
+        }
+      } catch {
+        // Ignore storage errors
       }
-    } catch {
-      // Ignore storage errors
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [puzzle.isDaily, storageKey]);
 
   // Persist daily progress
@@ -328,10 +333,7 @@ export function TasukiGridGame({
   useEffect(() => {
     if (!activeCell) return;
     const q = searchQuery.trim();
-    if (!q) {
-      setCandidates([]);
-      return;
-    }
+    if (!q) return;
     const timer = setTimeout(() => {
       setSearching(true);
       fetch(`/api/games/tasuki-grid/search?q=${encodeURIComponent(q)}`)
@@ -464,7 +466,10 @@ export function TasukiGridGame({
     }
   }
 
-  const practiceHref = `/${locale}/play/grid?practice=${Math.random().toString(36).slice(2, 8)}`;
+  function handleStartPractice() {
+    const rand = Math.random().toString(36).slice(2, 8);
+    router.push(`/${locale}/play/grid?practice=${rand}`);
+  }
 
   return (
     <div className="space-y-6">
@@ -660,13 +665,14 @@ export function TasukiGridGame({
                 </button>
               </>
             ) : null}
-            <Link
-              href={practiceHref}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#0c1117] hover:bg-white hover:text-[#0c1117]"
+            <button
+              type="button"
+              onClick={handleStartPractice}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#0c1117] hover:bg-white hover:text-[#0c1117]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               {c.practiceNext}
-            </Link>
+            </button>
           </div>
         </div>
       </section>
@@ -737,7 +743,9 @@ export function TasukiGridGame({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => {
-                    setSearchQuery(e.target.value);
+                    const val = e.target.value;
+                    setSearchQuery(val);
+                    if (!val.trim()) setCandidates([]);
                     setFeedback(null);
                   }}
                   placeholder={c.searchPlaceholder}
