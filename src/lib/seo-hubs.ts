@@ -1,5 +1,6 @@
 import type { EventDiscipline } from "@prisma/client";
 import { getScopeVersion } from "@/lib/cache-invalidation";
+import { getUniversityMembership, inferCurrentUniversityGrade } from "@/lib/membership";
 import { prisma } from "@/lib/prisma";
 import { getCachedValue } from "@/lib/server-cache";
 
@@ -352,6 +353,292 @@ export async function getOrganizationCompareData(leftSlug: string, rightSlug: st
       sharedMeetings,
       leftWins,
       rightWins,
+    };
+  });
+}
+
+const HAKONE_103_TEAM_ORDER = [
+  "aoyama-gakuin-university",
+  "kokugakuin-university",
+  "juntendo-university",
+  "waseda-university",
+  "chuo-university",
+  "komazawa-university",
+  "josai-university",
+  "soka-university",
+  "teikyo-university",
+  "nihon-university",
+  "toyo-university",
+  "chuo-gakuin-university",
+  "tokai-university",
+  "senshu-university",
+  "tokyo-university-of-agriculture",
+  "yamanashi-gakuin-university",
+  "daito-bunka-university",
+  "kanagawa-university",
+  "nippon-sport-science-university",
+  "hosei-university",
+  "kanto-student-union",
+];
+
+export type Hakone103EntryRunner = {
+  personId: string;
+  slug: string;
+  nameJa: string;
+  nameZh: string | null;
+  nameEn: string | null;
+  displayNameKana: string | null;
+  grade: number | null;
+  isCaptain: boolean;
+  teamSlug: string;
+  teamNameJa: string;
+  teamNameZh: string | null;
+  teamNameEn: string | null;
+  realUniversity: {
+    slug: string;
+    nameJa: string;
+    nameZh: string | null;
+    nameEn: string | null;
+  } | null;
+  highSchool: {
+    slug: string;
+    nameJa: string;
+    nameZh: string | null;
+    nameEn: string | null;
+    prefecture: string | null;
+  } | null;
+  pb5000: string | null;
+  pb10000: string | null;
+  pbHalf: string | null;
+};
+
+export type Hakone103TeamEntry = {
+  slug: string;
+  nameJa: string;
+  nameZh: string | null;
+  nameEn: string | null;
+  type: string;
+  orderIndex: number;
+  runners: Hakone103EntryRunner[];
+};
+
+export type Hakone103HighSchoolPipeline = {
+  slug: string;
+  nameJa: string;
+  nameZh: string | null;
+  nameEn: string | null;
+  prefecture: string | null;
+  runnerCount: number;
+  destinations: Array<{
+    teamSlug: string;
+    teamNameJa: string;
+    teamNameZh: string | null;
+    teamNameEn: string | null;
+    count: number;
+  }>;
+  runners: Array<{
+    personSlug: string;
+    nameJa: string;
+    nameZh: string | null;
+    nameEn: string | null;
+    grade: number | null;
+    teamSlug: string;
+    teamNameJa: string;
+    teamNameZh: string | null;
+    teamNameEn: string | null;
+    pb10000: string | null;
+  }>;
+};
+
+export async function getHakone103EntryData() {
+  const scopeVersion = await getScopeVersion("competition-detail");
+  return getCachedValue(`seo-hub:hakone-103-entries:v1:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
+    const rows = await prisma.raceResult.findMany({
+      where: {
+        race: { slug: "hakone-ekiden-103-team-entry" },
+      },
+      include: {
+        organization: true,
+        person: {
+          include: {
+            memberships: {
+              include: { organization: true },
+            },
+            personalBests: {
+              where: { discipline: { in: ["m5000", "m10000", "half_marathon"] } },
+              orderBy: { markMillis: "asc" },
+            },
+          },
+        },
+      },
+    });
+
+    const teamMap = new Map<string, Hakone103TeamEntry>();
+    const hsMap = new Map<
+      string,
+      {
+        slug: string;
+        nameJa: string;
+        nameZh: string | null;
+        nameEn: string | null;
+        prefecture: string | null;
+        seenPersons: Set<string>;
+        destMap: Map<string, { teamSlug: string; teamNameJa: string; teamNameZh: string | null; teamNameEn: string | null; count: number }>;
+        runners: Hakone103HighSchoolPipeline["runners"];
+      }
+    >();
+
+    for (const row of rows) {
+      const team = row.organization;
+      if (!team) continue;
+
+      const highSchoolMembership = row.person.memberships.find((m) => m.organization.type === "high_school");
+      const realUniMembership =
+        team.slug === "kanto-student-union"
+          ? row.person.memberships.find((m) => m.organization.type === "university")
+          : null;
+
+      const pbByDisc = new Map<string, string>();
+      for (const pb of row.person.personalBests) {
+        if (!pbByDisc.has(pb.discipline) && pb.mark) {
+          pbByDisc.set(pb.discipline, pb.mark);
+        }
+      }
+
+      const uniMembership = getUniversityMembership(row.person.memberships);
+      const grade = uniMembership ? inferCurrentUniversityGrade(uniMembership) : null;
+      const isCaptain = Boolean(row.notes?.includes("主将"));
+      const runner: Hakone103EntryRunner = {
+        personId: row.person.id,
+        slug: row.person.slug,
+        nameJa: row.person.displayNameJa,
+        nameZh: row.person.displayNameZh,
+        nameEn: row.person.displayNameRoman,
+        displayNameKana: row.person.displayNameKana,
+        grade,
+        isCaptain,
+        teamSlug: team.slug,
+        teamNameJa: team.nameJa,
+        teamNameZh: team.nameZh,
+        teamNameEn: team.nameEn,
+        realUniversity: realUniMembership
+          ? {
+              slug: realUniMembership.organization.slug,
+              nameJa: realUniMembership.organization.nameJa,
+              nameZh: realUniMembership.organization.nameZh,
+              nameEn: realUniMembership.organization.nameEn,
+            }
+          : null,
+        highSchool: highSchoolMembership
+          ? {
+              slug: highSchoolMembership.organization.slug,
+              nameJa: highSchoolMembership.organization.nameJa,
+              nameZh: highSchoolMembership.organization.nameZh,
+              nameEn: highSchoolMembership.organization.nameEn,
+              prefecture: highSchoolMembership.organization.prefecture,
+            }
+          : null,
+        pb5000: pbByDisc.get("m5000") ?? null,
+        pb10000: pbByDisc.get("m10000") ?? null,
+        pbHalf: pbByDisc.get("half_marathon") ?? null,
+      };
+
+      const orderIdx = HAKONE_103_TEAM_ORDER.indexOf(team.slug);
+      let teamEntry = teamMap.get(team.slug);
+      if (!teamEntry) {
+        teamEntry = {
+          slug: team.slug,
+          nameJa: team.nameJa,
+          nameZh: team.nameZh,
+          nameEn: team.nameEn,
+          type: team.type,
+          orderIndex: orderIdx >= 0 ? orderIdx : 99,
+          runners: [],
+        };
+        teamMap.set(team.slug, teamEntry);
+      }
+      if (!teamEntry.runners.some((r) => r.personId === runner.personId)) {
+        teamEntry.runners.push(runner);
+      }
+
+      if (runner.highSchool) {
+        const hs = runner.highSchool;
+        let hsEntry = hsMap.get(hs.slug);
+        if (!hsEntry) {
+          hsEntry = {
+            slug: hs.slug,
+            nameJa: hs.nameJa,
+            nameZh: hs.nameZh,
+            nameEn: hs.nameEn,
+            prefecture: hs.prefecture,
+            seenPersons: new Set(),
+            destMap: new Map(),
+            runners: [],
+          };
+          hsMap.set(hs.slug, hsEntry);
+        }
+        if (!hsEntry.seenPersons.has(runner.personId)) {
+          hsEntry.seenPersons.add(runner.personId);
+          const existingDest = hsEntry.destMap.get(team.slug);
+          if (existingDest) {
+            existingDest.count += 1;
+          } else {
+            hsEntry.destMap.set(team.slug, {
+              teamSlug: team.slug,
+              teamNameJa: team.nameJa,
+              teamNameZh: team.nameZh,
+              teamNameEn: team.nameEn,
+              count: 1,
+            });
+          }
+          hsEntry.runners.push({
+            personSlug: runner.slug,
+            nameJa: runner.nameJa,
+            nameZh: runner.nameZh,
+            nameEn: runner.nameEn,
+            grade: runner.grade,
+            teamSlug: team.slug,
+            teamNameJa: team.nameJa,
+            teamNameZh: team.nameZh,
+            teamNameEn: team.nameEn,
+            pb10000: runner.pb10000,
+          });
+        }
+      }
+    }
+
+    const teams = Array.from(teamMap.values())
+      .sort((a, b) => a.orderIndex - b.orderIndex || a.nameJa.localeCompare(b.nameJa, "ja"))
+      .map((t) => ({
+        ...t,
+        runners: t.runners.sort(
+          (a, b) =>
+            (b.grade ?? 0) - (a.grade ?? 0) ||
+            (a.displayNameKana ?? a.nameJa).localeCompare(b.displayNameKana ?? b.nameJa, "ja"),
+        ),
+      }));
+
+    const highSchoolPipelines: Hakone103HighSchoolPipeline[] = Array.from(hsMap.values())
+      .map((hs) => ({
+        slug: hs.slug,
+        nameJa: hs.nameJa,
+        nameZh: hs.nameZh,
+        nameEn: hs.nameEn,
+        prefecture: hs.prefecture,
+        runnerCount: hs.seenPersons.size,
+        destinations: Array.from(hs.destMap.values()).sort((a, b) => b.count - a.count || a.teamNameJa.localeCompare(b.teamNameJa, "ja")),
+        runners: hs.runners.sort((a, b) => (b.grade ?? 0) - (a.grade ?? 0) || a.teamNameJa.localeCompare(b.teamNameJa, "ja")),
+      }))
+      .sort((a, b) => b.runnerCount - a.runnerCount || a.nameJa.localeCompare(b.nameJa, "ja"));
+
+    const totalRunners = teams.reduce((sum, t) => sum + t.runners.length, 0);
+
+    return {
+      totalRunners,
+      totalTeams: teams.length,
+      totalHighSchools: highSchoolPipelines.length,
+      teams,
+      highSchoolPipelines: highSchoolPipelines.slice(0, 25),
     };
   });
 }
