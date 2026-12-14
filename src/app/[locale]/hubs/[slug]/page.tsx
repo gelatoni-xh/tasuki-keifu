@@ -1,0 +1,520 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowRight, Trophy } from "lucide-react";
+import { SiteHeader } from "@/components/site-header";
+import { isLocale, type Locale } from "@/lib/i18n";
+import { localizeCompetitionEditionName, localizeOrganizationName } from "@/lib/entity-localization";
+import {
+  FEATURED_COMPARE_PAIRS,
+  getHakone2027HubData,
+  getHighSchoolEkiden2026HubData,
+  HAKONE_LEG_RANKING_SLUGS,
+  isSeoHubSlug,
+  parseComparePair,
+  type SeoHubSlug,
+} from "@/lib/seo-hubs";
+import { buildLocalizedUrl, buildPageMetadata } from "@/lib/site";
+
+export const revalidate = 1800;
+
+type Props = { params: Promise<{ locale: string; slug: string }> };
+
+const HUB_META: Record<SeoHubSlug, Record<Locale, { title: string; description: string; h1: string; badge: string; keywords: string[] }>> = {
+  "hakone-2027": {
+    ja: {
+      title: "第103回箱根駅伝 2027 特集 | シード校・予選会通過校・歴代優勝校データ",
+      description: "2027年1月2日・3日開催の第103回箱根駅伝（2027）総合データハブ。シード10校、第103回予選会通過校、出雲・全日本最新成績、歴代優勝校と1区〜10区歴代ランキングを一覧で確認できます。",
+      h1: "第103回箱根駅伝 2027 総合データハブ",
+      badge: "2027年1月2日・3日 開催特集",
+      keywords: ["第103回箱根駅伝", "箱根駅伝2027", "箱根駅伝 シード校", "箱根駅伝 予選会", "箱根駅伝 優勝予想"],
+    },
+    zh: {
+      title: "第103届箱根驿传 2027 专题数据枢纽 | 种子校・预选赛出线校・历届冠军",
+      description: "2027年1月2-3日举办的第103届箱根驿传完整数据专题：汇总上届前十种子校、第103届预选赛晋级校、2026出云与全日本大学驿传最新战绩、历届冠军与1-10区历代榜单。",
+      h1: "第103届箱根驿传 2027 综合数据枢纽",
+      badge: "2027年1月2日–3日 年度专题",
+      keywords: ["第103届箱根驿传", "箱根驿传2027", "箱根驿传种子校", "箱根驿传名单", "箱根驿传预测"],
+    },
+    "zh-Hant": {
+      title: "第103屆箱根驛傳 2027 專題資料樞紐 | 種子校・預選賽晉級校・歷屆冠軍",
+      description: "2027年1月2-3日舉辦的第103屆箱根驛傳完整資料專題：彙整上屆前十種子校、第103屆預選賽晉級校、2026出雲與全日本大學驛傳最新戰績與1-10區歷代榜單。",
+      h1: "第103屆箱根驛傳 2027 綜合資料樞紐",
+      badge: "2027年1月2日–3日 年度專題",
+      keywords: ["第103屆箱根驛傳", "箱根驛傳2027", "箱根驛傳種子校", "箱根驛傳成績"],
+    },
+    ko: {
+      title: "제103회 하코네 역전 2027 특집 데이터 허브 | 시드교・예선전 통과교・역대 우승",
+      description: "2027년 1월 2-3일 열리는 제103회 하코네 역전 종합 데이터. 시드 10개 대학, 제103회 예선전 통과 대학, 이즈모・전일본 대학 역전 최신 성적 및 구간별 역대 기록을 한눈에 확인하세요.",
+      h1: "제103회 하코네 역전 2027 종합 데이터 허브",
+      badge: "2027년 1월 2일–3일 특집",
+      keywords: ["제103회 하코네 역전", "하코네 역전 2027", "하코네 에키덴", "하코네 역전 시드"],
+    },
+    en: {
+      title: "103rd Hakone Ekiden 2027 Hub | Seeded Teams, Qualifiers & Historical Data",
+      description: "Complete data hub for the 103rd Hakone Ekiden (Jan 2–3, 2027): top 10 seeded universities, 103rd Qualifier advancers, recent Izumo & All-Japan University standings, and all-time leg rankings.",
+      h1: "103rd Hakone Ekiden 2027 Data Hub",
+      badge: "January 2–3, 2027 Special",
+      keywords: ["103rd Hakone Ekiden", "Hakone Ekiden 2027", "Hakone Ekiden teams", "Hakone Ekiden results"],
+    },
+  },
+  "high-school-ekiden-2026": {
+    ja: {
+      title: "全国高校駅伝 2026 男子特集 | 歴代優勝校・入賞強豪校・大会結果まとめ",
+      description: "2026年12月20日京都・都大路開催の全国高校駅伝（第77回男子）データハブ。2019〜2025年の歴代優勝校・入賞実績、佐久長聖・倉敷・世羅・仙台育英など強豪校の連続成績を確認できます。",
+      h1: "全国高校駅伝 2026（男子・都大路）データハブ",
+      badge: "2026年12月20日 開催特集",
+      keywords: ["全国高校駅伝2026", "高校駅伝2026", "都大路2026", "全国高校駅伝 歴代優勝", "佐久長聖"],
+    },
+    zh: {
+      title: "全国高中驿传 2026（都大路）专题数据枢纽 | 历届冠军与日本名校战绩",
+      description: "2026年12月20日京都都大路举办的日本全国高中驿传男子专题：汇总2019–2025历届冠军、前八强校积分榜（佐久长圣、仓敷、世罗、仙台育英、洛南等）与历届完整成绩入口。",
+      h1: "全国高中驿传 2026（京都都大路）数据枢纽",
+      badge: "2026年12月20日 年度专题",
+      keywords: ["全国高中驿传2026", "日本高中驿传", "都大路2026", "佐久长圣", "洛南高中"],
+    },
+    "zh-Hant": {
+      title: "全國高中驛傳 2026（都大路）專題資料樞紐 | 歷屆冠軍與日本名校戰績",
+      description: "2026年12月20日京都都大路舉辦的日本全國高中驛傳男子專題：彙整2019–2025歷屆冠軍、前八強校積分榜與歷屆完整成績入口。",
+      h1: "全國高中驛傳 2026（京都都大路）資料樞紐",
+      badge: "2026年12月20日 年度專題",
+      keywords: ["全國高中驛傳2026", "日本高中驛傳", "都大路2026", "佐久長聖"],
+    },
+    ko: {
+      title: "전국 고교 역전 2026 데이터 허브 | 역대 우승교・강호 고교 성적 총정리",
+      description: "2026년 12월 20일 교토 미야코오지 개최 일본 전국 고교 역전 남자 특집. 2019–2025 역대 우승교 및 사쿠초세이・구라시키・세라・센다이 이쿠에이 등 강호교 기록을 확인하세요.",
+      h1: "전국 고교 역전 2026 데이터 허브",
+      badge: "2026년 12월 20일 특집",
+      keywords: ["전국 고교 역전 2026", "일본 고교 역전", "미야코오지", "사쿠초세이"],
+    },
+    en: {
+      title: "National High School Ekiden 2026 Hub | Champions & Powerhouse Schools",
+      description: "Data hub for Japan's National High School Ekiden (Dec 20, 2026, Kyoto): 2019–2025 champions, top-8 powerhouse rankings (Saku Chosei, Kurashiki, Sera, Sendai Ikuei), and full edition archives.",
+      h1: "National High School Ekiden 2026 Data Hub",
+      badge: "December 20, 2026 Special",
+      keywords: ["National High School Ekiden 2026", "All-Japan High School Ekiden", "Saku Chosei"],
+    },
+  },
+};
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale, slug } = await params;
+  if (!isLocale(locale) || !isSeoHubSlug(slug)) return {};
+  const meta = HUB_META[slug][locale];
+  return buildPageMetadata({
+    locale,
+    path: `/hubs/${slug}`,
+    title: meta.title,
+    description: meta.description,
+    keywords: meta.keywords,
+  });
+}
+
+function getSectionLabels(locale: Locale) {
+  switch (locale) {
+    case "zh":
+      return {
+        summaryTitle: "核心数据速览",
+        seededTitle: "第103届箱根驿传 种子校（上届前10名）",
+        qualifierTitle: "第103届箱根驿传 预选赛晋级校",
+        historyTitle: "历届箱根驿传前三名走势",
+        latestBig3Title: "2026 赛季出云 & 全日本大学驿传最新前十",
+        legsTitle: "箱根驿传 1区–10区 历代区间纪录榜",
+        compareTitle: "热门强校 1v1 实力对比",
+        hsHistoryTitle: "2019–2025 全国高中驿传历届前三",
+        hsPowerTitle: "近年全国高中驿传强校综合榜（冠军・领奖台・前八次数）",
+        rank: "名次",
+        team: "学校 / 队伍",
+        time: "成绩",
+        edition: "届次",
+        winner: "冠军",
+        runnerUp: "亚军",
+        third: "季军",
+        titles: "冠军",
+        podiums: "前三",
+        top8: "前八",
+        legLabel: (n: number) => `第${n}区历代榜`,
+      };
+    case "zh-Hant":
+      return {
+        summaryTitle: "核心資料速覽",
+        seededTitle: "第103屆箱根驛傳 種子校（上屆前10名）",
+        qualifierTitle: "第103屆箱根驛傳 預選賽晉級校",
+        historyTitle: "歷屆箱根驛傳前三名走勢",
+        latestBig3Title: "2026 賽季出雲 & 全日本大學驛傳最新前十",
+        legsTitle: "箱根驛傳 1區–10區 歷代區間紀錄榜",
+        compareTitle: "熱門強校 1v1 實力對比",
+        hsHistoryTitle: "2019–2025 全國高中驛傳歷屆前三",
+        hsPowerTitle: "近年全國高中驛傳強校綜合榜（冠軍・頒獎台・前八次數）",
+        rank: "名次",
+        team: "學校 / 隊伍",
+        time: "成績",
+        edition: "屆次",
+        winner: "冠軍",
+        runnerUp: "亞軍",
+        third: "季軍",
+        titles: "冠軍",
+        podiums: "前三",
+        top8: "前八",
+        legLabel: (n: number) => `第${n}區歷代榜`,
+      };
+    case "ko":
+      return {
+        summaryTitle: "핵심 요약",
+        seededTitle: "제103회 하코네 역전 시드교 (전회 톱10)",
+        qualifierTitle: "제103회 하코네 역전 예선전 통과 대학",
+        historyTitle: "역대 하코네 역전 톱3 추이",
+        latestBig3Title: "2026 시즌 이즈모・전일본 대학 역전 최신 톱10",
+        legsTitle: "하코네 역전 1구–10구 역대 구간 기록 랭킹",
+        compareTitle: "주요 대학 라이벌 1:1 비교",
+        hsHistoryTitle: "2019–2025 전국 고교 역전 역대 톱3",
+        hsPowerTitle: "최근 전국 고교 역전 강호교 종합 랭킹",
+        rank: "순위",
+        team: "대학 / 고교",
+        time: "기록",
+        edition: "대회",
+        winner: "우승",
+        runnerUp: "준우승",
+        third: "3위",
+        titles: "우승",
+        podiums: "톱3",
+        top8: "톱8",
+        legLabel: (n: number) => `${n}구 랭킹`,
+      };
+    case "en":
+      return {
+        summaryTitle: "Key Takeaways",
+        seededTitle: "103rd Hakone Ekiden Seeded Universities (Top 10)",
+        qualifierTitle: "103rd Hakone Ekiden Qualifier Advancers",
+        historyTitle: "Recent Hakone Ekiden Podium History",
+        latestBig3Title: "Latest Izumo & All-Japan University Ekiden Top 10",
+        legsTitle: "Hakone Ekiden All-Time Leg 1–10 Rankings",
+        compareTitle: "Head-to-Head University Comparisons",
+        hsHistoryTitle: "2019–2025 National High School Ekiden Podiums",
+        hsPowerTitle: "Recent High School Ekiden Powerhouse Rankings",
+        rank: "Rank",
+        team: "Team / School",
+        time: "Time",
+        edition: "Edition",
+        winner: "1st",
+        runnerUp: "2nd",
+        third: "3rd",
+        titles: "Titles",
+        podiums: "Top 3",
+        top8: "Top 8",
+        legLabel: (n: number) => `Leg ${n} Top 30`,
+      };
+    default:
+      return {
+        summaryTitle: "要点サマリー",
+        seededTitle: "第103回箱根駅伝 シード校（第102回 上位10校）",
+        qualifierTitle: "第103回箱根駅伝予選会 通過校",
+        historyTitle: "箱根駅伝 歴代上位3校の推移",
+        latestBig3Title: "最新 出雲駅伝・全日本大学駅伝 上位10校",
+        legsTitle: "箱根駅伝 1区〜10区 歴代区間記録ランキング",
+        compareTitle: "注目校 1対1 直接対決・比較",
+        hsHistoryTitle: "2019〜2025年 全国高校駅伝 歴代上位3校",
+        hsPowerTitle: "全国高校駅伝 強豪校 総合ランキング（優勝・3位以内・入賞回数）",
+        rank: "順位",
+        team: "学校・チーム",
+        time: "記録",
+        edition: "大会",
+        winner: "優勝",
+        runnerUp: "2位",
+        third: "3位",
+        titles: "優勝",
+        podiums: "3位内",
+        top8: "入賞",
+        legLabel: (n: number) => `${n}区 歴代榜`,
+      };
+  }
+}
+
+export default async function SeoHubPage({ params }: Props) {
+  const { locale, slug } = await params;
+  if (!isLocale(locale) || !isSeoHubSlug(slug)) notFound();
+
+  const meta = HUB_META[slug][locale];
+  const labels = getSectionLabels(locale);
+
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: buildLocalizedUrl(locale) },
+      { "@type": "ListItem", position: 2, name: meta.h1, item: buildLocalizedUrl(locale, `/hubs/${slug}`) },
+    ],
+  };
+
+  if (slug === "hakone-2027") {
+    const data = await getHakone2027HubData();
+    const lastChampion = data.seededTeams[0]?.organization;
+    const lastChampName = lastChampion ? localizeOrganizationName(lastChampion, locale) : "";
+    const answerSummary =
+      locale === "zh"
+        ? `第103届箱根驿传将于 2027年1月2日–3日 举行。上届（第102届）冠军为 ${lastChampName}，前10名自动获得种子席位，其余正赛席位由第103届箱根预选赛决出。本页实时汇总种子校、预选赛晋级校、出云与全日本大学驿传最新排名及历届1–10区纪录。`
+        : locale === "zh-Hant"
+          ? `第103屆箱根驛傳將於 2027年1月2日–3日 舉行。上屆（第102屆）冠軍為 ${lastChampName}，前10名自動獲得種子席位。本頁即時彙整種子校、預選賽晉級校、出雲與全日本大學驛傳最新排名及歷屆1–10區紀錄。`
+          : locale === "ko"
+            ? `제103회 하코네 역전은 2027년 1월 2~3일 개최됩니다. 직전 대회 우승교는 ${lastChampName}이며, 상위 10개 대학이 시드를 확보했습니다. 시드교, 예선전 통과교, 이즈모·전일본 대학 역전 최신 성적을 한곳에서 확인할 수 있습니다.`
+            : locale === "en"
+              ? `The 103rd Hakone Ekiden takes place on January 2–3, 2027. Defending champion ${lastChampName} leads the 10 seeded universities alongside the 103rd Qualifier advancers. Compare recent Izumo, All-Japan University, and historical Hakone leg records below.`
+              : `第103回箱根駅伝は2027年1月2日・3日に開催されます。前回（第102回）優勝の${lastChampName}を含む上位10校がシード権を獲得し、第103回予選会通過校とともに本戦へ挑みます。最新の出雲・全日本成績と歴代区間記録をあわせて確認できます。`;
+
+    return (
+      <div className="min-h-screen bg-[#f8f7f4] text-[#0c1117]">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }} />
+        <SiteHeader locale={locale} path={`/hubs/${slug}`} />
+        <main className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
+          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+            <p className="text-xs font-bold uppercase tracking-widest text-[#8a1f2d]">{meta.badge}</p>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{meta.h1}</h1>
+            <div className="mt-4 rounded-lg border-l-4 border-[#8a1f2d] bg-[#fbfaf7] p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{labels.summaryTitle}</p>
+              <p className="mt-1.5 text-sm leading-7 text-slate-700">{answerSummary}</p>
+            </div>
+          </section>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+              <h2 className="text-lg font-bold">{labels.seededTitle}</h2>
+              <table className="mt-4 w-full text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+                    <th className="py-2 pr-3">{labels.rank}</th>
+                    <th className="py-2 pr-3">{labels.team}</th>
+                    <th className="py-2 text-right">{labels.time}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {data.seededTeams.map((row) => (
+                    <tr key={row.id}>
+                      <td className="py-2.5 pr-3 font-semibold tabular-nums">{row.finalRank}</td>
+                      <td className="py-2.5 pr-3">
+                        <Link className="font-medium text-[#8a1f2d] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
+                          {localizeOrganizationName(row.organization, locale)}
+                        </Link>
+                      </td>
+                      <td className="py-2.5 text-right font-mono text-xs tabular-nums text-slate-600">{row.finalMark ?? "-"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+
+            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+              <h2 className="text-lg font-bold">{labels.qualifierTitle}</h2>
+              <table className="mt-4 w-full text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+                    <th className="py-2 pr-3">{labels.rank}</th>
+                    <th className="py-2 pr-3">{labels.team}</th>
+                    <th className="py-2 text-right">{labels.time}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {data.qualifiedTeams.map((row) => (
+                    <tr key={row.id}>
+                      <td className="py-2.5 pr-3 font-semibold tabular-nums">{row.finalRank}</td>
+                      <td className="py-2.5 pr-3">
+                        <Link className="font-medium text-[#8a1f2d] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
+                          {localizeOrganizationName(row.organization, locale)}
+                        </Link>
+                      </td>
+                      <td className="py-2.5 text-right font-mono text-xs tabular-nums text-slate-600">{row.finalMark ?? "-"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          </div>
+
+          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+            <h2 className="flex items-center gap-2 text-lg font-bold">
+              <Trophy className="h-5 w-5 text-[#8a1f2d]" />
+              {labels.historyTitle}
+            </h2>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+                    <th className="py-2 pr-4">{labels.edition}</th>
+                    <th className="py-2 pr-4">{labels.winner}</th>
+                    <th className="py-2 pr-4">{labels.runnerUp}</th>
+                    <th className="py-2">{labels.third}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {data.hakoneEditions.map((ed) => {
+                    const top3 = ed.teamCompetitionResults.slice(0, 3);
+                    return (
+                      <tr key={ed.id}>
+                        <td className="py-2.5 pr-4">
+                          <Link className="font-semibold text-[#8a1f2d] hover:underline" href={`/${locale}/competitions/${ed.slug}`}>
+                            {localizeCompetitionEditionName(ed, locale)} ({ed.year})
+                          </Link>
+                        </td>
+                        {[0, 1, 2].map((idx) => (
+                          <td key={idx} className="py-2.5 pr-4">
+                            {top3[idx] ? (
+                              <Link className="hover:underline" href={`/${locale}/organizations/${top3[idx].organization.slug}`}>
+                                {localizeOrganizationName(top3[idx].organization, locale)}
+                              </Link>
+                            ) : (
+                              "-"
+                            )}
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+            <h2 className="text-lg font-bold">{labels.legsTitle}</h2>
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+              {HAKONE_LEG_RANKING_SLUGS.map((legSlug, idx) => (
+                <Link
+                  key={legSlug}
+                  href={`/${locale}/rankings/${legSlug}`}
+                  className="flex items-center justify-between rounded-lg border border-slate-200 bg-[#fbfaf7] px-3.5 py-2.5 text-sm font-medium transition hover:border-[#8a1f2d] hover:text-[#8a1f2d]"
+                >
+                  <span>{labels.legLabel(idx + 1)}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+            <h2 className="text-lg font-bold">{labels.compareTitle}</h2>
+            <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {FEATURED_COMPARE_PAIRS.slice(0, 9).map((pair) => {
+                const parsed = parseComparePair(pair);
+                if (!parsed) return null;
+                return (
+                  <Link
+                    key={pair}
+                    href={`/${locale}/compare/${pair}`}
+                    className="flex items-center justify-between rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm font-medium transition hover:border-[#8a1f2d] hover:text-[#8a1f2d]"
+                  >
+                    <span className="truncate">{parsed.leftSlug.replace(/-university|-high-school/g, "")} vs {parsed.rightSlug.replace(/-university|-high-school/g, "")}</span>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
+  // high-school-ekiden-2026
+  const hsData = await getHighSchoolEkiden2026HubData();
+  const topSchool = hsData.topSchools[0];
+  const topSchoolName = topSchool ? localizeOrganizationName(topSchool.organization, locale) : "";
+  const hsSummary =
+    locale === "zh"
+      ? `第77届日本全国高中驿传（都大路）将于 2026年12月20日 在京都举行。在近年收录的 ${hsData.editions.length} 届男子大赛中，${topSchoolName} 以 ${topSchool?.titles ?? 0} 次冠军、${topSchool?.podiums ?? 0} 次前三领跑强校榜。本页汇总历届前三名与强校综合档案。`
+      : locale === "zh-Hant"
+        ? `第77屆日本全國高中驛傳（都大路）將於 2026年12月20日 在京都舉行。在近年收錄的 ${hsData.editions.length} 屆男子大賽中，${topSchoolName} 以 ${topSchool?.titles ?? 0} 次冠軍、${topSchool?.podiums ?? 0} 次前三領跑強校榜。`
+        : locale === "ko"
+          ? `제77회 일본 전국 고교 역전(미야코오지)은 2026년 12월 20일 교토에서 열립니다. 최근 ${hsData.editions.length}회 남자 대회 기준 ${topSchoolName}가 우승 ${topSchool?.titles ?? 0}회, 톱3 ${topSchool?.podiums ?? 0}회로 선두를 기록 중입니다.`
+          : locale === "en"
+            ? `Japan's 77th National High School Ekiden takes place in Kyoto on December 20, 2026. Across ${hsData.editions.length} recent archived men's editions, ${topSchoolName} leads with ${topSchool?.titles ?? 0} titles and ${topSchool?.podiums ?? 0} podium finishes.`
+            : `第77回全国高校駅伝（都大路）は2026年12月20日に京都で開催されます。本サイト収録の直近${hsData.editions.length}大会では${topSchoolName}が優勝${topSchool?.titles ?? 0}回・3位以内${topSchool?.podiums ?? 0}回でトップの実績を誇ります。`;
+
+  return (
+    <div className="min-h-screen bg-[#f8f7f4] text-[#0c1117]">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }} />
+      <SiteHeader locale={locale} path={`/hubs/${slug}`} />
+      <main className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
+        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#8a1f2d]">{meta.badge}</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{meta.h1}</h1>
+          <div className="mt-4 rounded-lg border-l-4 border-[#8a1f2d] bg-[#fbfaf7] p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{labels.summaryTitle}</p>
+            <p className="mt-1.5 text-sm leading-7 text-slate-700">{hsSummary}</p>
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+          <h2 className="text-lg font-bold">{labels.hsHistoryTitle}</h2>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+                  <th className="py-2 pr-4">{labels.edition}</th>
+                  <th className="py-2 pr-4">{labels.winner}</th>
+                  <th className="py-2 pr-4">{labels.runnerUp}</th>
+                  <th className="py-2">{labels.third}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {hsData.editions.map((ed) => {
+                  const top3 = ed.teamCompetitionResults.slice(0, 3);
+                  return (
+                    <tr key={ed.id}>
+                      <td className="py-2.5 pr-4">
+                        <Link className="font-semibold text-[#8a1f2d] hover:underline" href={`/${locale}/competitions/${ed.slug}`}>
+                          {localizeCompetitionEditionName(ed, locale)} ({ed.year})
+                        </Link>
+                      </td>
+                      {[0, 1, 2].map((idx) => (
+                        <td key={idx} className="py-2.5 pr-4">
+                          {top3[idx] ? (
+                            <Link className="hover:underline" href={`/${locale}/organizations/${top3[idx].organization.slug}`}>
+                              {localizeOrganizationName(top3[idx].organization, locale)}
+                            </Link>
+                          ) : (
+                            "-"
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+          <h2 className="text-lg font-bold">{labels.hsPowerTitle}</h2>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+                  <th className="py-2 pr-3">{labels.rank}</th>
+                  <th className="py-2 pr-3">{labels.team}</th>
+                  <th className="py-2 pr-3 text-right">{labels.titles}</th>
+                  <th className="py-2 pr-3 text-right">{labels.podiums}</th>
+                  <th className="py-2 text-right">{labels.top8}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {hsData.topSchools.map((row, idx) => (
+                  <tr key={row.organization.id}>
+                    <td className="py-2.5 pr-3 font-semibold tabular-nums">{idx + 1}</td>
+                    <td className="py-2.5 pr-3">
+                      <Link className="font-medium text-[#8a1f2d] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
+                        {localizeOrganizationName(row.organization, locale)}
+                      </Link>
+                    </td>
+                    <td className="py-2.5 pr-3 text-right tabular-nums">{row.titles}</td>
+                    <td className="py-2.5 pr-3 text-right tabular-nums">{row.podiums}</td>
+                    <td className="py-2.5 text-right tabular-nums">{row.top8Count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
