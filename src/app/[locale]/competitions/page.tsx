@@ -147,6 +147,7 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
   const requestedPage = getDirectoryPage(queryParams.page);
   const editions = await prisma.competitionEdition.findMany({
     where: {
+      isListed: true,
       competition: {
         type: {
           in: publicCompetitionTypes,

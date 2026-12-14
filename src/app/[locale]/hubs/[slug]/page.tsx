@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { localizeCompetitionEditionName, localizeOrganizationName } from "@/lib/entity-localization";
 import {
+  ENABLE_PUBLIC_RANKINGS,
   FEATURED_COMPARE_PAIRS,
   getHakone2027HubData,
   getHighSchoolEkiden2026HubData,
@@ -373,21 +374,23 @@ export default async function SeoHubPage({ params }: Props) {
             </div>
           </section>
 
-          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h2 className="text-lg font-bold">{labels.legsTitle}</h2>
-            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-              {HAKONE_LEG_RANKING_SLUGS.map((legSlug, idx) => (
-                <Link
-                  key={legSlug}
-                  href={`/${locale}/rankings/${legSlug}`}
-                  className="flex items-center justify-between rounded-lg border border-slate-200 bg-[#fbfaf7] px-3.5 py-2.5 text-sm font-medium transition hover:border-[#8a1f2d] hover:text-[#8a1f2d]"
-                >
-                  <span>{labels.legLabel(idx + 1)}</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              ))}
-            </div>
-          </section>
+          {ENABLE_PUBLIC_RANKINGS ? (
+            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+              <h2 className="text-lg font-bold">{labels.legsTitle}</h2>
+              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+                {HAKONE_LEG_RANKING_SLUGS.map((legSlug, idx) => (
+                  <Link
+                    key={legSlug}
+                    href={`/${locale}/rankings/${legSlug}`}
+                    className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium transition hover:border-[#0c1117] hover:bg-white hover:text-[#0c1117]"
+                  >
+                    <span>{labels.legLabel(idx + 1)}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ) : null}
 
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
             <h2 className="text-lg font-bold">{labels.compareTitle}</h2>

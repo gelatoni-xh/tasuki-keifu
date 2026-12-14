@@ -112,6 +112,7 @@ export async function getIndexableCompetitions() {
     const [competitions, changes] = await Promise.all([
       prisma.competitionEdition.findMany({
         where: {
+          isListed: true,
           competition: {
             type: {
               in: publicCompetitionTypes,
@@ -170,7 +171,7 @@ export async function getIndexableCompetitionRaces() {
     const races = await prisma.race.findMany({
       where: {
         raceResults: { some: {} },
-        competitionEdition: { competition: { type: { in: ekidenCompetitionTypes } } },
+        competitionEdition: { isListed: true, competition: { type: { in: ekidenCompetitionTypes } } },
       },
       select: {
         slug: true,

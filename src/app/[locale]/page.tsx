@@ -191,88 +191,81 @@ export default async function HomePage({ params }: HomePageProps) {
 
       {/* Main Content Bento Stage */}
       <main className="mx-auto max-w-7xl space-y-10 px-4 py-10 sm:px-6 lg:py-14">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+        <section className="panel">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-[#0c1117]">
+            <p className="page-kicker">2026–2027 FEATURED</p>
+            <h2 className="sr-only">
               {locale === "zh"
-                ? "2026–2027 驿传年度专题・历代榜单・强校对比"
+                ? "2026–2027 驿传年度专题与强校对比"
                 : locale === "zh-Hant"
-                  ? "2026–2027 驛傳年度專題・歷代榜單・強校對比"
+                  ? "2026–2027 驛傳年度專題與強校對比"
                   : locale === "ko"
-                    ? "2026–2027 역전 특집・역대 랭킹・대학 비교"
+                    ? "2026–2027 역전 특집 및 대학 비교"
                     : locale === "en"
-                      ? "2026–2027 Ekiden Hubs, Rankings & Team Comparisons"
-                      : "2026–2027 駅伝特集・歴代ランキング・大学比較"}
+                      ? "2026–2027 Ekiden Hubs & Team Comparisons"
+                      : "2026–2027 駅伝特集・大学比較"}
             </h2>
           </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
             <Link
               href={`/${locale}/hubs/hakone-2027`}
-              className="rounded-lg border border-[#8a1f2d]/30 bg-[#fbfaf7] p-3.5 transition hover:border-[#8a1f2d]"
+              className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:-translate-y-0.5 hover:border-[#0c1117] hover:bg-white hover:shadow-xs"
             >
-              <p className="text-xs font-bold text-[#8a1f2d]">2027/01/02–03</p>
-              <p className="mt-1 text-sm font-bold text-[#0c1117]">
-                {locale === "zh"
-                  ? "第103届箱根驿传 2027 专题"
-                  : locale === "zh-Hant"
-                    ? "第103屆箱根驛傳 2027 專題"
-                    : locale === "ko"
-                      ? "제103회 하코네 역전 2027 특집"
-                      : locale === "en"
-                        ? "103rd Hakone Ekiden 2027 Hub"
-                        : "第103回箱根駅伝 2027 特集"}
-              </p>
+              <div>
+                <p className="stat-num font-mono text-[0.7rem] font-bold text-slate-500">2027/01/02–03</p>
+                <p className="mt-1 text-sm font-extrabold text-[#0c1117]">
+                  {locale === "zh"
+                    ? "第103届箱根驿传 2027 专题"
+                    : locale === "zh-Hant"
+                      ? "第103屆箱根驛傳 2027 專題"
+                      : locale === "ko"
+                        ? "제103회 하코네 역전 2027 특집"
+                        : locale === "en"
+                          ? "103rd Hakone Ekiden 2027 Hub"
+                          : "第103回箱根駅伝 2027 特集"}
+                </p>
+              </div>
+              <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#0c1117]" aria-hidden="true" />
             </Link>
             <Link
               href={`/${locale}/hubs/high-school-ekiden-2026`}
-              className="rounded-lg border border-slate-200 bg-[#fbfaf7] p-3.5 transition hover:border-[#8a1f2d]"
+              className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:-translate-y-0.5 hover:border-[#0c1117] hover:bg-white hover:shadow-xs"
             >
-              <p className="text-xs font-bold text-[#8a1f2d]">2026/12/20</p>
-              <p className="mt-1 text-sm font-bold text-[#0c1117]">
-                {locale === "zh"
-                  ? "全国高中驿传 2026 专题"
-                  : locale === "zh-Hant"
-                    ? "全國高中驛傳 2026 專題"
-                    : locale === "ko"
-                      ? "전국 고교 역전 2026 특집"
-                      : locale === "en"
-                        ? "National High School Ekiden 2026"
-                        : "全国高校駅伝 2026 特集"}
-              </p>
-            </Link>
-            <Link
-              href={`/${locale}/rankings/hakone-leg-5`}
-              className="rounded-lg border border-slate-200 bg-[#fbfaf7] p-3.5 transition hover:border-[#8a1f2d]"
-            >
-              <p className="text-xs font-bold text-slate-500">RANKINGS</p>
-              <p className="mt-1 text-sm font-bold text-[#0c1117]">
-                {locale === "zh"
-                  ? "箱根驿传 1–10区 & PB 排行榜"
-                  : locale === "zh-Hant"
-                    ? "箱根驛傳 1–10區 & PB 排行榜"
-                    : locale === "ko"
-                      ? "하코네 1–10구 & PB 랭킹"
-                      : locale === "en"
-                        ? "Hakone Leg 1–10 & PB Rankings"
-                        : "箱根駅伝 1〜10区 & PBランキング"}
-              </p>
+              <div>
+                <p className="stat-num font-mono text-[0.7rem] font-bold text-slate-500">2026/12/20</p>
+                <p className="mt-1 text-sm font-extrabold text-[#0c1117]">
+                  {locale === "zh"
+                    ? "全国高中驿传 2026 专题"
+                    : locale === "zh-Hant"
+                      ? "全國高中驛傳 2026 專題"
+                      : locale === "ko"
+                        ? "전국 고교 역전 2026 특집"
+                        : locale === "en"
+                          ? "National High School Ekiden 2026"
+                          : "全国高校駅伝 2026 特集"}
+                </p>
+              </div>
+              <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#0c1117]" aria-hidden="true" />
             </Link>
             <Link
               href={`/${locale}/compare/aoyama-gakuin-university-vs-komazawa-university`}
-              className="rounded-lg border border-slate-200 bg-[#fbfaf7] p-3.5 transition hover:border-[#8a1f2d]"
+              className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:-translate-y-0.5 hover:border-[#0c1117] hover:bg-white hover:shadow-xs"
             >
-              <p className="text-xs font-bold text-slate-500">HEAD-TO-HEAD</p>
-              <p className="mt-1 text-sm font-bold text-[#0c1117]">
-                {locale === "zh"
-                  ? "青山学院 vs 驹泽 强校对比"
-                  : locale === "zh-Hant"
-                    ? "青山學院 vs 駒澤 強校對比"
-                    : locale === "ko"
-                      ? "아오야마 가쿠인 vs 고마자와 비교"
-                      : locale === "en"
-                        ? "Aoyama Gakuin vs Komazawa"
-                        : "青山学院 vs 駒澤 直接対決比較"}
-              </p>
+              <div>
+                <p className="font-mono text-[0.7rem] font-bold text-slate-500">HEAD-TO-HEAD</p>
+                <p className="mt-1 text-sm font-extrabold text-[#0c1117]">
+                  {locale === "zh"
+                    ? "青山学院 vs 驹泽 强校对比"
+                    : locale === "zh-Hant"
+                      ? "青山學院 vs 駒澤 強校對比"
+                      : locale === "ko"
+                        ? "아오야마 가쿠인 vs 고마자와 비교"
+                        : locale === "en"
+                          ? "Aoyama Gakuin vs Komazawa"
+                          : "青山学院 vs 駒澤 直接対決比較"}
+                </p>
+              </div>
+              <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#0c1117]" aria-hidden="true" />
             </Link>
           </div>
         </section>

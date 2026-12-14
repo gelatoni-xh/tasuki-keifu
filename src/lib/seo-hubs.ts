@@ -5,6 +5,12 @@ import { getCachedValue } from "@/lib/server-cache";
 
 const HUB_CACHE_TTL_MS = 1000 * 60 * 15;
 
+/**
+ * Public rankings (all-time Hakone leg splits & PB leaderboards) stay disabled until
+ * curated official top-100 / all-time top-10 records are backfilled using hidden historical shells.
+ */
+export const ENABLE_PUBLIC_RANKINGS = false;
+
 export const SEO_HUB_SLUGS = ["hakone-2027", "high-school-ekiden-2026"] as const;
 export type SeoHubSlug = (typeof SEO_HUB_SLUGS)[number];
 
@@ -76,7 +82,7 @@ export async function getHakone2027HubData() {
   return getCachedValue(`seo-hub:hakone-2027:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
     const [hakoneEditions, qualifier103, izumo38, allJapan58] = await Promise.all([
       prisma.competitionEdition.findMany({
-        where: { slug: { startsWith: "hakone-ekiden-" } },
+        where: { isListed: true, slug: { startsWith: "hakone-ekiden-" } },
         include: {
           competition: true,
           teamCompetitionResults: {
@@ -149,7 +155,7 @@ export async function getHighSchoolEkiden2026HubData() {
   const scopeVersion = await getScopeVersion("competition-detail");
   return getCachedValue(`seo-hub:high-school-ekiden-2026:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
     const editions = await prisma.competitionEdition.findMany({
-      where: { slug: { startsWith: "national-high-school-ekiden-" } },
+      where: { isListed: true, slug: { startsWith: "national-high-school-ekiden-" } },
       include: {
         competition: true,
         teamCompetitionResults: {
