@@ -106,8 +106,8 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
                   <Link
                     className={
                       active
-                        ? "rounded-full bg-[#0c1117] px-4 py-1.5 text-sm font-semibold text-white shadow-xs"
-                        : "rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-[#0c1117]"
+                        ? "whitespace-nowrap rounded-full bg-[#0c1117] px-3.5 py-1.5 text-sm font-semibold text-white shadow-xs"
+                        : "whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-[#0c1117]"
                     }
                     href={`/${locale}${item.href}`}
                     key={item.href}
@@ -119,10 +119,10 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
             </nav>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2.5">
             <form
               action={`/${locale}/players`}
-              className="flex w-48 items-center gap-2 rounded-full border border-slate-200 bg-slate-50/90 px-3.5 py-1.5 transition focus-within:w-60 focus-within:border-[#0c1117] focus-within:bg-white xl:w-56"
+              className="flex w-40 items-center gap-2 rounded-full border border-slate-200 bg-slate-50/90 px-3 py-1.5 transition focus-within:w-52 focus-within:border-[#0c1117] focus-within:bg-white xl:w-52 xl:focus-within:w-60"
             >
               <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
               <input
@@ -134,7 +134,7 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
               />
             </form>
 
-            <nav className="flex items-center gap-1 border-l border-slate-200 pl-3" aria-label="Secondary">
+            <nav className="flex items-center gap-1 border-l border-slate-200 pl-2.5" aria-label="Secondary">
               {secondaryNavigationItems.map((item) => {
                 const active = isActivePath(normalizedPath, item.href);
 
@@ -142,8 +142,8 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
                   <Link
                     className={
                       active
-                        ? "rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-[#0c1117]"
-                        : "rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-[#0c1117]"
+                        ? "whitespace-nowrap rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-[#0c1117]"
+                        : "whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-[#0c1117]"
                     }
                     href={`/${locale}${item.href}`}
                     key={item.href}
@@ -156,7 +156,7 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
 
             <LocaleSwitcher
               ariaLabel="Language"
-              className="w-28"
+              className="shrink-0"
               currentLocale={locale}
               options={localeOptions}
               variant="topbar"

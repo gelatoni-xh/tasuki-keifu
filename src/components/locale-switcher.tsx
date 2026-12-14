@@ -63,7 +63,7 @@ export function LocaleSwitcher({
 
   if (variant === "topbar" || variant === "compact") {
     return (
-      <div ref={containerRef} className={`relative ${className ?? ""}`}>
+      <div ref={containerRef} className={`relative shrink-0 ${className ?? ""}`}>
         <button
           type="button"
           id={id}
@@ -73,13 +73,13 @@ export function LocaleSwitcher({
           onClick={() => setOpen((prev) => !prev)}
           className={
             variant === "compact"
-              ? "inline-flex h-9 w-full cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-[#0c1117] transition hover:border-slate-300 hover:bg-white"
-              : "inline-flex h-9 w-full cursor-pointer items-center justify-between gap-1.5 rounded-full border border-slate-200 bg-slate-50/90 px-3 text-xs font-semibold text-[#0c1117] transition hover:border-slate-300 hover:bg-white"
+              ? "inline-flex h-9 cursor-pointer items-center justify-between gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-[#0c1117] transition hover:border-slate-300 hover:bg-white"
+              : "inline-flex h-9 cursor-pointer items-center justify-between gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50/90 px-3 text-xs font-semibold text-[#0c1117] transition hover:border-slate-300 hover:bg-white"
           }
         >
-          <span className="flex min-w-0 items-center gap-1.5">
+          <span className="flex items-center gap-1.5 whitespace-nowrap">
             <Languages className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
-            <span className="truncate leading-none">{currentLabel}</span>
+            <span className="whitespace-nowrap leading-none">{currentLabel}</span>
           </span>
           <ChevronDown
             className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}
@@ -91,7 +91,7 @@ export function LocaleSwitcher({
           <div
             role="listbox"
             aria-labelledby={id}
-            className="absolute right-0 z-50 mt-2 w-36 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
+            className="absolute right-0 z-50 mt-2 w-40 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
           >
             {options.map((option) => {
               const active = option.value === currentLocale;

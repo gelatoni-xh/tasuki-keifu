@@ -63,6 +63,7 @@ export async function generateMetadata({ params }: HomePageProps): Promise<Metad
     path: "",
     locale: localeParam,
     keywords: copy.keywords,
+    useDynamicOgImage: true,
   });
 }
 
