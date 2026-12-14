@@ -10,8 +10,9 @@ import { formatDate, formatMembershipRole, formatOrganizationType, formatRaceMar
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
 import { groupMembershipsByRole, isCurrentMembership, isMembershipPeriodUnknown } from "@/lib/membership";
 import { getOrganizationSeoTier, shouldIndexOrganizationPage } from "@/lib/seo";
+import { localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
 import { buildLocalizedOrganizationSeo } from "@/lib/seo-copy";
-import { buildLocalizedUrl, buildPageMetadata } from "@/lib/site";
+import { buildLocalizedUrl, buildPageMetadata, getSiteEntityIds, htmlLangMap } from "@/lib/site";
 
 export const revalidate = 1800;
 
@@ -264,14 +265,26 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
     { label: "駅伝成績", value: ekidenResults.length },
     { label: "注目大会", value: highlightedEditions.length },
   ];
+  const siteEntityIds = getSiteEntityIds();
+  const orgCanonicalUrl = buildLocalizedUrl(locale, `/organizations/${organization.slug}`);
+  const localizedOrgName = localizeOrganizationName(organization, locale);
+  const orgAlternateNames = Array.from(
+    new Set(
+      [organization.nameJa, organization.shortName, organization.nameEn, organization.nameZh].filter(
+        (value): value is string => Boolean(value) && value !== localizedOrgName,
+      ),
+    ),
+  );
   const organizationJsonLd = {
     "@context": "https://schema.org",
     "@type": "SportsOrganization",
-    name: organization.nameJa,
-    alternateName: organization.shortName ?? undefined,
+    "@id": `${orgCanonicalUrl}#organization`,
+    name: localizedOrgName,
+    alternateName: orgAlternateNames.length > 0 ? orgAlternateNames : undefined,
     description: organizationSummary,
+    inLanguage: htmlLangMap[locale],
     sport: "Ekiden",
-    url: buildLocalizedUrl(locale, `/organizations/${organization.slug}`),
+    url: orgCanonicalUrl,
     location: organization.prefecture
       ? {
           "@type": "Place",
@@ -279,11 +292,20 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
         }
       : undefined,
     sameAs: organization.websiteUrl ?? undefined,
-    member: highlightedPeople.map((person) => ({
-      "@type": "Person",
-      name: person.displayNameJa,
-      url: buildLocalizedUrl(locale, `/players/${person.slug}`),
-    })),
+    member: highlightedPeople.map((person) => {
+      const personUrl = buildLocalizedUrl(locale, `/players/${person.slug}`);
+      return {
+        "@type": "Person",
+        "@id": `${personUrl}#person`,
+        name: localizePersonName(person, locale),
+        url: personUrl,
+      };
+    }),
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": orgCanonicalUrl,
+      isPartOf: { "@id": siteEntityIds.dataset },
+    },
   };
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",

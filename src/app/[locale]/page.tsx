@@ -6,7 +6,7 @@ import { HomeHighlights } from "@/components/home-highlights";
 import { SiteHeader } from "@/components/site-header";
 import { getHomeDiscovery } from "@/lib/home-discovery";
 import { getDictionary, isLocale } from "@/lib/i18n";
-import { buildOrganizationJsonLd, buildPageMetadata, buildWebsiteJsonLd } from "@/lib/site";
+import { buildDatasetJsonLd, buildOrganizationJsonLd, buildPageMetadata, buildWebsiteJsonLd } from "@/lib/site";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
 
 export const revalidate = 600;
@@ -77,24 +77,25 @@ export default async function HomePage({ params }: HomePageProps) {
   const discovery = await getHomeDiscovery();
   const locale = localeParam;
   const dictionary = getDictionary(locale);
-  const websiteJsonLd = locale === "ja" ? buildWebsiteJsonLd() : null;
-  const organizationJsonLd = locale === "ja" ? buildOrganizationJsonLd() : null;
+  const websiteJsonLd = buildWebsiteJsonLd(locale);
+  const organizationJsonLd = buildOrganizationJsonLd();
+  const datasetJsonLd = buildDatasetJsonLd(locale);
   const quickTeams = (discovery.teamGroups.find((group) => group.type === "university_ekiden")?.teams ?? []).slice(0, 10);
 
   return (
     <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
-      {websiteJsonLd ? (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
-        />
-      ) : null}
-      {organizationJsonLd ? (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
-        />
-      ) : null}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(datasetJsonLd) }}
+      />
       <SiteHeader locale={locale} path="" />
 
       {/* Swiss-Japanese Light Editorial Hero */}

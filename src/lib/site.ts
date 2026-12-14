@@ -121,27 +121,71 @@ export function buildPageMetadata({
   };
 }
 
-export function buildWebsiteJsonLd() {
+const datasetDescriptionMap: Record<Locale, string> = {
+  ja: "高校・大学・実業団をつなぐ日本の駅伝・長距離陸上選手、所属履歴、PB、箱根駅伝・出雲駅伝・全日本大学駅伝・全国高校駅伝の公式成績データベース。",
+  zh: "连接日本高中、大学与实业团的箱根驿传、出云驿传、全日本大学驿传与全国高中驿传选手系谱、历届官方成绩与个人最好成绩（PB）数据库。",
+  "zh-Hant": "連接日本高中、大學與實業團的箱根驛傳、出雲驛傳、全日本大學驛傳與全國高中驛傳選手系譜、歷屆官方成績與個人最佳成績（PB）資料庫。",
+  ko: "일본 고교·대학·실업단을 잇는 하코네 역전, 이즈모 역전, 전일본 대학 역전, 전국 고교 역전 선수 계보·공식 기록·개인 최고기록(PB) 데이터베이스.",
+  en: "Structured Japanese Ekiden and long-distance running dataset linking high school, university, and corporate team athletes with official Hakone, Izumo, All-Japan University, and High School Ekiden results and personal bests.",
+};
+
+export function getSiteEntityIds() {
+  const baseUrl = buildAbsoluteUrl("/").toString().replace(/\/$/, "");
+  return {
+    website: `${baseUrl}/#website`,
+    organization: `${baseUrl}/#organization`,
+    dataset: `${baseUrl}/#dataset`,
+  };
+}
+
+export function buildWebsiteJsonLd(locale: Locale = siteConfig.defaultLocale) {
+  const ids = getSiteEntityIds();
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    "@id": ids.website,
     name: siteConfig.searchName,
     alternateName: siteConfig.alternateSiteNames,
-    url: buildAbsoluteUrl("/").toString(),
+    url: buildLocalizedUrl(locale),
+    inLanguage: htmlLangMap[locale],
+    publisher: {
+      "@id": ids.organization,
+    },
     potentialAction: {
       "@type": "SearchAction",
-      target: `${buildLocalizedUrl(siteConfig.defaultLocale, "/players")}?q={search_term_string}`,
+      target: `${buildLocalizedUrl(locale, "/players")}?q={search_term_string}`,
       "query-input": "required name=search_term_string",
     },
   };
 }
 
 export function buildOrganizationJsonLd() {
+  const ids = getSiteEntityIds();
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
+    "@id": ids.organization,
     name: siteConfig.searchName,
     alternateName: siteConfig.alternateSiteNames,
     url: buildAbsoluteUrl("/").toString(),
+  };
+}
+
+export function buildDatasetJsonLd(locale: Locale = siteConfig.defaultLocale) {
+  const ids = getSiteEntityIds();
+  return {
+    "@context": "https://schema.org",
+    "@type": "Dataset",
+    "@id": ids.dataset,
+    name: `${siteConfig.searchName} (Tasuki Keifu)`,
+    alternateName: siteConfig.alternateSiteNames,
+    description: datasetDescriptionMap[locale],
+    url: buildLocalizedUrl(locale),
+    inLanguage: locales.map((l) => htmlLangMap[l]),
+    keywords: localizedSiteKeywords[locale],
+    creator: {
+      "@id": ids.organization,
+    },
+    isAccessibleForFree: true,
   };
 }
