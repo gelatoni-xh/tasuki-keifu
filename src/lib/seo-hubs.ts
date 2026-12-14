@@ -6,10 +6,14 @@ import { getCachedValue } from "@/lib/server-cache";
 const HUB_CACHE_TTL_MS = 1000 * 60 * 15;
 
 /**
- * Public rankings (all-time Hakone leg splits & PB leaderboards) stay disabled until
- * curated official top-100 / all-time top-10 records are backfilled using hidden historical shells.
+ * Public rankings feature flags:
+ * - Hakone Leg 1-10 all-time top 10 is 100% verified against official hakone-ekiden.jp records
+ *   (including pre-2020 historical records stored in unlisted shells).
+ * - PB leaderboards stay disabled until Japan all-time top-50 PB backfill finishes verification.
  */
-export const ENABLE_PUBLIC_RANKINGS = false;
+export const ENABLE_HAKONE_LEG_RANKINGS = true;
+export const ENABLE_PB_RANKINGS = false;
+export const ENABLE_PUBLIC_RANKINGS = ENABLE_HAKONE_LEG_RANKINGS || ENABLE_PB_RANKINGS;
 
 export const SEO_HUB_SLUGS = ["hakone-2027", "high-school-ekiden-2026"] as const;
 export type SeoHubSlug = (typeof SEO_HUB_SLUGS)[number];
@@ -31,6 +35,15 @@ export const PB_RANKING_SLUGS = ["pb-5000m", "pb-10000m", "pb-half-marathon"] as
 
 export const SEO_RANKING_SLUGS = [...HAKONE_LEG_RANKING_SLUGS, ...PB_RANKING_SLUGS] as const;
 export type SeoRankingSlug = (typeof SEO_RANKING_SLUGS)[number];
+
+export const ENABLED_SEO_RANKING_SLUGS: readonly SeoRankingSlug[] = [
+  ...(ENABLE_HAKONE_LEG_RANKINGS ? HAKONE_LEG_RANKING_SLUGS : []),
+  ...(ENABLE_PB_RANKINGS ? PB_RANKING_SLUGS : []),
+];
+
+export function isRankingSlugEnabled(slug: string): boolean {
+  return (ENABLED_SEO_RANKING_SLUGS as readonly string[]).includes(slug);
+}
 
 export const FEATURED_COMPARE_PAIRS = [
   "aoyama-gakuin-university-vs-komazawa-university",

@@ -331,6 +331,10 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
     prisma.raceResult.findMany({
       where: {
         personId: player.id,
+        OR: [
+          { race: { competitionEdition: { isListed: true } } },
+          { mark: { not: null } },
+        ],
       },
       include: {
         race: {
@@ -353,6 +357,10 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
     prisma.raceResult.count({
       where: {
         personId: player.id,
+        OR: [
+          { race: { competitionEdition: { isListed: true } } },
+          { mark: { not: null } },
+        ],
       },
     }),
   );

@@ -9,15 +9,16 @@ import {
   localizePersonName,
 } from "@/lib/entity-localization";
 import {
-  ENABLE_PUBLIC_RANKINGS,
   getHakoneLegRankingData,
   getPersonalBestRankingData,
   HAKONE_LEG_RANKING_SLUGS,
+  isRankingSlugEnabled,
   isSeoRankingSlug,
   parseHakoneLegSlug,
   parsePbRankingSlug,
   PB_RANKING_SLUGS,
 } from "@/lib/seo-hubs";
+import { getTasukiTheme } from "@/lib/tasuki-colors";
 import { buildLocalizedUrl, buildPageMetadata } from "@/lib/site";
 
 export const revalidate = 1800;
@@ -115,9 +116,10 @@ function buildRankingMeta(slug: string, locale: Locale) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  if (!ENABLE_PUBLIC_RANKINGS) return { robots: { index: false, follow: false } };
   const { locale, slug } = await params;
-  if (!isLocale(locale) || !isSeoRankingSlug(slug)) return {};
+  if (!isLocale(locale) || !isSeoRankingSlug(slug) || !isRankingSlugEnabled(slug)) {
+    return { robots: { index: false, follow: false } };
+  }
   const meta = buildRankingMeta(slug, locale);
   return buildPageMetadata({
     locale,
@@ -129,9 +131,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function RankingPage({ params }: Props) {
-  if (!ENABLE_PUBLIC_RANKINGS) notFound();
   const { locale, slug } = await params;
-  if (!isLocale(locale) || !isSeoRankingSlug(slug)) notFound();
+  if (!isLocale(locale) || !isSeoRankingSlug(slug) || !isRankingSlugEnabled(slug)) notFound();
 
   const meta = buildRankingMeta(slug, locale);
   const leg = parseHakoneLegSlug(slug);
@@ -153,35 +154,40 @@ export default async function RankingPage({ params }: Props) {
     const fastestOrg = fastest?.organization ? localizeOrganizationName(fastest.organization, locale) : "";
     const summary = fastest
       ? locale === "zh"
-        ? `当前数据库收录的箱根驿传第${leg}区最快成绩为 ${fastest.mark}，由 ${fastestName}（${fastestOrg}，${localizeCompetitionEditionName(fastest.race.competitionEdition, locale)}）创造。`
+        ? `箱根驿传第${leg}区历代最快纪录为 ${fastest.mark}，由 ${fastestName}（${fastestOrg}，${localizeCompetitionEditionName(fastest.race.competitionEdition, locale)}）创造。`
         : locale === "zh-Hant"
-          ? `目前資料庫收錄的箱根驛傳第${leg}區最快成績為 ${fastest.mark}，由 ${fastestName}（${fastestOrg}）創造。`
+          ? `箱根驛傳第${leg}區歷代最快紀錄為 ${fastest.mark}，由 ${fastestName}（${fastestOrg}）創造。`
           : locale === "ko"
-            ? `수록 데이터 기준 하코네 역전 ${leg}구 최고 기록은 ${fastestName}(${fastestOrg})의 ${fastest.mark}입니다.`
+            ? `하코네 역전 ${leg}구 역대 최고 기록은 ${fastestName}(${fastestOrg})의 ${fastest.mark}입니다.`
             : locale === "en"
-              ? `The fastest archived Hakone Ekiden Leg ${leg} mark is ${fastest.mark} by ${fastestName} (${fastestOrg}).`
-              : `本データベース収録の箱根駅伝${leg}区最速記録は、${fastestName}（${fastestOrg}・${localizeCompetitionEditionName(fastest.race.competitionEdition, locale)}）の ${fastest.mark} です。`
+              ? `The all-time fastest Hakone Ekiden Leg ${leg} mark is ${fastest.mark} by ${fastestName} (${fastestOrg}).`
+              : `箱根駅伝${leg}区の歴代最速記録は、${fastestName}（${fastestOrg}・${localizeCompetitionEditionName(fastest.race.competitionEdition, locale)}）の ${fastest.mark} です。`
       : "";
 
     return (
-      <div className="min-h-screen bg-[#f8f7f4] text-[#0c1117]">
+      <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }} />
         <SiteHeader locale={locale} path={`/rankings/${slug}`} />
         <main className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6">
-          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h1 className="text-2xl font-bold sm:text-3xl">{meta.h1}</h1>
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8">
+            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+              Hakone Ekiden All-Time Records
+            </div>
+            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-[#0c1117] sm:text-3xl">{meta.h1}</h1>
             {summary ? (
-              <p className="mt-3 rounded-lg border-l-4 border-[#8a1f2d] bg-[#fbfaf7] p-3.5 text-sm leading-6 text-slate-700">
+              <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm leading-6 text-slate-700">
                 {summary}
               </p>
             ) : null}
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-5 flex flex-wrap gap-2">
               {HAKONE_LEG_RANKING_SLUGS.map((otherSlug, idx) => (
                 <Link
                   key={otherSlug}
                   href={`/${locale}/rankings/${otherSlug}`}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                    otherSlug === slug ? "bg-[#0c1117] text-white" : "border border-slate-200 bg-white text-slate-700 hover:border-[#8a1f2d]"
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    otherSlug === slug
+                      ? "bg-[#0c1117] text-white"
+                      : "border border-slate-200 bg-white text-slate-700 hover:border-[#0c1117] hover:text-[#0c1117]"
                   }`}
                 >
                   {locale === "en" ? `Leg ${idx + 1}` : locale === "ko" ? `${idx + 1}구` : `${idx + 1}区`}
@@ -190,49 +196,68 @@ export default async function RankingPage({ params }: Props) {
             </div>
           </section>
 
-          <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+          <section className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
-                  <th className="py-2 pr-3">#</th>
-                  <th className="py-2 pr-3">Athlete</th>
-                  <th className="py-2 pr-3">Team</th>
-                  <th className="py-2 pr-3">Edition</th>
-                  <th className="py-2 text-right">Time</th>
+                <tr className="border-b border-slate-200 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <th className="py-2.5 pr-3">Rank</th>
+                  <th className="py-2.5 pr-3">Athlete</th>
+                  <th className="py-2.5 pr-3">Team</th>
+                  <th className="py-2.5 pr-3">Edition</th>
+                  <th className="py-2.5 text-right">Time</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {rows.map((row, idx) => (
-                  <tr key={row.id}>
-                    <td className="py-2.5 pr-3 font-semibold tabular-nums">{idx + 1}</td>
-                    <td className="py-2.5 pr-3">
-                      <Link className="font-medium text-[#8a1f2d] hover:underline" href={`/${locale}/players/${row.person.slug}`}>
-                        {localizePersonName(row.person, locale)}
-                      </Link>
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      {row.organization ? (
-                        <Link className="hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
-                          {localizeOrganizationName(row.organization, locale)}
-                        </Link>
-                      ) : (
-                        row.organizationNameSnapshot ?? "-"
-                      )}
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      {row.race.competitionEdition.isListed ? (
-                        <Link className="text-slate-600 hover:underline" href={`/${locale}/competitions/${row.race.competitionEdition.slug}`}>
-                          {localizeCompetitionEditionName(row.race.competitionEdition, locale)}
-                        </Link>
-                      ) : (
-                        <span className="text-slate-600">
-                          {localizeCompetitionEditionName(row.race.competitionEdition, locale)}
+                {rows.map((row, idx) => {
+                  const accent = row.organization ? getTasukiTheme(row.organization.nameJa, row.organization.type) : null;
+                  return (
+                    <tr key={row.id} className="transition hover:bg-slate-50/70">
+                      <td className="py-3 pr-3 font-mono text-xs font-semibold tabular-nums text-slate-500">
+                        <span
+                          className={`inline-flex h-6 w-6 items-center justify-center rounded-full ${
+                            idx === 0
+                              ? "bg-[#0c1117] text-white"
+                              : idx < 3
+                                ? "bg-slate-200/80 text-[#0c1117]"
+                                : "text-slate-500"
+                          }`}
+                        >
+                          {idx + 1}
                         </span>
-                      )}
-                    </td>
-                    <td className="py-2.5 text-right font-mono text-xs font-semibold tabular-nums">{row.mark}</td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="py-3 pr-3">
+                        <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/players/${row.person.slug}`}>
+                          {localizePersonName(row.person, locale)}
+                        </Link>
+                      </td>
+                      <td className="py-3 pr-3">
+                        {row.organization ? (
+                          <Link className="inline-flex items-center gap-2 text-slate-700 hover:text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
+                            <span
+                              className="h-2.5 w-2.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: accent?.primary ?? "#64748b" }}
+                            />
+                            <span>{localizeOrganizationName(row.organization, locale)}</span>
+                          </Link>
+                        ) : (
+                          <span className="text-slate-600">{row.organizationNameSnapshot ?? "-"}</span>
+                        )}
+                      </td>
+                      <td className="py-3 pr-3">
+                        {row.race.competitionEdition.isListed ? (
+                          <Link className="text-slate-600 hover:text-[#0c1117] hover:underline" href={`/${locale}/competitions/${row.race.competitionEdition.slug}`}>
+                            {localizeCompetitionEditionName(row.race.competitionEdition, locale)}
+                          </Link>
+                        ) : (
+                          <span className="text-slate-500">
+                            {localizeCompetitionEditionName(row.race.competitionEdition, locale)}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 text-right font-mono text-sm font-semibold tabular-nums text-[#0c1117]">{row.mark}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </section>
@@ -244,20 +269,25 @@ export default async function RankingPage({ params }: Props) {
   // PB Ranking
   const records = await getPersonalBestRankingData(pbSpec!.discipline);
   return (
-    <div className="min-h-screen bg-[#f8f7f4] text-[#0c1117]">
+    <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }} />
       <SiteHeader locale={locale} path={`/rankings/${slug}`} />
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6">
-        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-          <h1 className="text-2xl font-bold sm:text-3xl">{meta.h1}</h1>
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8">
+          <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+            Personal Best Rankings
+          </div>
+          <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-[#0c1117] sm:text-3xl">{meta.h1}</h1>
           <p className="mt-2 text-sm text-slate-600">{meta.description}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-2">
             {PB_RANKING_SLUGS.map((pbSlug) => (
               <Link
                 key={pbSlug}
                 href={`/${locale}/rankings/${pbSlug}`}
-                className={`rounded-full px-3.5 py-1 text-xs font-semibold ${
-                  pbSlug === slug ? "bg-[#0c1117] text-white" : "border border-slate-200 bg-white text-slate-700 hover:border-[#8a1f2d]"
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  pbSlug === slug
+                    ? "bg-[#0c1117] text-white"
+                    : "border border-slate-200 bg-white text-slate-700 hover:border-[#0c1117] hover:text-[#0c1117]"
                 }`}
               >
                 {pbSlug.replace("pb-", "").toUpperCase()}
@@ -266,37 +296,54 @@ export default async function RankingPage({ params }: Props) {
           </div>
         </section>
 
-        <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+        <section className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
-                <th className="py-2 pr-3">#</th>
-                <th className="py-2 pr-3">Athlete</th>
-                <th className="py-2 pr-3">Affiliation</th>
-                <th className="py-2 text-right">PB</th>
+              <tr className="border-b border-slate-200 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <th className="py-2.5 pr-3">Rank</th>
+                <th className="py-2.5 pr-3">Athlete</th>
+                <th className="py-2.5 pr-3">Affiliation</th>
+                <th className="py-2.5 text-right">PB</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {records.map((rec, idx) => {
                 const org = rec.person.memberships[0]?.organization;
+                const accent = org ? getTasukiTheme(org.nameJa, org.type) : null;
                 return (
-                  <tr key={rec.id}>
-                    <td className="py-2.5 pr-3 font-semibold tabular-nums">{idx + 1}</td>
-                    <td className="py-2.5 pr-3">
-                      <Link className="font-medium text-[#8a1f2d] hover:underline" href={`/${locale}/players/${rec.person.slug}`}>
+                  <tr key={rec.id} className="transition hover:bg-slate-50/70">
+                    <td className="py-3 pr-3 font-mono text-xs font-semibold tabular-nums text-slate-500">
+                      <span
+                        className={`inline-flex h-6 w-6 items-center justify-center rounded-full ${
+                          idx === 0
+                            ? "bg-[#0c1117] text-white"
+                            : idx < 3
+                              ? "bg-slate-200/80 text-[#0c1117]"
+                              : "text-slate-500"
+                        }`}
+                      >
+                        {idx + 1}
+                      </span>
+                    </td>
+                    <td className="py-3 pr-3">
+                      <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/players/${rec.person.slug}`}>
                         {localizePersonName(rec.person, locale)}
                       </Link>
                     </td>
-                    <td className="py-2.5 pr-3">
+                    <td className="py-3 pr-3">
                       {org ? (
-                        <Link className="hover:underline" href={`/${locale}/organizations/${org.slug}`}>
-                          {localizeOrganizationName(org, locale)}
+                        <Link className="inline-flex items-center gap-2 text-slate-700 hover:text-[#0c1117] hover:underline" href={`/${locale}/organizations/${org.slug}`}>
+                          <span
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: accent?.primary ?? "#64748b" }}
+                          />
+                          <span>{localizeOrganizationName(org, locale)}</span>
                         </Link>
                       ) : (
-                        "-"
+                        <span className="text-slate-400">-</span>
                       )}
                     </td>
-                    <td className="py-2.5 text-right font-mono text-xs font-semibold tabular-nums">{rec.mark}</td>
+                    <td className="py-3 text-right font-mono text-sm font-semibold tabular-nums text-[#0c1117]">{rec.mark}</td>
                   </tr>
                 );
               })}
