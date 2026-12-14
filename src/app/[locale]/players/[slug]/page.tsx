@@ -24,8 +24,9 @@ import {
 import { getPlayerRelations } from "@/lib/player-relations/get-player-relations";
 import { isPublicCompetitionType } from "@/lib/public-competitions";
 import { getPlayerSeoTier, shouldIndexPlayerPage } from "@/lib/seo";
+import { localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
 import { buildLocalizedPlayerSeo } from "@/lib/seo-copy";
-import { buildLocalizedUrl, buildPageMetadata } from "@/lib/site";
+import { buildLocalizedUrl, buildPageMetadata, getSiteEntityIds, htmlLangMap } from "@/lib/site";
 import type { PlayerRelationEntry, RelationStageKey } from "@/lib/player-relations/types";
 
 type PlayerDetailPageProps = {
@@ -493,18 +494,29 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
     { label: "大会成績", value: totalRaceResults },
     { label: "関連選手", value: relatedPlayersWithTags.length },
   ];
+  const siteEntityIds = getSiteEntityIds();
+  const playerCanonicalUrl = buildLocalizedUrl(locale, `/players/${player.slug}`);
+  const localizedPlayerName = localizePersonName(player, locale);
+  const playerAlternateNames = Array.from(
+    new Set(
+      [
+        player.displayNameJa,
+        compactJaName(player.displayNameJa),
+        player.displayNameKana,
+        player.displayNameRoman,
+        player.displayNameZh,
+        player.displayNameEn,
+      ].filter((value): value is string => Boolean(value) && value !== localizedPlayerName),
+    ),
+  );
   const playerJsonLd = {
     "@context": "https://schema.org",
     "@type": "Person",
-    name: player.displayNameJa,
-    alternateName: [
-      ...(compactJaName(player.displayNameJa) !== player.displayNameJa ? [compactJaName(player.displayNameJa)] : []),
-      player.displayNameKana,
-      player.displayNameRoman,
-      player.displayNameZh,
-      player.displayNameEn,
-    ].filter(Boolean),
+    "@id": `${playerCanonicalUrl}#person`,
+    name: localizedPlayerName,
+    alternateName: playerAlternateNames.length > 0 ? playerAlternateNames : undefined,
     description: playerSummary,
+    inLanguage: htmlLangMap[locale],
     birthDate: player.birthDate?.toISOString(),
     homeLocation: player.hometown
       ? {
@@ -514,20 +526,33 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
       : undefined,
     alumniOf: [highSchool?.organization, university?.organization]
       .filter((organization): organization is NonNullable<typeof organization> => Boolean(organization))
-      .map((organization) => ({
-        "@type": "SportsOrganization",
-        name: organization.nameJa,
-        url: buildLocalizedUrl(locale, `/organizations/${organization.slug}`),
-      })),
+      .map((organization) => {
+        const orgUrl = buildLocalizedUrl(locale, `/organizations/${organization.slug}`);
+        return {
+          "@type": "SportsOrganization",
+          "@id": `${orgUrl}#organization`,
+          name: localizeOrganizationName(organization, locale),
+          url: orgUrl,
+        };
+      }),
     memberOf: [...new Map(player.memberships.map((membership) => [membership.organization.id, membership.organization])).values()]
       .slice(0, 6)
-      .map((organization) => ({
-        "@type": "SportsOrganization",
-        name: organization.nameJa,
-        url: buildLocalizedUrl(locale, `/organizations/${organization.slug}`),
-      })),
+      .map((organization) => {
+        const orgUrl = buildLocalizedUrl(locale, `/organizations/${organization.slug}`);
+        return {
+          "@type": "SportsOrganization",
+          "@id": `${orgUrl}#organization`,
+          name: localizeOrganizationName(organization, locale),
+          url: orgUrl,
+        };
+      }),
     knowsAbout: ["駅伝", "陸上長距離", ...keyCompetitionNames].slice(0, 8),
-    url: buildLocalizedUrl(locale, `/players/${player.slug}`),
+    url: playerCanonicalUrl,
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": playerCanonicalUrl,
+      isPartOf: { "@id": siteEntityIds.dataset },
+    },
   };
   const relatedPlayersJsonLd = relatedPlayersWithTags.length > 0
     ? {
