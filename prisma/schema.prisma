@@ -410,6 +410,8 @@ model CompetitionEdition {
   shortName     String?
   startsOn      DateTime?
   endsOn        DateTime?
+  /// 是否在公开大会列表、首页推荐和 sitemap 中展示；历史单条纪录壳子可设为 false 隐藏
+  isListed      Boolean      @default(true)
   notes         String?
   sourceId      String?
   createdAt     DateTime     @default(now())
@@ -423,6 +425,7 @@ model CompetitionEdition {
 
   @@index([competitionId])
   @@index([year])
+  @@index([isListed])
 
   @@schema("public")
 }

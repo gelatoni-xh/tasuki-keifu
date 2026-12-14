@@ -9,6 +9,7 @@ import {
   localizePersonName,
 } from "@/lib/entity-localization";
 import {
+  ENABLE_PUBLIC_RANKINGS,
   getHakoneLegRankingData,
   getPersonalBestRankingData,
   HAKONE_LEG_RANKING_SLUGS,
@@ -114,6 +115,7 @@ function buildRankingMeta(slug: string, locale: Locale) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  if (!ENABLE_PUBLIC_RANKINGS) return { robots: { index: false, follow: false } };
   const { locale, slug } = await params;
   if (!isLocale(locale) || !isSeoRankingSlug(slug)) return {};
   const meta = buildRankingMeta(slug, locale);
@@ -127,6 +129,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function RankingPage({ params }: Props) {
+  if (!ENABLE_PUBLIC_RANKINGS) notFound();
   const { locale, slug } = await params;
   if (!isLocale(locale) || !isSeoRankingSlug(slug)) notFound();
 

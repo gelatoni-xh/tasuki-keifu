@@ -24,7 +24,6 @@ export async function GET() {
     "## Core Sections",
     `- 103rd Hakone Ekiden 2027 Hub: ${buildLocalizedUrl("ja", "/hubs/hakone-2027")}`,
     `- National High School Ekiden 2026 Hub: ${buildLocalizedUrl("ja", "/hubs/high-school-ekiden-2026")}`,
-    `- Hakone Leg 1-10 & PB Rankings: ${buildLocalizedUrl("ja", "/rankings/hakone-leg-5")} | ${buildLocalizedUrl("ja", "/rankings/pb-10000m")}`,
     `- Head-to-Head University Comparisons: ${buildLocalizedUrl("ja", "/compare/aoyama-gakuin-university-vs-komazawa-university")}`,
     `- Competitions (大会 / 赛事 / 대회): ${buildLocalizedUrl("ja", "/competitions")}`,
     `- Organizations (大学・高校・実業団): ${buildLocalizedUrl("ja", "/organizations")}`,

@@ -22,6 +22,7 @@ export async function getHomeDiscovery() {
   const [recentCompetitions, latestEkiden, teamGroups] = await Promise.all([
     prisma.competitionEdition.findMany({
       where: {
+        isListed: true,
         competition: { type: { in: publicCompetitionTypes } },
         startsOn: { lte: now },
         OR: [
@@ -38,6 +39,7 @@ export async function getHomeDiscovery() {
       while (true) {
         const editions = await prisma.competitionEdition.findMany({
           where: {
+            isListed: true,
             competition: { type: { in: ekidenTypes } },
             startsOn: { lte: now },
             races: { some: { leg: { gt: 0 }, raceResults: { some: {
@@ -80,6 +82,7 @@ export async function getHomeDiscovery() {
     Promise.all((["university_ekiden"] as const).map(async (type) => {
       const editions = await prisma.competitionEdition.findMany({
         where: {
+          isListed: true,
           competition: { type }, startsOn: { lte: now },
           teamCompetitionResults: { some: { finalRank: { gte: 1, lte: 5 }, status: { notIn: ["conflicting", "missing"] } } },
         },
