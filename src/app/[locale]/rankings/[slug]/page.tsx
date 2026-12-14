@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
+import { ShareBar } from "@/components/share-bar";
 import { isLocale, type Locale } from "@/lib/i18n";
 import {
   localizeCompetitionEditionName,
@@ -127,6 +128,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: meta.title,
     description: meta.description,
     keywords: meta.keywords,
+    useDynamicOgImage: true,
   });
 }
 
@@ -179,6 +181,9 @@ export default async function RankingPage({ params }: Props) {
                 {summary}
               </p>
             ) : null}
+            <div className="mt-4">
+              <ShareBar locale={locale} url={buildLocalizedUrl(locale, `/rankings/${slug}`)} title={meta.title} />
+            </div>
             <div className="mt-5 flex flex-wrap gap-2">
               {HAKONE_LEG_RANKING_SLUGS.map((otherSlug, idx) => (
                 <Link
