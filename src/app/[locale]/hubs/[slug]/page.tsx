@@ -12,7 +12,6 @@ import {
   FEATURED_COMPARE_PAIRS,
   getHakone103EntryData,
   getHakone2027HubData,
-  getHighSchoolEkiden2026HubData,
   HAKONE_LEG_RANKING_SLUGS,
   isSeoHubSlug,
   parseComparePair,
@@ -60,43 +59,6 @@ const HUB_META: Record<SeoHubSlug, Record<Locale, { title: string; description: 
       h1: "103rd Hakone Ekiden 2027 Data Hub",
       badge: "January 2–3, 2027 Special",
       keywords: ["103rd Hakone Ekiden", "Hakone Ekiden 2027", "Hakone Ekiden teams", "Hakone Ekiden results"],
-    },
-  },
-  "high-school-ekiden-2026": {
-    ja: {
-      title: "全国高校駅伝 2026 男子特集 | 歴代優勝校・入賞強豪校・大会結果まとめ",
-      description: "2026年12月20日京都・都大路開催の全国高校駅伝（第77回男子）データハブ。2019〜2025年の歴代優勝校・入賞実績、佐久長聖・倉敷・世羅・仙台育英など強豪校の連続成績を確認できます。",
-      h1: "全国高校駅伝 2026（男子・都大路）データハブ",
-      badge: "2026年12月20日 開催特集",
-      keywords: ["全国高校駅伝2026", "高校駅伝2026", "都大路2026", "全国高校駅伝 歴代優勝", "佐久長聖"],
-    },
-    zh: {
-      title: "全国高中驿传 2026（都大路）专题数据枢纽 | 历届冠军与日本名校战绩",
-      description: "2026年12月20日京都都大路举办的日本全国高中驿传男子专题：汇总2019–2025历届冠军、前八强校积分榜（佐久长圣、仓敷、世罗、仙台育英、洛南等）与历届完整成绩入口。",
-      h1: "全国高中驿传 2026（京都都大路）数据枢纽",
-      badge: "2026年12月20日 年度专题",
-      keywords: ["全国高中驿传2026", "日本高中驿传", "都大路2026", "佐久长圣", "洛南高中"],
-    },
-    "zh-Hant": {
-      title: "全國高中驛傳 2026（都大路）專題資料樞紐 | 歷屆冠軍與日本名校戰績",
-      description: "2026年12月20日京都都大路舉辦的日本全國高中驛傳男子專題：彙整2019–2025歷屆冠軍、前八強校積分榜與歷屆完整成績入口。",
-      h1: "全國高中驛傳 2026（京都都大路）資料樞紐",
-      badge: "2026年12月20日 年度專題",
-      keywords: ["全國高中驛傳2026", "日本高中驛傳", "都大路2026", "佐久長聖"],
-    },
-    ko: {
-      title: "전국 고교 역전 2026 데이터 허브 | 역대 우승교・강호 고교 성적 총정리",
-      description: "2026년 12월 20일 교토 미야코오지 개최 일본 전국 고교 역전 남자 특집. 2019–2025 역대 우승교 및 사쿠초세이・구라시키・세라・센다이 이쿠에이 등 강호교 기록을 확인하세요.",
-      h1: "전국 고교 역전 2026 데이터 허브",
-      badge: "2026년 12월 20일 특집",
-      keywords: ["전국 고교 역전 2026", "일본 고교 역전", "미야코오지", "사쿠초세이"],
-    },
-    en: {
-      title: "National High School Ekiden 2026 Hub | Champions & Powerhouse Schools",
-      description: "Data hub for Japan's National High School Ekiden (Dec 20, 2026, Kyoto): 2019–2025 champions, top-8 powerhouse rankings (Saku Chosei, Kurashiki, Sera, Sendai Ikuei), and full edition archives.",
-      h1: "National High School Ekiden 2026 Data Hub",
-      badge: "December 20, 2026 Special",
-      keywords: ["National High School Ekiden 2026", "All-Japan High School Ekiden", "Saku Chosei"],
     },
   },
 };
@@ -463,108 +425,5 @@ export default async function SeoHubPage({ params }: Props) {
     );
   }
 
-  // high-school-ekiden-2026
-  const hsData = await getHighSchoolEkiden2026HubData();
-  const topSchool = hsData.topSchools[0];
-  const topSchoolName = topSchool ? localizeOrganizationName(topSchool.organization, locale) : "";
-  const hsSummary =
-    locale === "zh"
-      ? `第77届日本全国高中驿传（都大路）将于 2026年12月20日 在京都举行。在近年收录的 ${hsData.editions.length} 届男子大赛中，${topSchoolName} 以 ${topSchool?.titles ?? 0} 次冠军、${topSchool?.podiums ?? 0} 次前三领跑强校榜。本页汇总历届前三名与强校综合档案。`
-      : locale === "zh-Hant"
-        ? `第77屆日本全國高中驛傳（都大路）將於 2026年12月20日 在京都舉行。在近年收錄的 ${hsData.editions.length} 屆男子大賽中，${topSchoolName} 以 ${topSchool?.titles ?? 0} 次冠軍、${topSchool?.podiums ?? 0} 次前三領跑強校榜。`
-        : locale === "ko"
-          ? `제77회 일본 전국 고교 역전(미야코오지)은 2026년 12월 20일 교토에서 열립니다. 최근 ${hsData.editions.length}회 남자 대회 기준 ${topSchoolName}가 우승 ${topSchool?.titles ?? 0}회, 톱3 ${topSchool?.podiums ?? 0}회로 선두를 기록 중입니다.`
-          : locale === "en"
-            ? `Japan's 77th National High School Ekiden takes place in Kyoto on December 20, 2026. Across ${hsData.editions.length} recent archived men's editions, ${topSchoolName} leads with ${topSchool?.titles ?? 0} titles and ${topSchool?.podiums ?? 0} podium finishes.`
-            : `第77回全国高校駅伝（都大路）は2026年12月20日に京都で開催されます。本サイト収録の直近${hsData.editions.length}大会では${topSchoolName}が優勝${topSchool?.titles ?? 0}回・3位以内${topSchool?.podiums ?? 0}回でトップの実績を誇ります。`;
-
-  return (
-    <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }} />
-      <SiteHeader locale={locale} path={`/hubs/${slug}`} />
-      <main className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">{meta.badge}</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#0c1117] sm:text-4xl">{meta.h1}</h1>
-          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{labels.summaryTitle}</p>
-            <p className="mt-1.5 text-sm leading-7 text-slate-700">{hsSummary}</p>
-          </div>
-        </section>
-
-        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-          <h2 className="text-lg font-bold">{labels.hsHistoryTitle}</h2>
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
-                  <th className="py-2 pr-4">{labels.edition}</th>
-                  <th className="py-2 pr-4">{labels.winner}</th>
-                  <th className="py-2 pr-4">{labels.runnerUp}</th>
-                  <th className="py-2">{labels.third}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {hsData.editions.map((ed) => {
-                  const top3 = ed.teamCompetitionResults.slice(0, 3);
-                  return (
-                    <tr key={ed.id}>
-                      <td className="py-2.5 pr-4">
-                        <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/competitions/${ed.slug}`}>
-                          {localizeCompetitionEditionName(ed, locale)} ({ed.year})
-                        </Link>
-                      </td>
-                      {[0, 1, 2].map((idx) => (
-                        <td key={idx} className="py-2.5 pr-4">
-                          {top3[idx] ? (
-                            <Link className="hover:underline" href={`/${locale}/organizations/${top3[idx].organization.slug}`}>
-                              {localizeOrganizationName(top3[idx].organization, locale)}
-                            </Link>
-                          ) : (
-                            "-"
-                          )}
-                        </td>
-                      ))}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-          <h2 className="text-lg font-bold">{labels.hsPowerTitle}</h2>
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
-                  <th className="py-2 pr-3">{labels.rank}</th>
-                  <th className="py-2 pr-3">{labels.team}</th>
-                  <th className="py-2 pr-3 text-right">{labels.titles}</th>
-                  <th className="py-2 pr-3 text-right">{labels.podiums}</th>
-                  <th className="py-2 text-right">{labels.top8}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {hsData.topSchools.map((row, idx) => (
-                  <tr key={row.organization.id}>
-                    <td className="py-2.5 pr-3 font-semibold tabular-nums">{idx + 1}</td>
-                    <td className="py-2.5 pr-3">
-                      <Link className="font-medium text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
-                        {localizeOrganizationName(row.organization, locale)}
-                      </Link>
-                    </td>
-                    <td className="py-2.5 pr-3 text-right tabular-nums">{row.titles}</td>
-                    <td className="py-2.5 pr-3 text-right tabular-nums">{row.podiums}</td>
-                    <td className="py-2.5 text-right tabular-nums">{row.top8Count}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </main>
-    </div>
-  );
+  notFound();
 }

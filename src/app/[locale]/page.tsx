@@ -250,21 +250,21 @@ export default async function HomePage({ params }: HomePageProps) {
               <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#0c1117]" aria-hidden="true" />
             </Link>
             <Link
-              href={`/${locale}/hubs/high-school-ekiden-2026`}
+              href={`/${locale}/rankings`}
               className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:-translate-y-0.5 hover:border-[#0c1117] hover:bg-white hover:shadow-xs"
             >
               <div>
-                <p className="stat-num font-mono text-[0.7rem] font-bold text-slate-500">2026/12/20</p>
+                <p className="stat-num font-mono text-[0.7rem] font-bold text-slate-500">OFFICIAL RECORDS</p>
                 <p className="mt-1 text-sm font-extrabold text-[#0c1117]">
                   {locale === "zh"
-                    ? "全国高中驿传 2026 专题"
+                    ? "历代纪录排行榜汇总"
                     : locale === "zh-Hant"
-                      ? "全國高中驛傳 2026 專題"
+                      ? "歷代紀錄排行榜彙整"
                       : locale === "ko"
-                        ? "전국 고교 역전 2026 특집"
+                        ? "역대 기록 랭킹 모음"
                         : locale === "en"
-                          ? "National High School Ekiden 2026"
-                          : "全国高校駅伝 2026 特集"}
+                          ? "All-Time Rankings Index"
+                          : "歴代記録ランキング一覧"}
                 </p>
               </div>
               <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#0c1117]" aria-hidden="true" />

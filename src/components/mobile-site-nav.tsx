@@ -17,6 +17,8 @@ type MobileSiteNavProps = {
   currentPath: string;
   localeOptions: Array<{ value: Locale; label: string; href: string }>;
   primaryItems: NavigationItem[];
+  exploreLabel: string;
+  exploreItems: NavigationItem[];
   secondaryItems: NavigationItem[];
 };
 
@@ -32,6 +34,8 @@ export function MobileSiteNav({
   currentPath,
   localeOptions,
   primaryItems,
+  exploreLabel,
+  exploreItems,
   secondaryItems,
 }: MobileSiteNavProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -108,6 +112,34 @@ export function MobileSiteNav({
               );
             })}
           </nav>
+
+          {exploreItems.length > 0 ? (
+            <div className="mt-3 border-t border-slate-100 pt-3">
+              <p className="mb-2 px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                {exploreLabel}
+              </p>
+              <nav className="grid grid-cols-2 gap-2 text-xs font-semibold" aria-label={exploreLabel}>
+                {exploreItems.map((item) => {
+                  const active = isActivePath(currentPath, item.href);
+
+                  return (
+                    <Link
+                      className={
+                        active
+                          ? "rounded-xl bg-[#0c1117] px-3 py-2.5 text-center text-white shadow-xs"
+                          : "rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-center text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 hover:text-[#0c1117]"
+                      }
+                      href={`/${locale}${item.href}`}
+                      key={item.href}
+                      onClick={() => setIsOpen(false)}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+          ) : null}
 
           <nav className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3 text-xs" aria-label="Secondary">
             {secondaryItems.map((item) => {

@@ -140,12 +140,24 @@ export default async function RankingPage({ params }: Props) {
   const leg = parseHakoneLegSlug(slug);
   const pbSpec = parsePbRankingSlug(slug);
 
+  const rankingsIndexLabel =
+    locale === "zh"
+      ? "历代纪录排行榜"
+      : locale === "zh-Hant"
+        ? "歷代紀錄排行榜"
+        : locale === "ko"
+          ? "역대 기록 랭킹"
+          : locale === "en"
+            ? "All-Time Rankings"
+            : "歴代記録一覧";
+
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Home", item: buildLocalizedUrl(locale) },
-      { "@type": "ListItem", position: 2, name: meta.h1, item: buildLocalizedUrl(locale, `/rankings/${slug}`) },
+      { "@type": "ListItem", position: 2, name: rankingsIndexLabel, item: buildLocalizedUrl(locale, "/rankings") },
+      { "@type": "ListItem", position: 3, name: meta.h1, item: buildLocalizedUrl(locale, `/rankings/${slug}`) },
     ],
   };
 
@@ -172,8 +184,16 @@ export default async function RankingPage({ params }: Props) {
         <SiteHeader locale={locale} path={`/rankings/${slug}`} />
         <main className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6">
           <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8">
-            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
-              Hakone Ekiden All-Time Records
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+                Hakone Ekiden All-Time Records
+              </div>
+              <Link
+                href={`/${locale}/rankings`}
+                className="text-xs font-semibold text-slate-500 transition hover:text-[#0c1117] hover:underline"
+              >
+                ← {rankingsIndexLabel}
+              </Link>
             </div>
             <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-[#0c1117] sm:text-3xl">{meta.h1}</h1>
             {summary ? (
@@ -279,8 +299,16 @@ export default async function RankingPage({ params }: Props) {
       <SiteHeader locale={locale} path={`/rankings/${slug}`} />
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6">
         <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8">
-          <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
-            Personal Best Rankings
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+              Personal Best Rankings
+            </div>
+            <Link
+              href={`/${locale}/rankings`}
+              className="text-xs font-semibold text-slate-500 transition hover:text-[#0c1117] hover:underline"
+            >
+              ← {rankingsIndexLabel}
+            </Link>
           </div>
           <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-[#0c1117] sm:text-3xl">{meta.h1}</h1>
           <p className="mt-2 text-sm text-slate-600">{meta.description}</p>
