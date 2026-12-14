@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug, raceSlug } = await params;
   if (!isLocale(locale)) return {};
   const race = await getCompetitionRace(slug, raceSlug);
-  if (!race) return {};
+  if (!race || !race.competitionEdition.isListed) return {};
   const edition = race.competitionEdition;
   const localizedRaceSeo =
     locale === "ja"
@@ -52,7 +52,7 @@ export default async function CompetitionRacePage({ params }: Props) {
   const { locale, slug, raceSlug } = await params;
   if (!isLocale(locale)) notFound();
   const race = await getCompetitionRace(slug, raceSlug);
-  if (!race) notFound();
+  if (!race || !race.competitionEdition.isListed) notFound();
   const edition = race.competitionEdition;
   const dictionary = getDictionary(locale);
   const path = buildCompetitionRacePath(slug, raceSlug);

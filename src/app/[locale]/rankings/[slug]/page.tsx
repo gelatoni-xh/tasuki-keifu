@@ -220,9 +220,15 @@ export default async function RankingPage({ params }: Props) {
                       )}
                     </td>
                     <td className="py-2.5 pr-3">
-                      <Link className="text-slate-600 hover:underline" href={`/${locale}/competitions/${row.race.competitionEdition.slug}`}>
-                        {localizeCompetitionEditionName(row.race.competitionEdition, locale)}
-                      </Link>
+                      {row.race.competitionEdition.isListed ? (
+                        <Link className="text-slate-600 hover:underline" href={`/${locale}/competitions/${row.race.competitionEdition.slug}`}>
+                          {localizeCompetitionEditionName(row.race.competitionEdition, locale)}
+                        </Link>
+                      ) : (
+                        <span className="text-slate-600">
+                          {localizeCompetitionEditionName(row.race.competitionEdition, locale)}
+                        </span>
+                      )}
                     </td>
                     <td className="py-2.5 text-right font-mono text-xs font-semibold tabular-nums">{row.mark}</td>
                   </tr>

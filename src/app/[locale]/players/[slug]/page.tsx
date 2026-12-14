@@ -82,6 +82,7 @@ function renderCompetitionEditionName({
     slug: string;
     shortName: string | null;
     officialName: string;
+    isListed: boolean;
     competition: {
       type: import("@prisma/client").CompetitionType | null;
     };
@@ -91,8 +92,8 @@ function renderCompetitionEditionName({
 }) {
   const label = edition.shortName ?? edition.officialName;
 
-  if (!isPublicCompetitionType(edition.competition.type)) {
-    return <span className="font-medium text-[#1f2421]">{label}</span>;
+  if (!edition.isListed || !isPublicCompetitionType(edition.competition.type)) {
+    return <span className="font-medium text-[#0c1117]">{label}</span>;
   }
 
   return (
@@ -453,13 +454,16 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
     .filter((name, index, list) => list.indexOf(name) === index);
   const highlightedCompetitionEditions = Array.from(
     new Map(
-      sortedRaceResults.slice(0, 12).map((result) => [
-        result.race.competitionEdition.slug,
-        {
-          slug: result.race.competitionEdition.slug,
-          label: result.race.competitionEdition.shortName ?? result.race.competitionEdition.officialName,
-        },
-      ]),
+      sortedRaceResults
+        .filter((result) => result.race.competitionEdition.isListed)
+        .slice(0, 12)
+        .map((result) => [
+          result.race.competitionEdition.slug,
+          {
+            slug: result.race.competitionEdition.slug,
+            label: result.race.competitionEdition.shortName ?? result.race.competitionEdition.officialName,
+          },
+        ]),
     ).values(),
   ).slice(0, 4);
   const playerSummary = [
