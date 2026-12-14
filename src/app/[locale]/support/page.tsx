@@ -1,26 +1,17 @@
 import type { Metadata } from "next";
 import { CircleAlert, ExternalLink } from "lucide-react";
 import { notFound } from "next/navigation";
-import { SiteHeader } from "@/components/site-header";
+import { PageShell } from "@/components/page-shell";
 import { isLocale } from "@/lib/i18n";
 import { buildPageMetadata } from "@/lib/site";
 import { getStaticPageCopy } from "@/lib/static-pages";
 
-type SupportPageProps = {
-  params: Promise<{
-    locale: string;
-  }>;
-};
+type SupportPageProps = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: SupportPageProps): Promise<Metadata> {
   const { locale: localeParam } = await params;
-
-  if (!isLocale(localeParam)) {
-    return {};
-  }
-
+  if (!isLocale(localeParam)) return {};
   const copy = getStaticPageCopy(localeParam);
-
   return buildPageMetadata({
     title: copy.support.title,
     description: copy.support.intro,
@@ -30,102 +21,83 @@ export async function generateMetadata({ params }: SupportPageProps): Promise<Me
   });
 }
 
+function SupportSectionList({ sections }: { sections: ReadonlyArray<{ title: string; body: readonly string[] }> }) {
+  return (
+    <section className="grid gap-4">
+      {sections.map((section) => (
+        <article key={section.title} className="panel">
+          <h2 className="text-lg font-extrabold tracking-tight text-[#0c1117]">{section.title}</h2>
+          <div className="mt-3 space-y-3 text-sm leading-7 text-slate-600 sm:text-base">
+            {section.body.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
+        </article>
+      ))}
+    </section>
+  );
+}
+
 export default async function SupportPage({ params }: SupportPageProps) {
   const { locale: localeParam } = await params;
+  if (!isLocale(localeParam)) notFound();
 
-  if (!isLocale(localeParam)) {
-    notFound();
-  }
-
-  const locale = localeParam;
-  const copy = getStaticPageCopy(locale);
+  const copy = getStaticPageCopy(localeParam);
   const paypalUrl = process.env.NEXT_PUBLIC_SUPPORT_PAYPAL_URL;
 
   return (
-    <div className="min-h-screen bg-[#fbfaf7] text-[#1f2421]">
-      <SiteHeader locale={locale} path="/support" />
+    <PageShell locale={localeParam} path="/support" mainClassName="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6 lg:py-14">
+      <section className="panel">
+        <p className="page-kicker">{copy.support.projectEyebrow}</p>
+        <h1 className="page-title">{copy.support.projectTitle}</h1>
+        <p className="page-description">{copy.support.projectIntro}</p>
+      </section>
 
-      <main className="mx-auto max-w-4xl px-5 py-12 lg:py-20">
-        <section className="space-y-6 border border-[#d8cfbf] bg-[linear-gradient(180deg,#fffdf9_0%,#f7f2e9_100%)] p-6 shadow-sm sm:p-8">
-          <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[#8a1f2d]">{copy.support.projectEyebrow}</p>
-          <div className="space-y-4">
-            <h1 className="text-3xl font-semibold sm:text-4xl">{copy.support.projectTitle}</h1>
-            <p className="max-w-3xl text-base leading-8 text-[#59615c]">{copy.support.projectIntro}</p>
-          </div>
-        </section>
+      <SupportSectionList sections={copy.support.projectSections} />
 
-        <section className="mt-8 grid gap-5">
-          {copy.support.projectSections.map((section) => (
-            <article key={section.title} className="border border-[#ded8cc] bg-white p-6 shadow-sm sm:p-7">
-              <h2 className="text-xl font-semibold">{section.title}</h2>
-              <div className="mt-4 space-y-4 text-sm leading-7 text-[#59615c] sm:text-base">
-                {section.body.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-              </div>
-            </article>
-          ))}
-        </section>
+      <section className="panel space-y-5">
+        <div>
+          <p className="page-kicker">{copy.support.supportEyebrow}</p>
+          <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#0c1117] sm:text-3xl">{copy.support.supportTitle}</h2>
+          <p className="mt-2 max-w-3xl text-sm leading-7 text-slate-600 sm:text-base">{copy.support.supportIntro}</p>
+        </div>
 
-        <section className="mt-8 space-y-6 border border-[#cfc7b8] bg-[linear-gradient(180deg,#fffdf9_0%,#f8f3e8_100%)] p-6 shadow-sm sm:p-8">
-          <div className="space-y-4">
-            <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[#8a1f2d]">{copy.support.supportEyebrow}</p>
-            <h2 className="text-3xl font-semibold sm:text-4xl">{copy.support.supportTitle}</h2>
-            <p className="max-w-3xl text-base leading-8 text-[#59615c]">{copy.support.supportIntro}</p>
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_17rem]">
+          <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-5">
+            <p className="text-sm font-medium leading-7 text-slate-600">{copy.support.note}</p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_18rem]">
-            <div className="border border-[#ded8cc] bg-white p-5 shadow-sm">
-              <p className="text-sm font-medium leading-7 text-[#59615c]">{copy.support.note}</p>
+          {paypalUrl ? (
+            <a
+              className="inline-flex min-h-32 flex-col justify-between rounded-xl bg-[#0c1117] p-5 text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-slate-800"
+              href={paypalUrl}
+              rel="noreferrer"
+              target="_blank"
+              data-analytics-event="support_paypal_click"
+              data-analytics-link-type="support_primary_cta"
+              data-analytics-placement="hero"
+            >
+              <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-slate-300">PayPal</span>
+              <span className="inline-flex items-center gap-2 text-base font-bold">
+                {copy.support.primaryCta}
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              </span>
+            </a>
+          ) : (
+            <div className="flex min-h-32 flex-col justify-between rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-slate-600">
+              <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-slate-400">PayPal</span>
+              <span className="text-base font-bold text-[#0c1117]">{copy.support.pendingLabel}</span>
             </div>
+          )}
+        </div>
+      </section>
 
-            {paypalUrl ? (
-              <a
-                className="inline-flex min-h-32 flex-col justify-between border border-[#1f3b33] bg-[#1f3b33] p-5 text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#204438]"
-                href={paypalUrl}
-                rel="noreferrer"
-                target="_blank"
-                data-analytics-event="support_paypal_click"
-                data-analytics-link-type="support_primary_cta"
-                data-analytics-placement="hero"
-              >
-                <span className="text-sm uppercase tracking-[0.18em] text-[#d8e4df]">PayPal</span>
-                <span className="inline-flex items-center gap-2 text-lg font-semibold">
-                  {copy.support.primaryCta}
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                </span>
-              </a>
-            ) : (
-              <div className="flex min-h-32 flex-col justify-between border border-dashed border-[#c8bda9] bg-[#fcfaf5] p-5 text-[#59615c] shadow-sm">
-                <span className="text-sm uppercase tracking-[0.18em] text-[#8a1f2d]">PayPal</span>
-                <span className="text-lg font-semibold">{copy.support.pendingLabel}</span>
-              </div>
-            )}
-          </div>
-        </section>
+      <SupportSectionList sections={copy.support.supportSections} />
 
-        <section className="mt-8 grid gap-5">
-          {copy.support.supportSections.map((section) => (
-            <article key={section.title} className="border border-[#ded8cc] bg-white p-6 shadow-sm sm:p-7">
-              <h2 className="text-xl font-semibold">{section.title}</h2>
-              <div className="mt-4 space-y-4 text-sm leading-7 text-[#59615c] sm:text-base">
-                {section.body.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-              </div>
-            </article>
-          ))}
-        </section>
-
-        <section className="mt-8 border border-[#d9d1c3] bg-[#fffdf9] p-6 shadow-sm">
-          <div className="flex items-start gap-3">
-            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#8a1f2d]" aria-hidden="true" />
-            <div className="space-y-3 text-sm leading-7 text-[#59615c]">
-              <p>{copy.support.footerPending}</p>
-            </div>
-          </div>
-        </section>
-      </main>
-    </div>
+      <section className="panel flex items-start gap-3">
+        <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
+        <p className="text-sm leading-7 text-slate-600">{copy.support.footerPending}</p>
+      </section>
+    </PageShell>
   );
 }

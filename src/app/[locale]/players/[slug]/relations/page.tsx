@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { SiteHeader } from "@/components/site-header";
+import { PageShell } from "@/components/page-shell";
 import { PlayerRelationGraph } from "@/components/player-relation-graph";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { prisma } from "@/lib/prisma";
@@ -47,15 +47,13 @@ export default async function PlayerRelationsPage({ params }: PlayerRelationsPag
     return [{ id: person.id, slug: person.slug, name: person.displayNameJa, matchupCount: entry.matchupCount, sameHometown: entry.context.sameHometown, origins: entry.context.sharedOrigins, overlapYears: overlaps.get(person.id) ?? {}, hasHeadToHeadDetail: entry.hasHeadToHeadDetail }];
   });
   return (
-    <div className="min-h-screen bg-[#fbfaf7] text-[#1f2421]">
-      <SiteHeader locale={locale} path={`/players/${slug}/relations`} />
-      <main className="px-5 py-10">
-        <div className="mx-auto max-w-6xl space-y-8">
-          <Link className="inline-flex items-center gap-2 text-sm font-medium text-[#8a1f2d]" href={`/${locale}/players/${player.slug}`}><ArrowLeft className="h-4 w-4" aria-hidden="true" />{dictionary.players.headToHeadBackToPlayer}</Link>
-          <header><h1 className="text-3xl font-semibold">{player.displayNameJa}</h1></header>
-          {nodes.length ? <PlayerRelationGraph key={player.id} locale={locale} playerSlug={player.slug} nodes={nodes} /> : <p className="py-6 text-sm text-[#59615c]">{dictionary.players.relationNetworkEmpty}</p>}
-        </div>
-      </main>
-    </div>
+    <PageShell locale={locale} path={`/players/${slug}/relations`}>
+      <Link className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-[#0c1117]" href={`/${locale}/players/${player.slug}`}>
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        {dictionary.players.headToHeadBackToPlayer}
+      </Link>
+      <header><h1 className="page-title">{player.displayNameJa}</h1></header>
+      {nodes.length ? <PlayerRelationGraph key={player.id} locale={locale} playerSlug={player.slug} nodes={nodes} /> : <p className="py-6 text-sm text-slate-500">{dictionary.players.relationNetworkEmpty}</p>}
+    </PageShell>
   );
 }

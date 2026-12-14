@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import type { Source } from "@prisma/client";
 import { ArrowLeft, ExternalLink, Medal, Network, Timer, UserRound } from "lucide-react";
 import { CareerLineageBar } from "@/components/career-lineage-bar";
+import { RankBadge } from "@/components/rank-badge";
 import { SiteHeader } from "@/components/site-header";
 import { ShareBar } from "@/components/share-bar";
 import { getScopeVersion } from "@/lib/cache-invalidation";
@@ -11,7 +12,7 @@ import { getTasukiTheme } from "@/lib/tasuki-colors";
 import { createLogger } from "@/lib/logger";
 import { getCachedValue } from "@/lib/server-cache";
 import { prisma } from "@/lib/prisma";
-import { formatDate, formatDiscipline, formatOrganizationType, formatPersonType, formatRaceMark, formatRaceResultNotes, formatRankWithNotes } from "@/lib/format";
+import { formatDate, formatDiscipline, formatPersonType, formatRaceMark, formatRaceResultNotes, formatRankWithNotes } from "@/lib/format";
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
 import {
   formatMembershipPeriod,
@@ -27,7 +28,7 @@ import { getPlayerSeoTier, shouldIndexPlayerPage } from "@/lib/seo";
 import { localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
 import { buildLocalizedPlayerSeo } from "@/lib/seo-copy";
 import { buildLocalizedUrl, buildPageMetadata, getSiteEntityIds, htmlLangMap } from "@/lib/site";
-import type { PlayerRelationEntry, RelationStageKey } from "@/lib/player-relations/types";
+import type { PlayerRelationEntry } from "@/lib/player-relations/types";
 
 type PlayerDetailPageProps = {
   params: Promise<{
@@ -100,7 +101,7 @@ function renderCompetitionEditionName({
 
   return (
     <Link
-      className="font-medium text-[#8a1f2d] underline-offset-4 hover:underline"
+      className="font-medium text-[#0c1117] underline-offset-4 hover:underline"
       data-analytics-event={analyticsEvent}
       data-analytics-link-type={analyticsLinkType}
       href={`/${locale}/competitions/${edition.slug}`}
@@ -246,7 +247,7 @@ function SourceLink({ source }: { source: Pick<Source, "name" | "url"> }) {
 
   return (
     <a
-      className="inline-flex items-center gap-1 text-[#8a1f2d] underline-offset-4 hover:underline"
+      className="inline-flex items-center gap-1 text-[#0c1117] underline-offset-4 hover:underline"
       data-analytics-event="source_outbound_click"
       data-analytics-link-type="source_reference"
       href={source.url}
@@ -272,18 +273,14 @@ function OrganizationInlineLink({
     <Link
       className={
         muted
-          ? "text-[#59615c] underline-offset-4 hover:text-[#8a1f2d] hover:underline"
-          : "text-[#8a1f2d] underline-offset-4 hover:underline"
+          ? "text-slate-600 underline-offset-4 hover:text-[#0c1117] hover:underline"
+          : "text-[#0c1117] underline-offset-4 hover:underline"
       }
       href={`/${locale}/organizations/${organization.slug}`}
     >
       {organization.nameJa}
     </Link>
   );
-}
-
-function getRelationStageLabel(dictionary: ReturnType<typeof getDictionary>, stage: RelationStageKey) {
-  return dictionary.players.headToHeadStageLabels[stage];
 }
 
 export default async function PlayerDetailPage({ params }: PlayerDetailPageProps) {
@@ -649,7 +646,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
         <div className="space-y-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Link
-              className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-bold text-[#141917] shadow-xs transition hover:border-[#9f1d2e] hover:text-[#9f1d2e]"
+              className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-bold text-[#0c1117] shadow-xs transition hover:border-[#0c1117] hover:text-[#0c1117]"
               href={`/${locale}/players`}
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -786,13 +783,13 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
           <section className="grid gap-6 md:grid-cols-2">
             <div className="panel">
               <div className="flex items-center gap-2 border-b border-black/8 pb-3">
-                <UserRound className="h-4 w-4 text-[#9f1d2e]" aria-hidden="true" />
-                <h2 className="text-lg font-bold text-[#0f1412]">{dictionary.players.affiliation}</h2>
+                <UserRound className="h-4 w-4 text-[#0c1117]" aria-hidden="true" />
+                <h2 className="text-lg font-bold text-[#0c1117]">{dictionary.players.affiliation}</h2>
               </div>
               <dl className="mt-4 divide-y divide-black/6 text-sm">
                 <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-[#5c6661]">{dictionary.players.currentAffiliation}</dt>
-                  <dd className="font-semibold text-[#0f1412]">
+                  <dt className="text-slate-500">{dictionary.players.currentAffiliation}</dt>
+                  <dd className="font-semibold text-[#0c1117]">
                     {currentMembership?.organization ? (
                       <OrganizationInlineLink locale={locale} organization={currentMembership.organization} />
                     ) : (
@@ -801,8 +798,8 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-[#5c6661]">{dictionary.players.university}</dt>
-                  <dd className="font-semibold text-[#0f1412]">
+                  <dt className="text-slate-500">{dictionary.players.university}</dt>
+                  <dd className="font-semibold text-[#0c1117]">
                     {university?.organization ? (
                       <OrganizationInlineLink locale={locale} organization={university.organization} />
                     ) : (
@@ -811,16 +808,16 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-[#5c6661]">{dictionary.players.grade}</dt>
-                  <dd className="font-semibold text-[#0f1412]">
+                  <dt className="text-slate-500">{dictionary.players.grade}</dt>
+                  <dd className="font-semibold text-[#0c1117]">
                     {currentUniversityGrade
                       ? interpolate(dictionary.players.gradeValue, { grade: currentUniversityGrade })
                       : dictionary.common.emptyDash}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-[#5c6661]">{dictionary.players.highSchool}</dt>
-                  <dd className="font-semibold text-[#0f1412]">
+                  <dt className="text-slate-500">{dictionary.players.highSchool}</dt>
+                  <dd className="font-semibold text-[#0c1117]">
                     {highSchool?.organization ? (
                       <OrganizationInlineLink locale={locale} organization={highSchool.organization} />
                     ) : (
@@ -829,16 +826,16 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-[#5c6661]">{dictionary.players.hometown}</dt>
-                  <dd className="font-semibold text-[#0f1412]">{player.hometown ?? dictionary.common.emptyDash}</dd>
+                  <dt className="text-slate-500">{dictionary.players.hometown}</dt>
+                  <dd className="font-semibold text-[#0c1117]">{player.hometown ?? dictionary.common.emptyDash}</dd>
                 </div>
                 <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-[#5c6661]">{dictionary.players.registeredPrefecture}</dt>
-                  <dd className="font-semibold text-[#0f1412]">{player.registeredPrefecture ?? dictionary.common.emptyDash}</dd>
+                  <dt className="text-slate-500">{dictionary.players.registeredPrefecture}</dt>
+                  <dd className="font-semibold text-[#0c1117]">{player.registeredPrefecture ?? dictionary.common.emptyDash}</dd>
                 </div>
                 <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-[#5c6661]">{dictionary.players.birthDate}</dt>
-                  <dd className="stat-num font-mono font-semibold text-[#0f1412]">
+                  <dt className="text-slate-500">{dictionary.players.birthDate}</dt>
+                  <dd className="stat-num font-mono font-semibold text-[#0c1117]">
                     {formatDate(player.birthDate) || dictionary.common.emptyDash}
                   </dd>
                 </div>
@@ -848,8 +845,8 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
             {shouldShowPerformanceSections ? (
               <div className="panel">
                 <div className="flex items-center gap-2 border-b border-black/8 pb-3">
-                  <Timer className="h-4 w-4 text-[#9f1d2e]" aria-hidden="true" />
-                  <h2 className="text-lg font-bold text-[#0f1412]">{dictionary.players.personalBest}</h2>
+                  <Timer className="h-4 w-4 text-[#0c1117]" aria-hidden="true" />
+                  <h2 className="text-lg font-bold text-[#0c1117]">{dictionary.players.personalBest}</h2>
                 </div>
                 {hasPersonalBests ? (
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -880,7 +877,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                     })}
                   </div>
                 ) : (
-                  <p className="mt-4 text-sm text-[#59615c]">{dictionary.common.emptyDash}</p>
+                  <p className="mt-4 text-sm text-slate-600">{dictionary.common.emptyDash}</p>
                 )}
               </div>
             ) : null}
@@ -889,20 +886,20 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
           {shouldShowPerformanceSections ? (
             <section className="panel">
               <div className="flex items-center gap-2 border-b border-black/8 pb-3">
-                <Medal className="h-4 w-4 text-[#9f1d2e]" aria-hidden="true" />
-                <h2 className="text-lg font-bold text-[#0f1412]">{dictionary.players.raceRecord}</h2>
+                <Medal className="h-4 w-4 text-[#0c1117]" aria-hidden="true" />
+                <h2 className="text-lg font-bold text-[#0c1117]">{dictionary.players.raceRecord}</h2>
               </div>
               {hasRaceResults ? (
                 <>
                   {totalRaceResults > sortedRaceResults.length ? (
-                    <p className="mt-4 text-sm text-[#59615c]">
+                    <p className="mt-4 text-sm text-slate-600">
                       {interpolate(dictionary.players.resultCount, { count: totalRaceResults })}。{sortedRaceResults.length}
                       件を新しい順で表示しています。
                     </p>
                   ) : null}
                   <div className="mt-4 hidden md:block">
                     <div>
-                      <div className="grid grid-cols-[0.8fr_1.45fr_1.1fr_0.8fr_0.6fr_1.3fr_1.1fr_1.2fr] rounded-lg bg-[#f0eee8] px-3.5 py-2.5 text-xs font-bold uppercase tracking-[0.05em] text-[#555e59]">
+                      <div className="grid grid-cols-[0.8fr_1.45fr_1.1fr_0.8fr_0.6fr_1.3fr_1.1fr_1.2fr] rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs font-bold uppercase tracking-[0.05em] text-slate-500">
                         <span>{dictionary.players.raceDate}</span>
                         <span>{dictionary.players.raceName}</span>
                         <span>{dictionary.players.raceEvent}</span>
@@ -916,47 +913,40 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                         {sortedRaceResults.map((result) => {
                           const edition = result.race.competitionEdition;
                           const raceDate = formatDate(result.race.startsAt ?? edition.startsOn);
-                          const rankBadge =
-                            result.rank === 1
-                              ? "bg-amber-400/20 text-amber-900 ring-1 ring-amber-500/40"
-                              : result.rank === 2
-                                ? "bg-slate-200 text-slate-800 ring-1 ring-slate-400/40"
-                                : result.rank === 3
-                                  ? "bg-orange-200/70 text-orange-900 ring-1 ring-orange-400/40"
-                                  : "bg-[#f5f4ef] text-[#36403b]";
 
                           return (
                             <div
-                              className="grid grid-cols-[0.8fr_1.45fr_1.1fr_0.8fr_0.6fr_1.3fr_1.1fr_1.2fr] items-center px-3.5 py-3 text-sm transition hover:bg-[#faf9f5]"
+                              className="grid grid-cols-[0.8fr_1.45fr_1.1fr_0.8fr_0.6fr_1.3fr_1.1fr_1.2fr] items-center px-3.5 py-3 text-sm transition hover:bg-slate-50/70"
                               key={result.id}
                             >
-                              <span className="stat-num font-mono text-xs text-[#646e69]">{raceDate || dictionary.common.emptyDash}</span>
+                              <span className="stat-num font-mono text-xs text-slate-500">{raceDate || dictionary.common.emptyDash}</span>
                               {renderCompetitionEditionName({
                                 locale,
                                 edition,
                                 analyticsEvent: "player_to_competition_click",
                                 analyticsLinkType: "player_race_record",
                               })}
-                              <span className="text-[#141917]">{result.race.name}</span>
-                              <span className="stat-num font-mono text-xs font-bold text-[#0f1412]">
+                              <span className="text-[#0c1117]">{result.race.name}</span>
+                              <span className="stat-num font-mono text-xs font-bold text-[#0c1117]">
                                 {result.mark ? formatRaceMark(result.mark, locale) : dictionary.common.notEntered}
                               </span>
                               <span>
-                                <span className={`stat-num inline-flex rounded-full px-2 py-0.5 text-xs font-bold ${rankBadge}`}>
-                                  {formatRankWithNotes(result.rank, result.notes, locale) || dictionary.common.emptyDash}
-                                </span>
+                                <RankBadge
+                                  rank={result.rank}
+                                  label={formatRankWithNotes(result.rank, result.notes, locale) || dictionary.common.emptyDash}
+                                />
                               </span>
-                              <span className="text-xs text-[#5c6661]">
+                              <span className="text-xs text-slate-500">
                                 {formatRaceResultNotes(result.notes, locale) || dictionary.common.emptyDash}
                               </span>
-                              <span className="text-xs text-[#5c6661]">
+                              <span className="text-xs text-slate-500">
                                 {result.organization ? (
                                   <OrganizationInlineLink locale={locale} muted organization={result.organization} />
                                 ) : (
                                   result.organizationNameSnapshot ?? dictionary.common.emptyDash
                                 )}
                               </span>
-                              <span className="text-xs text-[#5c6661]">
+                              <span className="text-xs text-slate-500">
                                 {isPublicSource(result.source) ? <SourceLink source={result.source} /> : dictionary.common.emptyDash}
                               </span>
                             </div>
@@ -972,10 +962,10 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                       const raceDate = formatDate(result.race.startsAt ?? edition.startsOn);
 
                       return (
-                        <article className="rounded-xl border border-black/8 bg-[#faf9f5] p-4" key={result.id}>
+                        <article className="rounded-xl border border-black/8 bg-slate-50 p-4" key={result.id}>
                           <div className="flex items-start justify-between gap-4">
                             <div>
-                              <p className="stat-num font-mono text-xs font-medium text-[#7e8782]">{raceDate || dictionary.common.emptyDash}</p>
+                              <p className="stat-num font-mono text-xs font-medium text-slate-400">{raceDate || dictionary.common.emptyDash}</p>
                               <h3 className="mt-1 font-bold">
                                 {renderCompetitionEditionName({
                                   locale,
@@ -986,23 +976,23 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                               </h3>
                             </div>
                             <div className="text-right">
-                              <p className="text-[0.68rem] font-semibold uppercase text-[#7e8782]">{dictionary.players.raceRank}</p>
+                              <p className="text-[0.68rem] font-semibold uppercase text-slate-400">{dictionary.players.raceRank}</p>
                               <p className="stat-num font-bold">{formatRankWithNotes(result.rank, result.notes, locale) || dictionary.common.emptyDash}</p>
                             </div>
                           </div>
                           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
                             <div>
-                              <dt className="text-xs text-[#7e8782]">{dictionary.players.raceEvent}</dt>
+                              <dt className="text-xs text-slate-400">{dictionary.players.raceEvent}</dt>
                               <dd className="mt-0.5 font-medium">{result.race.name}</dd>
                             </div>
                             <div>
-                              <dt className="text-xs text-[#7e8782]">{dictionary.players.raceMark}</dt>
+                              <dt className="text-xs text-slate-400">{dictionary.players.raceMark}</dt>
                               <dd className="stat-num mt-0.5 font-mono font-bold">
                                 {result.mark ? formatRaceMark(result.mark, locale) : dictionary.common.notEntered}
                               </dd>
                             </div>
                             <div>
-                              <dt className="text-xs text-[#7e8782]">{dictionary.players.currentAffiliation}</dt>
+                              <dt className="text-xs text-slate-400">{dictionary.players.currentAffiliation}</dt>
                               <dd className="mt-0.5">
                                 {result.organization ? (
                                   <OrganizationInlineLink locale={locale} muted organization={result.organization} />
@@ -1012,12 +1002,12 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                               </dd>
                             </div>
                             <div>
-                              <dt className="text-xs text-[#7e8782]">{dictionary.players.raceNotes}</dt>
+                              <dt className="text-xs text-slate-400">{dictionary.players.raceNotes}</dt>
                               <dd className="mt-0.5">{formatRaceResultNotes(result.notes, locale) || dictionary.common.emptyDash}</dd>
                             </div>
                             <div className="col-span-2">
-                              <dt className="text-xs text-[#7e8782]">{dictionary.players.source}</dt>
-                              <dd className="mt-0.5 text-[#5c6661]">
+                              <dt className="text-xs text-slate-400">{dictionary.players.source}</dt>
+                              <dd className="mt-0.5 text-slate-500">
                                 {isPublicSource(result.source) ? (
                                   <SourceLink source={result.source} />
                                 ) : (
@@ -1032,7 +1022,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                   </div>
                 </>
               ) : (
-                <p className="mt-4 text-sm text-[#59615c]">{dictionary.common.emptyDash}</p>
+                <p className="mt-4 text-sm text-slate-600">{dictionary.common.emptyDash}</p>
               )}
             </section>
           ) : null}
@@ -1041,11 +1031,11 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
             <section className="panel">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/8 pb-3">
                 <div className="flex items-center gap-2">
-                  <Network className="h-4 w-4 text-[#9f1d2e]" aria-hidden="true" />
-                  <h2 className="text-lg font-bold text-[#0f1412]">{dictionary.players.relationNetwork}</h2>
+                  <Network className="h-4 w-4 text-[#0c1117]" aria-hidden="true" />
+                  <h2 className="text-lg font-bold text-[#0c1117]">{dictionary.players.relationNetwork}</h2>
                 </div>
                 <Link
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#9f1d2e]/25 bg-[#9f1d2e]/8 px-3.5 py-1.5 text-xs font-bold text-[#9f1d2e] transition hover:bg-[#9f1d2e] hover:text-white"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-[#0c1117] transition hover:border-[#0c1117] hover:bg-[#0c1117] hover:text-white"
                   href={`/${locale}/players/${player.slug}/relations`}
                 >
                   {previewCopy.all}
@@ -1059,34 +1049,34 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                 ] as const).filter((group) => group.players.length > 0).map((group) => (
                   <div key={group.key}>
                     <div className="border-b border-black/8 pb-2">
-                      <h3 className="text-sm font-bold text-[#9f1d2e]">{group.title}</h3>
-                      <p className="mt-1 text-xs text-[#5c6661]">{group.hint}</p>
+                      <h3 className="text-sm font-bold text-[#0c1117]">{group.title}</h3>
+                      <p className="mt-1 text-xs text-slate-500">{group.hint}</p>
                     </div>
                     <div className="divide-y divide-black/6">
                       {group.players.map((related) => (
                         <div className="flex min-h-14 items-center justify-between gap-3 py-3" key={related.id}>
                           <div className="min-w-0">
                             <Link
-                              className="font-bold text-[#0f1412] transition hover:text-[#9f1d2e]"
+                              className="font-bold text-[#0c1117] transition hover:text-[#0c1117]"
                               data-analytics-event="player_to_related_player_click"
                               data-analytics-link-type="related_player"
                               href={`/${locale}/players/${related.slug}`}
                             >
                               {related.displayNameJa}
                             </Link>
-                            <p className="mt-0.5 text-xs text-[#646e69]">
+                            <p className="mt-0.5 text-xs text-slate-500">
                               {group.key === "shared" && related.sharedTeamStage
                                 ? dictionary.players.sharedTeamStages[related.sharedTeamStage]
                                 : related.matchupCountLabel}
                             </p>
                           </div>
                           {group.key === "shared" ? (
-                            <span className="stat-num shrink-0 rounded-full bg-[#f5f4ef] px-2.5 py-1 font-mono text-xs font-semibold text-[#555e59]">
+                            <span className="stat-num shrink-0 rounded-full bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-500">
                               {related.matchupCountLabel}
                             </span>
                           ) : related.canViewHeadToHead ? (
                             <Link
-                              className="shrink-0 rounded-full border border-[#9f1d2e]/25 px-3 py-1 text-xs font-bold text-[#9f1d2e] transition hover:bg-[#9f1d2e] hover:text-white"
+                              className="shrink-0 rounded-full border border-slate-200 px-3 py-1 text-xs font-bold text-[#0c1117] transition hover:border-[#0c1117] hover:bg-[#0c1117] hover:text-white"
                               data-analytics-event="player_to_head_to_head_click"
                               data-analytics-link-type="head_to_head"
                               href={`/${locale}/players/${player.slug}/head-to-head/${related.slug}`}
@@ -1104,12 +1094,12 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
           ) : null}
 
           <section className="panel">
-            <h2 className="border-b border-black/8 pb-3 text-lg font-bold text-[#0f1412]">{dictionary.players.dataSource}</h2>
-            <div className="mt-4 space-y-2 text-sm text-[#5c6661]">
+            <h2 className="border-b border-black/8 pb-3 text-lg font-bold text-[#0c1117]">{dictionary.players.dataSource}</h2>
+            <div className="mt-4 space-y-2 text-sm text-slate-500">
               {uniqueSources.map((source) =>
                 source.url ? (
                   <a
-                    className="flex items-center gap-2 underline-offset-4 hover:text-[#9f1d2e] hover:underline"
+                    className="flex items-center gap-2 underline-offset-4 hover:text-[#0c1117] hover:underline"
                     data-analytics-event="source_outbound_click"
                     data-analytics-link-type="source_directory"
                     href={source.url}

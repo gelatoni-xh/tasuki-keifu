@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound, redirect } from "next/navigation";
 import type { DataStatus, OrganizationType, Prisma } from "@prisma/client";
-import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
-import { SiteHeader } from "@/components/site-header";
+import { Search, X } from "lucide-react";
+import { PageShell } from "@/components/page-shell";
+import { PaginationBar } from "@/components/pagination-bar";
 import { CascadingOrganizationFilters } from "@/components/cascading-organization-filters";
 import { prisma } from "@/lib/prisma";
 import { formatDiscipline, formatOrganizationType, formatPersonType } from "@/lib/format";
@@ -304,14 +305,7 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(playersListJsonLd) }}
-      />
-      <SiteHeader locale={locale} path={pagePathWithQuery} />
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
-        <div className="space-y-8">
+    <PageShell locale={locale} path={pagePathWithQuery} jsonLd={playersListJsonLd} mainClassName="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:py-10">
           <header className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
             <div>
               <p className="page-kicker">ATHLETES DIRECTORY</p>
@@ -480,65 +474,16 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
           </section>
 
           {totalPlayers > pageSize ? (
-            <nav className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 pt-5 sm:flex-row">
-              <p className="stat-num text-sm text-slate-500">
-                {interpolate(dictionary.players.pageSummary, {
-                  current: currentPage,
-                  total: totalPages,
-                })}
-              </p>
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <Link
-                  aria-disabled={currentPage <= 1}
-                  className={`inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm font-semibold ${
-                    currentPage <= 1
-                      ? "pointer-events-none border-slate-200 text-slate-300"
-                      : "border-slate-200 bg-white text-[#0c1117] hover:border-[#0c1117]"
-                  }`}
-                  href={buildPlayersPath(locale, { ...paginationParams, page: currentPage - 1 })}
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  {dictionary.players.previousPage}
-                </Link>
-                <div className="flex flex-wrap items-center justify-center gap-1">
-                  {paginationItems.map((item, index) =>
-                    item === "ellipsis" ? (
-                      <span className="px-2 py-2 text-sm text-slate-400" key={`ellipsis-${index}`}>
-                        ...
-                      </span>
-                    ) : (
-                      <Link
-                        aria-current={item === currentPage ? "page" : undefined}
-                        className={`stat-num inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-3 text-sm font-semibold ${
-                          item === currentPage
-                            ? "border-[#0c1117] bg-[#0c1117] text-white"
-                            : "border-slate-200 bg-white text-slate-700 hover:border-[#0c1117] hover:text-[#0c1117]"
-                        }`}
-                        href={buildPlayersPath(locale, { ...paginationParams, page: item })}
-                        key={item}
-                      >
-                        {item}
-                      </Link>
-                    ),
-                  )}
-                </div>
-                <Link
-                  aria-disabled={currentPage >= totalPages}
-                  className={`inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm font-semibold ${
-                    currentPage >= totalPages
-                      ? "pointer-events-none border-slate-200 text-slate-300"
-                      : "border-slate-200 bg-white text-[#0c1117] hover:border-[#0c1117]"
-                  }`}
-                  href={buildPlayersPath(locale, { ...paginationParams, page: currentPage + 1 })}
-                >
-                  {dictionary.players.nextPage}
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-            </nav>
+            <PaginationBar
+              currentPage={currentPage}
+              totalPages={totalPages}
+              items={paginationItems}
+              summary={interpolate(dictionary.players.pageSummary, { current: currentPage, total: totalPages })}
+              previousLabel={dictionary.players.previousPage}
+              nextLabel={dictionary.players.nextPage}
+              buildHref={(page) => buildPlayersPath(locale, { ...paginationParams, page })}
+            />
           ) : null}
-        </div>
-      </main>
-    </div>
+    </PageShell>
   );
 }

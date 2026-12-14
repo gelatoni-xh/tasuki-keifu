@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Trophy } from "lucide-react";
-import { SiteHeader } from "@/components/site-header";
+import { PageShell } from "@/components/page-shell";
 import { ShareBar } from "@/components/share-bar";
 import { Hakone103RosterSection } from "@/components/hakone-103-roster-section";
 import { isLocale, type Locale } from "@/lib/i18n";
@@ -234,11 +234,8 @@ export default async function SeoHubPage({ params }: Props) {
     const compareOrgMap = new Map(data.compareOrgs.map((org) => [org.slug, org]));
 
     return (
-      <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }} />
-        <SiteHeader locale={locale} path={`/hubs/${slug}`} />
-        <main className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8">
+      <PageShell locale={locale} path={`/hubs/${slug}`} jsonLd={breadcrumbJsonLd}>
+          <section className="panel">
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">{meta.badge}</p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#0c1117] sm:text-4xl">{meta.h1}</h1>
             <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4">
@@ -420,8 +417,7 @@ export default async function SeoHubPage({ params }: Props) {
               })}
             </div>
           </section>
-        </main>
-      </div>
+      </PageShell>
     );
   }
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { SiteHeader } from "@/components/site-header";
+import { PageShell } from "@/components/page-shell";
 import { TasukiGridGame } from "@/components/tasuki-grid-game";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { buildLocalizedUrl, buildPageMetadata } from "@/lib/site";
@@ -64,15 +64,12 @@ export default async function TasukiGridPage({ params, searchParams }: Props) {
   const puzzle = await getTasukiGridPuzzle(practiceSeed);
 
   return (
-    <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
-      <SiteHeader locale={locale} path="/play/grid" />
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
-        <TasukiGridGame
-          locale={locale}
-          puzzle={puzzle}
-          shareUrl={buildLocalizedUrl(locale, "/play/grid")}
-        />
-      </main>
-    </div>
+    <PageShell locale={locale} path="/play/grid" mainClassName="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+      <TasukiGridGame
+        locale={locale}
+        puzzle={puzzle}
+        shareUrl={buildLocalizedUrl(locale, "/play/grid")}
+      />
+    </PageShell>
   );
 }
