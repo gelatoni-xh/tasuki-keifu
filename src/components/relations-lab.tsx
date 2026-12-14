@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import Link from "@/components/app-link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Network, GitMerge, Route, Waves, Search, X, ZoomIn, ZoomOut, Maximize } from "lucide-react";
 import { ResponsiveContainer, Sankey, Tooltip } from "recharts";

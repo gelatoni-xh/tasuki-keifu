@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/app-link";
 import { notFound, redirect } from "next/navigation";
 import type { DataStatus, OrganizationType, Prisma } from "@prisma/client";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";

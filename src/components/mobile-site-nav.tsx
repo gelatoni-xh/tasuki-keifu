@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/app-link";
 import { useState } from "react";
 import { Menu, Search, X } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";

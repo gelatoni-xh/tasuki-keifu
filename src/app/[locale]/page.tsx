@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/app-link";
 import { ArrowRight, Compass, Search } from "lucide-react";
 import { notFound } from "next/navigation";
 import { HomeHighlights } from "@/components/home-highlights";
