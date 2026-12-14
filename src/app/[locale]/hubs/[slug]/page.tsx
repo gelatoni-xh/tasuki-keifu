@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { localizeCompetitionEditionName, localizeOrganizationName } from "@/lib/entity-localization";
 import {
-  ENABLE_PUBLIC_RANKINGS,
+  ENABLE_HAKONE_LEG_RANKINGS,
   FEATURED_COMPARE_PAIRS,
   getHakone2027HubData,
   getHighSchoolEkiden2026HubData,
@@ -374,15 +374,15 @@ export default async function SeoHubPage({ params }: Props) {
             </div>
           </section>
 
-          {ENABLE_PUBLIC_RANKINGS ? (
-            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-              <h2 className="text-lg font-bold">{labels.legsTitle}</h2>
+          {ENABLE_HAKONE_LEG_RANKINGS ? (
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+              <h2 className="text-lg font-bold text-[#0c1117]">{labels.legsTitle}</h2>
               <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
                 {HAKONE_LEG_RANKING_SLUGS.map((legSlug, idx) => (
                   <Link
                     key={legSlug}
                     href={`/${locale}/rankings/${legSlug}`}
-                    className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium transition hover:border-[#0c1117] hover:bg-white hover:text-[#0c1117]"
+                    className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 transition hover:border-[#0c1117] hover:bg-white hover:text-[#0c1117]"
                   >
                     <span>{labels.legLabel(idx + 1)}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -392,8 +392,8 @@ export default async function SeoHubPage({ params }: Props) {
             </section>
           ) : null}
 
-          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h2 className="text-lg font-bold">{labels.compareTitle}</h2>
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+            <h2 className="text-lg font-bold text-[#0c1117]">{labels.compareTitle}</h2>
             <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {FEATURED_COMPARE_PAIRS.slice(0, 9).map((pair) => {
                 const parsed = parseComparePair(pair);
@@ -402,7 +402,7 @@ export default async function SeoHubPage({ params }: Props) {
                   <Link
                     key={pair}
                     href={`/${locale}/compare/${pair}`}
-                    className="flex items-center justify-between rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm font-medium transition hover:border-[#8a1f2d] hover:text-[#8a1f2d]"
+                    className="flex items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 transition hover:border-[#0c1117] hover:text-[#0c1117]"
                   >
                     <span className="truncate">{parsed.leftSlug.replace(/-university|-high-school/g, "")} vs {parsed.rightSlug.replace(/-university|-high-school/g, "")}</span>
                     <ArrowRight className="h-3.5 w-3.5 shrink-0" />
