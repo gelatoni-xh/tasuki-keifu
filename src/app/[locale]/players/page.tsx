@@ -34,6 +34,37 @@ type PlayersPageProps = {
   }>;
 };
 
+const PLAYERS_DIR_METADATA: Record<
+  import("@/lib/i18n").Locale,
+  { title: string; description: string; keywords: string[] }
+> = {
+  ja: {
+    title: "駅伝選手・人物一覧 | 所属・大学・高校・PB検索",
+    description: "人物名から駅伝選手・関係人物を探せる一覧ページです。現在の所属、大学、高校、出身地、PB、大会成績の確認入口として使えます。",
+    keywords: ["駅伝人物一覧", "駅伝選手一覧", "人物名検索", "駅伝人物検索", "所属検索", "大学検索", "高校検索", "PB検索"],
+  },
+  zh: {
+    title: "日本驿传选手名录 | 按所属大学・出身高中・PB检索",
+    description: "检索日本箱根驿传、大学驿传、高中驿传与实业团长跑选手，查看当前所属队伍、出身高中、个人最好成绩(PB)与历届大赛战绩。",
+    keywords: ["箱根驿传选手", "日本长跑选手", "驿传选手名录", "5000米PB", "10000米PB"],
+  },
+  "zh-Hant": {
+    title: "日本驛傳選手名錄 | 依所屬大學・出身高中・PB檢索",
+    description: "檢索日本箱根驛傳、大學驛傳、高中驛傳與實業團長跑選手，查看目前所屬隊伍、出身高中、個人最佳成績(PB)與歷屆大賽戰績。",
+    keywords: ["箱根驛傳選手", "日本長跑選手", "驛傳選手名錄", "5000公尺PB", "10000公尺PB"],
+  },
+  ko: {
+    title: "일본 역전 마라톤 선수 목록 | 소속 대학・출신 고교・PB 검색",
+    description: "하코네 역전, 대학 역전, 고교 역전 및 실업단 장거리 육상 선수의 소속, 출신 고교, 개인 최고 기록(PB)과 대회 성적을 검색할 수 있습니다.",
+    keywords: ["하코네 역전 선수", "일본 육상 선수", "역전 선수 목록", "10000m PB"],
+  },
+  en: {
+    title: "Japanese Ekiden Runners Directory | Search by Team, School & PB",
+    description: "Browse Japanese Ekiden and distance runners by name, university, high school, corporate team, personal bests, and official race results.",
+    keywords: ["Hakone Ekiden runners", "Japanese distance runners", "Ekiden athletes directory"],
+  },
+};
+
 export async function generateMetadata({ params, searchParams }: Pick<PlayersPageProps, "params" | "searchParams">): Promise<Metadata> {
   const { locale: localeParam } = await params;
 
@@ -41,16 +72,14 @@ export async function generateMetadata({ params, searchParams }: Pick<PlayersPag
     return {};
   }
 
-  const title = "駅伝選手・人物一覧 | 所属・大学・高校・PB検索";
-  const description = "人物名から駅伝選手・関係人物を探せる一覧ページです。現在の所属、大学、高校、出身地、PB、大会成績の確認入口として使えます。";
-
+  const copy = PLAYERS_DIR_METADATA[localeParam];
   const queryParams = await searchParams;
   return buildDirectoryMetadata({
-    title,
-    description,
+    title: copy.title,
+    description: copy.description,
     path: "/players",
     locale: localeParam,
-    keywords: ["駅伝人物一覧", "駅伝選手一覧", "人物名検索", "駅伝人物検索", "所属検索", "大学検索", "高校検索", "PB検索"],
+    keywords: copy.keywords,
     page: queryParams.page,
     hasFilters: Boolean(queryParams.q || queryParams.organizationType || queryParams.organization || queryParams.status || queryParams.hometown),
   });

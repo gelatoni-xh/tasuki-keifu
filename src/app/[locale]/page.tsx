@@ -17,6 +17,37 @@ type HomePageProps = {
   }>;
 };
 
+const HOME_METADATA: Record<
+  import("@/lib/i18n").Locale,
+  { title: string; description: string; keywords: string[] }
+> = {
+  ja: {
+    title: "駅伝人物・所属・出身校データベース",
+    description: "駅伝の人物を名前、所属、出身校から探せる人物検索入口です。PBやレース記録の確認にも使えます。",
+    keywords: ["駅伝人物検索", "駅伝選手検索", "所属検索", "出身校検索"],
+  },
+  zh: {
+    title: "箱根驿传与日本长跑选手・大学・高中系谱数据库",
+    description: "按姓名、所属大学、出身高中与实业团检索日本箱根驿传、出云驿传、全日本大学驿传与全国高中驿传选手PB及历届战绩。",
+    keywords: ["箱根驿传", "箱根驿传选手", "日本大学驿传", "全国高中驿传", "长跑PB"],
+  },
+  "zh-Hant": {
+    title: "箱根驛傳與日本長跑選手・大學・高中系譜資料庫",
+    description: "依姓名、所屬大學、出身高中與實業團檢索日本箱根驛傳、出雲驛傳、全日本大學驛傳與全國高中驛傳選手PB及歷屆戰績。",
+    keywords: ["箱根驛傳", "箱根驛傳選手", "日本大學驛傳", "全國高中驛傳", "長跑PB"],
+  },
+  ko: {
+    title: "하코네 역전・일본 장거리 육상 선수・대학・고교 데이터베이스",
+    description: "이름, 소속 대학, 출신 고교 및 실업단으로 하코네 역전, 이즈모 역전, 전일본 대학 역전, 전국 고교 역전 선수 기록과 PB를 검색하세요.",
+    keywords: ["하코네 역전", "하코네 에키덴", "일본 역전 마라톤", "일본 대학 육상"],
+  },
+  en: {
+    title: "Japanese Ekiden Athletes, Teams & Race Results Database",
+    description: "Search Japanese Ekiden runners by name, university, high school, and corporate team. Explore Hakone, Izumo, All-Japan University, and High School Ekiden results and personal bests.",
+    keywords: ["Hakone Ekiden database", "Japanese distance runners", "Ekiden results", "Izumo Ekiden"],
+  },
+};
+
 export async function generateMetadata({ params }: HomePageProps): Promise<Metadata> {
   const { locale: localeParam } = await params;
 
@@ -24,15 +55,14 @@ export async function generateMetadata({ params }: HomePageProps): Promise<Metad
     return {};
   }
 
-  const title = "駅伝人物・所属・出身校データベース";
-  const description = "駅伝の人物を名前、所属、出身校から探せる人物検索入口です。PBやレース記録の確認にも使えます。";
+  const copy = HOME_METADATA[localeParam];
 
   return buildPageMetadata({
-    title,
-    description,
+    title: copy.title,
+    description: copy.description,
     path: "",
     locale: localeParam,
-    keywords: ["駅伝人物検索", "駅伝選手検索", "所属検索", "出身校検索"],
+    keywords: copy.keywords,
   });
 }
 

@@ -92,7 +92,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/ja",
+        source: "/:locale(ja|zh|zh-Hant|ko|en)",
         headers: [
           {
             key: "CDN-Cache-Control",
@@ -101,7 +101,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/ja/players/:slug",
+        source: "/:locale(ja|zh|zh-Hant|ko|en)/players/:slug",
         headers: [
           {
             key: "CDN-Cache-Control",
@@ -110,7 +110,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/ja/organizations/:slug",
+        source: "/:locale(ja|zh|zh-Hant|ko|en)/organizations/:slug",
         headers: [
           {
             key: "CDN-Cache-Control",
@@ -119,7 +119,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/ja/competitions/:slug",
+        source: "/:locale(ja|zh|zh-Hant|ko|en)/competitions/:slug",
         headers: [
           {
             key: "CDN-Cache-Control",
@@ -128,7 +128,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/ja/competitions/:slug/races/:raceSlug",
+        source: "/:locale(ja|zh|zh-Hant|ko|en)/competitions/:slug/races/:raceSlug",
         headers: [
           {
             key: "CDN-Cache-Control",

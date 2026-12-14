@@ -21,7 +21,12 @@ export function proxy(request: NextRequest) {
     fallback.search = request.nextUrl.search;
     return NextResponse.redirect(fallback);
   }
-  return NextResponse.next();
+  const requestHeaders = new Headers(request.headers);
+  const firstSegment = path.split("/")[1];
+  if (firstSegment && ["ja", "zh", "zh-Hant", "en", "ko"].includes(firstSegment)) {
+    requestHeaders.set("x-tasuki-locale", firstSegment);
+  }
+  return NextResponse.next({ request: { headers: requestHeaders } });
 }
 
 export const config = { matcher: ["/((?!_next/|favicon.ico).*)"] };

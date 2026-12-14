@@ -23,6 +23,7 @@ import {
 import { getPlayerRelations } from "@/lib/player-relations/get-player-relations";
 import { isPublicCompetitionType } from "@/lib/public-competitions";
 import { getPlayerSeoTier, shouldIndexPlayerPage } from "@/lib/seo";
+import { buildLocalizedPlayerSeo } from "@/lib/seo-copy";
 import { buildLocalizedUrl, buildPageMetadata } from "@/lib/site";
 import type { PlayerRelationEntry, RelationStageKey } from "@/lib/player-relations/types";
 
@@ -148,31 +149,32 @@ export async function generateMetadata({ params }: PlayerDetailPageProps): Promi
       player.memberships.flatMap((membership) => buildOrganizationNameVariants(membership.organization)),
     ),
   );
-  const titleFacts = [
-    currentMembership?.organization ? `現在 ${formatOrganizationLabel(currentMembership.organization)}` : null,
-    university?.organization ? `大学 ${formatOrganizationLabel(university.organization)}` : null,
-    highSchool?.organization ? `高校 ${formatOrganizationLabel(highSchool.organization)}` : null,
-  ].filter(Boolean);
-  const title =
-    titleFacts.length > 0
-      ? `${player.displayNameJa} | ${titleFacts.join(" | ")} | 記録・大会成績`
-      : `${player.displayNameJa} | 所属・記録・大会成績`;
-  const descriptionParts = [
-    `${player.displayNameJa}の現在の所属、大学、高校、記録、大会成績を確認できる人物資料ページです。`,
-    currentMembership?.organization ? `現在の所属は${formatOrganizationLabel(currentMembership.organization)}です。` : null,
-    university?.organization ? `大学は${formatOrganizationLabel(university.organization)}です。` : null,
-    highSchool?.organization ? `出身校は${formatOrganizationLabel(highSchool.organization)}です。` : null,
-    player.personalBests.length > 0 ? `主要PBを${player.personalBests.length}件収録。` : null,
-    player._count.raceResults > 0 ? `大会成績を${player._count.raceResults}件収録。` : null,
-    "所属変遷、関連大会、データ出典もあわせて確認できます。",
-  ].filter(Boolean);
+  let title: string;
+  let description: string;
+  let keywords: string[];
 
-  const metadata = buildPageMetadata({
-    title,
-    description: descriptionParts.join(" "),
-    path: `/players/${slug}`,
-    locale,
-    keywords: [
+  if (locale === "ja") {
+    const titleFacts = [
+      currentMembership?.organization ? `現在 ${formatOrganizationLabel(currentMembership.organization)}` : null,
+      university?.organization ? `大学 ${formatOrganizationLabel(university.organization)}` : null,
+      highSchool?.organization ? `高校 ${formatOrganizationLabel(highSchool.organization)}` : null,
+    ].filter(Boolean);
+    title =
+      titleFacts.length > 0
+        ? `${player.displayNameJa} | ${titleFacts.join(" | ")} | 記録・大会成績`
+        : `${player.displayNameJa} | 所属・記録・大会成績`;
+    description = [
+      `${player.displayNameJa}の現在の所属、大学、高校、記録、大会成績を確認できる人物資料ページです。`,
+      currentMembership?.organization ? `現在の所属は${formatOrganizationLabel(currentMembership.organization)}です。` : null,
+      university?.organization ? `大学は${formatOrganizationLabel(university.organization)}です。` : null,
+      highSchool?.organization ? `出身校は${formatOrganizationLabel(highSchool.organization)}です。` : null,
+      player.personalBests.length > 0 ? `主要PBを${player.personalBests.length}件収録。` : null,
+      player._count.raceResults > 0 ? `大会成績を${player._count.raceResults}件収録。` : null,
+      "所属変遷、関連大会、データ出典もあわせて確認できます。",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    keywords = [
       player.displayNameJa,
       ...(compactJaName(player.displayNameJa) !== player.displayNameJa ? [compactJaName(player.displayNameJa)] : []),
       player.displayNameKana ?? "",
@@ -186,7 +188,28 @@ export async function generateMetadata({ params }: PlayerDetailPageProps): Promi
       "長距離",
       "大会成績",
       "PB",
-    ].filter(Boolean),
+    ].filter(Boolean);
+  } else {
+    const localizedSeo = buildLocalizedPlayerSeo({
+      player,
+      locale,
+      currentOrg: currentMembership?.organization,
+      universityOrg: university?.organization,
+      highSchoolOrg: highSchool?.organization,
+      pbCount: player.personalBests.length,
+      resultCount: player._count.raceResults,
+    });
+    title = localizedSeo.title;
+    description = localizedSeo.description;
+    keywords = localizedSeo.keywords;
+  }
+
+  const metadata = buildPageMetadata({
+    title,
+    description,
+    path: `/players/${slug}`,
+    locale,
+    keywords,
   });
 
   if (!shouldIndexPlayerPage({

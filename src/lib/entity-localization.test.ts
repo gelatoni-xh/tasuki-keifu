@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  japaneseToKorean,
+  localizeCompetitionEditionName,
+  localizeCompetitionName,
+  localizeOrganizationName,
+  localizePersonName,
+  localizeRaceName,
+} from "./entity-localization";
+
+test("localizePersonName converts Japanese kanji names to zh and zh-Hant via OpenCC", () => {
+  const player = {
+    displayNameJa: "黒田 朝日",
+    displayNameKana: "くろだ あさひ",
+    displayNameRoman: "Kuroda Asahi",
+  };
+  assert.equal(localizePersonName(player, "ja"), "黒田 朝日");
+  assert.equal(localizePersonName(player, "zh"), "黑田 朝日");
+  assert.equal(localizePersonName(player, "zh-Hant"), "黑田 朝日");
+  assert.equal(localizePersonName(player, "en"), "Kuroda Asahi");
+  assert.equal(localizePersonName(player, "ko"), "구로다 아사히");
+});
+
+test("localizePersonName preserves DB overrides and handles foreign katakana athletes", () => {
+  const foreign = {
+    displayNameJa: "キプランガット・ベンソン",
+    displayNameRoman: "Benson Kiplangat",
+  };
+  assert.equal(localizePersonName(foreign, "zh"), "Benson Kiplangat");
+  assert.equal(localizePersonName(foreign, "zh-Hant"), "Benson Kiplangat");
+
+  const withDbZh = {
+    displayNameJa: "篠原 倖太朗",
+    displayNameZh: "筱原幸太朗",
+  };
+  assert.equal(localizePersonName(withDbZh, "zh"), "筱原幸太朗");
+  assert.equal(localizePersonName(withDbZh, "zh-Hant"), "筱原幸太朗");
+});
+
+test("localizeOrganizationName uses Ekiden dictionary and deterministic fallback", () => {
+  const agu = { nameJa: "青山学院大学" };
+  assert.equal(localizeOrganizationName(agu, "zh"), "青山学院大学");
+  assert.equal(localizeOrganizationName(agu, "zh-Hant"), "青山學院大學");
+  assert.equal(localizeOrganizationName(agu, "ko"), "아오야마 가쿠인 대학");
+  assert.equal(localizeOrganizationName(agu, "en"), "Aoyama Gakuin University");
+
+  const komazawa = { nameJa: "駒澤大学" };
+  assert.equal(localizeOrganizationName(komazawa, "zh"), "驹泽大学");
+  assert.equal(localizeOrganizationName(komazawa, "zh-Hant"), "駒澤大學");
+  assert.equal(localizeOrganizationName(komazawa, "ko"), "고마자와 대학");
+
+  const otherSchool = { nameJa: "鳥栖工業高等学校", nameKana: "とすこうぎょうこうとうがっこう" };
+  assert.equal(localizeOrganizationName(otherSchool, "zh"), "鸟栖工业高中");
+  assert.equal(localizeOrganizationName(otherSchool, "zh-Hant"), "鳥栖工業高中");
+  assert.equal(localizeOrganizationName(otherSchool, "ko"), "도스코교 고등학교");
+});
+
+test("localizeCompetitionEditionName and localizeRaceName localize major ekidens", () => {
+  const hakone102 = {
+    officialName: "第102回東京箱根間往復大学駅伝競走",
+    editionNumber: 102,
+    year: 2026,
+    competition: { nameJa: "箱根駅伝" },
+  };
+  assert.equal(localizeCompetitionEditionName(hakone102, "ja"), "第102回 箱根駅伝");
+  assert.equal(localizeCompetitionEditionName(hakone102, "zh"), "第102届 箱根驿传");
+  assert.equal(localizeCompetitionEditionName(hakone102, "zh-Hant"), "第102屆 箱根驛傳");
+  assert.equal(localizeCompetitionEditionName(hakone102, "ko"), "제102회 하코네 역전");
+  assert.equal(localizeCompetitionEditionName(hakone102, "en"), "102nd Hakone Ekiden");
+
+  assert.equal(localizeCompetitionName({ nameJa: "全国高校駅伝" }, "zh"), "全国高中驿传");
+  assert.equal(localizeCompetitionName({ nameJa: "全国高校駅伝" }, "ko"), "전국 고교 역전");
+
+  assert.equal(localizeRaceName("5区", "zh"), "第5区");
+  assert.equal(localizeRaceName("5区", "zh-Hant"), "第5區");
+  assert.equal(localizeRaceName("5区", "ko"), "5구");
+  assert.equal(localizeRaceName("5区", "en"), "Leg 5");
+});
+
+test("japaneseToKorean follows NIKL Japanese loanword orthography", () => {
+  assert.equal(japaneseToKorean({ kana: "はこね", fallback: "箱根" }), "하코네");
+  assert.equal(japaneseToKorean({ roman: "Komazawa", fallback: "駒澤" }), "고마자와");
+});

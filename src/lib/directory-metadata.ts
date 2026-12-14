@@ -7,6 +7,21 @@ export function getDirectoryPage(value?: string) {
   return /^\d+$/.test(value ?? "1") && Number.isSafeInteger(page) && page > 0 ? page : 1;
 }
 
+function formatPageSuffix(locale: Locale, pageNumber: number) {
+  switch (locale) {
+    case "zh":
+      return `（第${pageNumber}页）`;
+    case "zh-Hant":
+      return `（第${pageNumber}頁）`;
+    case "ko":
+      return ` (${pageNumber}페이지)`;
+    case "en":
+      return ` (Page ${pageNumber})`;
+    default:
+      return `（${pageNumber}ページ目）`;
+  }
+}
+
 export function buildDirectoryMetadata({
   title, description, path, locale, keywords, page, hasFilters,
 }: {
@@ -22,7 +37,7 @@ export function buildDirectoryMetadata({
   const isInvalidPage = page !== undefined && page !== String(pageNumber);
   const isPaginated = !hasFilters && !isInvalidPage && pageNumber > 1;
   const metadata = buildPageMetadata({
-    title: isPaginated ? `${title}（${pageNumber}ページ目）` : title,
+    title: isPaginated ? `${title}${formatPageSuffix(locale, pageNumber)}` : title,
     description,
     path: isPaginated ? `${path}?page=${pageNumber}` : path,
     locale,

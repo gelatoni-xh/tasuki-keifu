@@ -9,6 +9,7 @@ import { formatDate, formatMembershipRole, formatOrganizationType, formatRaceMar
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
 import { groupMembershipsByRole, isCurrentMembership, isMembershipPeriodUnknown } from "@/lib/membership";
 import { getOrganizationSeoTier, shouldIndexOrganizationPage } from "@/lib/seo";
+import { buildLocalizedOrganizationSeo } from "@/lib/seo-copy";
 import { buildLocalizedUrl, buildPageMetadata } from "@/lib/site";
 
 export const revalidate = 1800;
@@ -52,46 +53,66 @@ export async function generateMetadata({ params }: OrganizationDetailPageProps):
 
   const organizationLabels = [organization.nameJa, organization.shortName ?? ""].filter(Boolean);
   const primaryLabel = formatOrganizationLabel(organization.nameJa, organization.shortName);
-  const title = `${primaryLabel} | 所属選手・陸上長距離・駅伝成績`;
   const dictionary = getDictionary(locale);
-  const description = [
-    interpolate(dictionary.organizations.detailSeoIntro, {
-      name: primaryLabel,
-      type: formatOrganizationType(organization.type, locale),
-    }),
-    organization.shortName ? `${organization.shortName}名義で探されることがある組織です。` : null,
-    organization._count.memberships > 0
-      ? interpolate(dictionary.organizations.detailSeoMemberships, {
-          count: organization._count.memberships,
-        })
-      : null,
-    organization._count.teamCompetitionResults > 0
-      ? `駅伝のチーム成績を${organization._count.teamCompetitionResults}件収録しています。`
-      : null,
-    organization.prefecture
-      ? interpolate(dictionary.organizations.detailSeoLocation, {
-          location: organization.prefecture ?? "",
-        })
-      : null,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const typeLabel = formatOrganizationType(organization.type, locale);
+
+  let title: string;
+  let description: string;
+  let keywords: string[];
+
+  if (locale === "ja") {
+    title = `${primaryLabel} | 所属選手・陸上長距離・駅伝成績`;
+    description = [
+      interpolate(dictionary.organizations.detailSeoIntro, {
+        name: primaryLabel,
+        type: typeLabel,
+      }),
+      organization.shortName ? `${organization.shortName}名義で探されることがある組織です。` : null,
+      organization._count.memberships > 0
+        ? interpolate(dictionary.organizations.detailSeoMemberships, {
+            count: organization._count.memberships,
+          })
+        : null,
+      organization._count.teamCompetitionResults > 0
+        ? `駅伝のチーム成績を${organization._count.teamCompetitionResults}件収録しています。`
+        : null,
+      organization.prefecture
+        ? interpolate(dictionary.organizations.detailSeoLocation, {
+            location: organization.prefecture ?? "",
+          })
+        : null,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    keywords = [
+      ...organizationLabels,
+      ...organizationLabels.map((name) => `${name} 駅伝`),
+      ...organizationLabels.map((name) => `${name} 長距離`),
+      ...organizationLabels.map((name) => `${name} 陸上部`),
+      ...organizationLabels.map((name) => `${name} 所属選手`),
+      typeLabel,
+      "所属人物",
+      "駅伝チーム",
+    ];
+  } else {
+    const localizedSeo = buildLocalizedOrganizationSeo({
+      organization,
+      locale,
+      typeLabel,
+      memberCount: organization._count.memberships,
+      teamResultCount: organization._count.teamCompetitionResults,
+    });
+    title = localizedSeo.title;
+    description = localizedSeo.description;
+    keywords = localizedSeo.keywords;
+  }
 
   const metadata = buildPageMetadata({
     title,
     description,
     path: `/organizations/${slug}`,
     locale,
-    keywords: [
-      ...organizationLabels,
-      ...organizationLabels.map((name) => `${name} 駅伝`),
-      ...organizationLabels.map((name) => `${name} 長距離`),
-      ...organizationLabels.map((name) => `${name} 陸上部`),
-      ...organizationLabels.map((name) => `${name} 所属選手`),
-      formatOrganizationType(organization.type, locale),
-      "所属人物",
-      "駅伝チーム",
-    ],
+    keywords,
   });
 
   if (!shouldIndexOrganizationPage({

@@ -3,6 +3,7 @@ import { locales, type Locale } from "@/lib/i18n";
 
 const defaultSiteUrl = "https://tasukikeifu.com";
 const defaultSocialImage = "/social/tasuki-card.png";
+
 const openGraphLocaleMap: Record<Locale, string> = {
   ja: "ja_JP",
   zh: "zh_CN",
@@ -11,21 +12,36 @@ const openGraphLocaleMap: Record<Locale, string> = {
   ko: "ko_KR",
 };
 
+const hreflangCodeMap: Record<Locale, string> = {
+  ja: "ja",
+  zh: "zh-CN",
+  "zh-Hant": "zh-TW",
+  en: "en",
+  ko: "ko",
+};
+
+export const htmlLangMap: Record<Locale, string> = {
+  ja: "ja",
+  zh: "zh-CN",
+  "zh-Hant": "zh-TW",
+  en: "en",
+  ko: "ko",
+};
+
+const localizedSiteKeywords: Record<Locale, string[]> = {
+  ja: ["駅伝", "駅伝データベース", "大学駅伝", "箱根駅伝", "全日本大学駅伝", "出雲駅伝", "駅伝選手", "陸上長距離"],
+  zh: ["箱根驿传", "日本驿传", "驿传数据库", "大学驿传", "全日本大学驿传", "出云驿传", "全国高中驿传", "长跑选手"],
+  "zh-Hant": ["箱根驛傳", "日本驛傳", "驛傳資料庫", "大學驛傳", "全日本大學驛傳", "出雲驛傳", "全國高中驛傳", "長跑選手"],
+  en: ["Hakone Ekiden", "Japanese Ekiden", "Ekiden database", "Izumo Ekiden", "All-Japan University Ekiden", "Japanese distance running"],
+  ko: ["하코네 역전", "일본 역전 마라톤", "역전 데이터베이스", "이즈모 역전", "전일본 대학 역전", "전국 고교 역전", "일본 장거리 육상"],
+};
+
 export const siteConfig = {
   name: "襷の系譜",
   searchName: "襷の系譜",
-  alternateSiteNames: ["Tasuki Keifu", "駅伝データベース 襷の系譜"],
+  alternateSiteNames: ["Tasuki Keifu", "駅伝データベース 襷の系譜", "箱根驿传数据库 襷の系譜", "하코네 역전 데이터베이스"],
   description: "高校・大学・実業団をつなぐ駅伝データベース",
-  keywords: [
-    "駅伝",
-    "駅伝データベース",
-    "大学駅伝",
-    "箱根駅伝",
-    "全日本大学駅伝",
-    "出雲駅伝",
-    "駅伝選手",
-    "陸上長距離",
-  ],
+  keywords: localizedSiteKeywords.ja,
   authors: [{ name: "襷の系譜" }],
   defaultLocale: "ja" as Locale,
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? defaultSiteUrl,
@@ -45,20 +61,13 @@ export function buildLocalizedUrl(locale: Locale, path = "") {
   return buildAbsoluteUrl(buildLocalizedPath(locale, path)).toString();
 }
 
-function getCanonicalLocale(locale: Locale) {
-  return locale === siteConfig.defaultLocale ? locale : siteConfig.defaultLocale;
-}
-
-function getIndexableLocales() {
-  return [siteConfig.defaultLocale];
-}
-
-export function buildLocaleAlternates(path = "", locale: Locale = siteConfig.defaultLocale) {
-  const alternateLocales = locale === siteConfig.defaultLocale ? getIndexableLocales() : [siteConfig.defaultLocale];
-
-  return Object.fromEntries(
-    alternateLocales.map((alternateLocale) => [alternateLocale, buildLocalizedUrl(alternateLocale, path)]),
-  );
+export function buildLocaleAlternates(path = "") {
+  const entries: Array<[string, string]> = locales.map((alternateLocale) => [
+    hreflangCodeMap[alternateLocale],
+    buildLocalizedUrl(alternateLocale, path),
+  ]);
+  entries.push(["x-default", buildLocalizedUrl(siteConfig.defaultLocale, path)]);
+  return Object.fromEntries(entries);
 }
 
 type BuildMetadataInput = {
@@ -78,19 +87,17 @@ export function buildPageMetadata({
   keywords = [],
   type = "website",
 }: BuildMetadataInput): Metadata {
-  const canonicalLocale = getCanonicalLocale(locale);
-
   return {
     title,
     description,
-    keywords: [...siteConfig.keywords, ...keywords],
+    keywords: Array.from(new Set([...localizedSiteKeywords[locale], ...keywords])),
     authors: siteConfig.authors,
     creator: siteConfig.name,
     publisher: siteConfig.name,
     category: "Sports",
     alternates: {
-      canonical: buildLocalizedPath(canonicalLocale, path),
-      languages: buildLocaleAlternates(path, locale),
+      canonical: buildLocalizedPath(locale, path),
+      languages: buildLocaleAlternates(path),
     },
     openGraph: {
       type,
