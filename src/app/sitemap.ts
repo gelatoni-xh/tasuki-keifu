@@ -54,6 +54,12 @@ function buildStaticEntries(locale: Locale, lastModified: Date): MetadataRoute.S
       changeFrequency: "weekly",
       priority: 0.7,
     },
+    {
+      url: buildLocalizedUrl(locale, "/play/grid"),
+      lastModified,
+      changeFrequency: "daily",
+      priority: 0.9,
+    },
     ...SEO_HUB_SLUGS.map((slug) => ({
       url: buildLocalizedUrl(locale, `/hubs/${slug}`),
       lastModified,

@@ -60,6 +60,15 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
       href: "/relations-lab",
       label: dictionary.relationsLab.title,
     },
+    {
+      href: "/play/grid",
+      label:
+        locale === "en"
+          ? "Tasuki Grid"
+          : locale === "ko"
+            ? "타스키 그리드"
+            : "襷グリッド",
+    },
   ];
   const secondaryNavigationItems = [
     {

@@ -283,8 +283,26 @@ export default async function SeoHubPage({ params }: Props) {
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{labels.summaryTitle}</p>
               <p className="mt-1.5 text-sm leading-7 text-slate-700">{answerSummary}</p>
             </div>
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <ShareBar locale={locale} url={buildLocalizedUrl(locale, `/hubs/${slug}`)} title={meta.title} />
+              <Link
+                href={`/${locale}/play/grid`}
+                className="inline-flex items-center gap-2 rounded-full bg-[#0c1117] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-slate-800"
+              >
+                <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
+                <span>
+                  {locale === "zh"
+                    ? "挑战 103 回箱根九宫格（333名限定）"
+                    : locale === "zh-Hant"
+                      ? "挑戰 103 回箱根九宮格（333名限定）"
+                      : locale === "ko"
+                        ? "제103회 하코네 3×3 퀴즈 도전"
+                        : locale === "en"
+                          ? "Play 103rd Hakone 3×3 Grid"
+                          : "第103回箱根 襷グリッドに挑戦（333名限定）"}
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+              </Link>
             </div>
           </section>
 

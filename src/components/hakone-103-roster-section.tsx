@@ -209,14 +209,14 @@ export function Hakone103RosterSection({
           <p className="mt-1.5 text-sm text-slate-600">{c.subtitle(totalTeams, totalRunners, totalHighSchools)}</p>
         </div>
 
-        <div className="inline-flex shrink-0 rounded-full border border-slate-200 bg-slate-100/80 p-1">
+        <div className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-slate-100/90 p-1">
           <button
             type="button"
             onClick={() => setActiveTab("roster")}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition ${
               activeTab === "roster"
                 ? "bg-[#0c1117] text-white shadow-xs"
-                : "text-slate-600 hover:text-[#0c1117]"
+                : "text-slate-700 hover:bg-white/80 hover:text-[#0c1117]"
             }`}
           >
             <Users className="h-3.5 w-3.5" aria-hidden="true" />
@@ -225,14 +225,23 @@ export function Hakone103RosterSection({
           <button
             type="button"
             onClick={() => setActiveTab("pipeline")}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition ${
               activeTab === "pipeline"
                 ? "bg-[#0c1117] text-white shadow-xs"
-                : "text-slate-600 hover:text-[#0c1117]"
+                : "border border-emerald-200 bg-emerald-50/90 text-emerald-900 hover:border-emerald-300 hover:bg-emerald-100/80"
             }`}
           >
             <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
-            {c.tabPipeline}
+            <span>{c.tabPipeline}</span>
+            <span
+              className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-extrabold leading-none ${
+                activeTab === "pipeline"
+                  ? "bg-emerald-400 text-[#0c1117]"
+                  : "bg-emerald-600 text-white"
+              }`}
+            >
+              TOP25
+            </span>
           </button>
         </div>
       </div>
