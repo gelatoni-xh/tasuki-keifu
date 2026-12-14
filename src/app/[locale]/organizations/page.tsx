@@ -26,6 +26,37 @@ type OrganizationsPageProps = {
   }>;
 };
 
+const ORGS_DIR_METADATA: Record<
+  import("@/lib/i18n").Locale,
+  { title: string; description: string; keywords: string[] }
+> = {
+  ja: {
+    title: "学校・大学・実業団一覧 | 所属選手・駅伝成績検索",
+    description: "学校、大学、実業団、代表・選抜などの確認済み組織を探せる一覧ページです。所属選手、関連人物、駅伝成績、地域情報の確認入口として使えます。",
+    keywords: ["大学駅伝学校一覧", "実業団一覧", "連盟一覧", "組織名検索", "所属選手", "陸上部", "駅伝成績"],
+  },
+  zh: {
+    title: "日本驿传大学・高中・实业团名录 | 所属选手与历届战绩",
+    description: "查看青山学院大学、驹泽大学、国学院大学、佐久长圣高中等日本驿传强校与实业团的所属选手名单与历届驿传成绩。",
+    keywords: ["箱根驿传大学", "青山学院大学", "驹泽大学", "日本高中田径名校", "日本实业团"],
+  },
+  "zh-Hant": {
+    title: "日本驛傳大學・高中・實業團名錄 | 所屬選手與歷屆戰績",
+    description: "查看青山學院大學、駒澤大學、國學院大學、佐久長聖高中等日本驛傳強校與實業團的所屬選手名單與歷屆驛傳成績。",
+    keywords: ["箱根驛傳大學", "青山學院大學", "駒澤大學", "日本高中田徑名校", "日本實業團"],
+  },
+  ko: {
+    title: "일본 역전 대학・고등학교・실업단 목록 | 소속 선수 및 성적",
+    description: "아오야마 가쿠인 대학, 고마자와 대학, 사쿠초세이 고교 등 일본 역전 마라톤 대학・고교・실업단 팀의 소속 선수와 대회 성적을 확인하세요.",
+    keywords: ["하코네 역전 대학", "아오야마 가쿠인 대학", "고마자와 대학", "일본 실업단 육상"],
+  },
+  en: {
+    title: "Japanese Ekiden Universities, High Schools & Corporate Teams",
+    description: "Explore Japanese Ekiden teams across universities, high schools, and corporate squads, including athlete rosters and historical Ekiden standings.",
+    keywords: ["Hakone Ekiden universities", "Aoyama Gakuin University", "Komazawa University", "Japanese corporate running teams"],
+  },
+};
+
 export async function generateMetadata({ params, searchParams }: Pick<OrganizationsPageProps, "params" | "searchParams">): Promise<Metadata> {
   const { locale: localeParam } = await params;
 
@@ -33,16 +64,14 @@ export async function generateMetadata({ params, searchParams }: Pick<Organizati
     return {};
   }
 
-  const title = "学校・大学・実業団一覧 | 所属選手・駅伝成績検索";
-  const description = "学校、大学、実業団、代表・選抜などの確認済み組織を探せる一覧ページです。所属選手、関連人物、駅伝成績、地域情報の確認入口として使えます。";
-
+  const copy = ORGS_DIR_METADATA[localeParam];
   const queryParams = await searchParams;
   return buildDirectoryMetadata({
-    title,
-    description,
+    title: copy.title,
+    description: copy.description,
     path: "/organizations",
     locale: localeParam,
-    keywords: ["大学駅伝学校一覧", "実業団一覧", "連盟一覧", "組織名検索", "所属選手", "陸上部", "駅伝成績"],
+    keywords: copy.keywords,
     page: queryParams.page,
     hasFilters: Boolean(queryParams.q || queryParams.type || queryParams.status || queryParams.prefecture),
   });

@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { AnalyticsEvents } from "@/components/analytics-events";
 import { GoogleAnalytics } from "@/components/google-analytics";
-import { siteConfig } from "@/lib/site";
+import { isLocale } from "@/lib/i18n";
+import { htmlLangMap, siteConfig } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -52,15 +54,18 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+  const headerStore = await headers();
+  const rawLocale = headerStore.get("x-tasuki-locale");
+  const htmlLang = rawLocale && isLocale(rawLocale) ? htmlLangMap[rawLocale] : "ja";
 
   return (
-    <html lang="ja" className="h-full antialiased">
+    <html lang={htmlLang} className="h-full antialiased">
       <body className="min-h-full flex flex-col">
         <GoogleAnalytics measurementId={measurementId} />
         <Suspense fallback={null}>

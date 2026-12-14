@@ -9,6 +9,7 @@ import { formatDiscipline } from "@/lib/format";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { buildLocalizedUrl, buildPageMetadata } from "@/lib/site";
 import { shouldIndexCompetitionRacePage } from "@/lib/seo";
+import { buildLocalizedRaceSeo } from "@/lib/seo-copy";
 
 export const revalidate = 1800;
 
@@ -20,11 +21,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const race = await getCompetitionRace(slug, raceSlug);
   if (!race) return {};
   const edition = race.competitionEdition;
+  const localizedRaceSeo =
+    locale === "ja"
+      ? {
+          title: `${edition.shortName ?? edition.officialName} ${race.name} | 結果・順位・記録`,
+          description: `${edition.officialName}の${race.name}の結果。${race.raceResults.length}件の出場選手・順位・記録と所属を掲載し、各選手の大会成績・PB・所属履歴を確認できます。`,
+          keywords: [],
+        }
+      : buildLocalizedRaceSeo({
+          edition,
+          raceName: race.name,
+          locale,
+          resultCount: race.raceResults.length,
+        });
   const metadata = buildPageMetadata({
     locale,
     path: buildCompetitionRacePath(slug, raceSlug),
-    title: `${edition.shortName ?? edition.officialName} ${race.name} | 結果・順位・記録`,
-    description: `${edition.officialName}の${race.name}の結果。${race.raceResults.length}件の出場選手・順位・記録と所属を掲載し、各選手の大会成績・PB・所属履歴を確認できます。`,
+    title: localizedRaceSeo.title,
+    description: localizedRaceSeo.description,
+    keywords: localizedRaceSeo.keywords,
   });
   const finisherCount = race.raceResults.filter((result) => result.mark !== null && ((result.markMillis ?? 0) > 0 || (result.rank ?? 0) > 0)).length;
   if (!shouldIndexCompetitionRacePage({ competitionType: edition.competition.type, finisherCount })) {

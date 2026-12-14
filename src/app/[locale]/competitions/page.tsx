@@ -21,6 +21,37 @@ type CompetitionsPageProps = {
   }>;
 };
 
+const COMPS_DIR_METADATA: Record<
+  import("@/lib/i18n").Locale,
+  { title: string; description: string; keywords: string[] }
+> = {
+  ja: {
+    title: "駅伝大会一覧 | 年度・結果・出場選手検索",
+    description: "大会名、年度、届次から駅伝大会を探せる一覧ページです。各大会の結果、出場選手、区間情報、開催日の確認入口として使えます。",
+    keywords: ["駅伝大会一覧", "駅伝結果", "大会検索", "大会名検索", "年度別大会", "出場選手", "大会記録"],
+  },
+  zh: {
+    title: "日本驿传赛事一览 | 箱根・出云・全日本大学・全国高中驿传成绩",
+    description: "按赛事名称、年份与届次查询箱根驿传、出云驿传、全日本大学驿传、全国高中驿传与新年实业团驿传历届成绩与区间记录。",
+    keywords: ["箱根驿传成绩", "出云驿传", "全日本大学驿传", "全国高中驿传", "新年驿传"],
+  },
+  "zh-Hant": {
+    title: "日本驛傳賽事一覽 | 箱根・出雲・全日本大學・全國高中驛傳成績",
+    description: "依賽事名稱、年份與屆次查詢箱根驛傳、出雲驛傳、全日本大學驛傳、全國高中驛傳與新年實業團驛傳歷屆成績與區間記錄。",
+    keywords: ["箱根驛傳成績", "出雲驛傳", "全日本大學驛傳", "全國高中驛傳", "新年驛傳"],
+  },
+  ko: {
+    title: "일본 역전 대회 목록 | 하코네・이즈모・전일본 대학・전국 고교 역전 결과",
+    description: "하코네 역전, 이즈모 역전, 전일본 대학 역전, 전국 고교 역전, 뉴이어 역전의 연도별 대회 결과와 구간 기록을 확인하세요.",
+    keywords: ["하코네 역전 결과", "이즈모 역전", "전일본 대학 역전", "전국 고교 역전", "뉴이어 역전"],
+  },
+  en: {
+    title: "Japanese Ekiden Competitions | Hakone, Izumo & All-Japan Results",
+    description: "Browse official results, team standings, and leg-by-leg splits for the Hakone Ekiden, Izumo Ekiden, All-Japan University Ekiden, National High School Ekiden, and New Year Ekiden.",
+    keywords: ["Hakone Ekiden results", "Izumo Ekiden results", "All-Japan University Ekiden", "New Year Ekiden"],
+  },
+};
+
 export async function generateMetadata({ params, searchParams }: Pick<CompetitionsPageProps, "params" | "searchParams">): Promise<Metadata> {
   const { locale: localeParam } = await params;
 
@@ -28,16 +59,14 @@ export async function generateMetadata({ params, searchParams }: Pick<Competitio
     return {};
   }
 
-  const title = "駅伝大会一覧 | 年度・結果・出場選手検索";
-  const description = "大会名、年度、届次から駅伝大会を探せる一覧ページです。各大会の結果、出場選手、区間情報、開催日の確認入口として使えます。";
-
+  const copy = COMPS_DIR_METADATA[localeParam];
   const queryParams = await searchParams;
   return buildDirectoryMetadata({
-    title,
-    description,
+    title: copy.title,
+    description: copy.description,
     path: "/competitions",
     locale: localeParam,
-    keywords: ["駅伝大会一覧", "駅伝結果", "大会検索", "大会名検索", "年度別大会", "出場選手", "大会記録"],
+    keywords: copy.keywords,
     page: queryParams.page,
     hasFilters: Boolean(queryParams.q || queryParams.competition),
   });

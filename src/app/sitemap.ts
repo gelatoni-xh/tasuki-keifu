@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { createLogger } from "@/lib/logger";
+import type { Locale } from "@/lib/i18n";
 import {
   getIndexableCompetitions,
   getIndexableCompetitionRaces,
@@ -11,32 +12,43 @@ import { buildCompetitionRacePath } from "@/lib/competition-races";
 
 export const dynamic = "force-dynamic";
 
-export const sitemapIds = ["static", "players", "competitions", "organizations"] as const;
+export const sitemapIds = [
+  "static",
+  "players",
+  "competitions",
+  "organizations",
+  "zh",
+  "zh-Hant",
+  "ko",
+  "en",
+] as const;
 export type SitemapId = (typeof sitemapIds)[number];
 const sitemapLogger = createLogger("sitemap-route");
 
-function buildStaticEntries(lastModified: Date): MetadataRoute.Sitemap {
+const localizedSitemapLocales = new Set<Locale>(["zh", "zh-Hant", "ko", "en"]);
+
+function buildStaticEntries(locale: Locale, lastModified: Date): MetadataRoute.Sitemap {
   return [
     {
-      url: buildLocalizedUrl("ja"),
+      url: buildLocalizedUrl(locale),
       lastModified,
       changeFrequency: "daily",
       priority: 1,
     },
     {
-      url: buildLocalizedUrl("ja", "/players"),
+      url: buildLocalizedUrl(locale, "/players"),
       lastModified,
       changeFrequency: "daily",
       priority: 0.9,
     },
     {
-      url: buildLocalizedUrl("ja", "/competitions"),
+      url: buildLocalizedUrl(locale, "/competitions"),
       lastModified,
       changeFrequency: "daily",
       priority: 0.8,
     },
     {
-      url: buildLocalizedUrl("ja", "/organizations"),
+      url: buildLocalizedUrl(locale, "/organizations"),
       lastModified,
       changeFrequency: "weekly",
       priority: 0.7,
@@ -69,7 +81,7 @@ async function getLatestIndexableUpdatedAt() {
 }
 
 export async function getSitemapLastModified(id: SitemapId) {
-  if (id === "static") {
+  if (id === "static" || localizedSitemapLocales.has(id as Locale)) {
     return (await getLatestIndexableUpdatedAt()) ?? new Date();
   }
 
@@ -104,7 +116,7 @@ export default async function sitemap({
 
   try {
     if (resolvedId === "static") {
-      const entries = buildStaticEntries(await getSitemapLastModified("static"));
+      const entries = buildStaticEntries("ja", await getSitemapLastModified("static"));
       sitemapLogger.info("sitemap_generated", {
         sitemap_id: resolvedId,
         entry_count: entries.length,
@@ -131,17 +143,20 @@ export default async function sitemap({
     if (resolvedId === "competitions") {
       const [competitions, races] = await Promise.all([getIndexableCompetitions(), getIndexableCompetitionRaces()]);
 
-      const entries = [...competitions.map((competition) => ({
-        url: buildLocalizedUrl("ja", `/competitions/${competition.slug}`),
-        lastModified: competition.updatedAt,
-        changeFrequency: "weekly" as const,
-        priority: 0.7,
-      })), ...races.map((race) => ({
-        url: buildLocalizedUrl("ja", buildCompetitionRacePath(race.editionSlug, race.slug)),
-        lastModified: race.updatedAt,
-        changeFrequency: "weekly" as const,
-        priority: 0.6,
-      }))];
+      const entries = [
+        ...competitions.map((competition) => ({
+          url: buildLocalizedUrl("ja", `/competitions/${competition.slug}`),
+          lastModified: competition.updatedAt,
+          changeFrequency: "weekly" as const,
+          priority: 0.7,
+        })),
+        ...races.map((race) => ({
+          url: buildLocalizedUrl("ja", buildCompetitionRacePath(race.editionSlug, race.slug)),
+          lastModified: race.updatedAt,
+          changeFrequency: "weekly" as const,
+          priority: 0.6,
+        })),
+      ];
       sitemapLogger.info("sitemap_generated", {
         sitemap_id: resolvedId,
         entry_count: entries.length,
@@ -165,7 +180,50 @@ export default async function sitemap({
       return entries;
     }
 
-    const fallbackEntries = buildStaticEntries(now);
+    if (localizedSitemapLocales.has(resolvedId as Locale)) {
+      const locale = resolvedId as Locale;
+      const [players, competitions, races, organizations] = await Promise.all([
+        getIndexablePlayers(),
+        getIndexableCompetitions(),
+        getIndexableCompetitionRaces(),
+        getIndexableOrganizations(),
+      ]);
+      const latest = getMostRecentUpdatedAt([...players, ...competitions, ...races, ...organizations]) ?? now;
+      const entries: MetadataRoute.Sitemap = [
+        ...buildStaticEntries(locale, latest),
+        ...competitions.map((competition) => ({
+          url: buildLocalizedUrl(locale, `/competitions/${competition.slug}`),
+          lastModified: competition.updatedAt,
+          changeFrequency: "weekly" as const,
+          priority: 0.8,
+        })),
+        ...races.map((race) => ({
+          url: buildLocalizedUrl(locale, buildCompetitionRacePath(race.editionSlug, race.slug)),
+          lastModified: race.updatedAt,
+          changeFrequency: "weekly" as const,
+          priority: 0.6,
+        })),
+        ...organizations.map((organization) => ({
+          url: buildLocalizedUrl(locale, `/organizations/${organization.slug}`),
+          lastModified: organization.updatedAt,
+          changeFrequency: "weekly" as const,
+          priority: 0.7,
+        })),
+        ...players.map((player) => ({
+          url: buildLocalizedUrl(locale, `/players/${player.slug}`),
+          lastModified: player.updatedAt,
+          changeFrequency: "weekly" as const,
+          priority: 0.7,
+        })),
+      ];
+      sitemapLogger.info("sitemap_generated", {
+        sitemap_id: resolvedId,
+        entry_count: entries.length,
+      });
+      return entries;
+    }
+
+    const fallbackEntries = buildStaticEntries("ja", now);
     sitemapLogger.warn("sitemap_generated_with_unknown_id", {
       sitemap_id: resolvedId,
       entry_count: fallbackEntries.length,
@@ -176,6 +234,6 @@ export default async function sitemap({
       sitemap_id: resolvedId,
       error,
     });
-    return resolvedId === "static" ? buildStaticEntries(now) : [];
+    return resolvedId === "static" ? buildStaticEntries("ja", now) : [];
   }
 }

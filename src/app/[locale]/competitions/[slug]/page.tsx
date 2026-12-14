@@ -15,6 +15,7 @@ import { formatCompetitionType, formatDiscipline, formatRaceMark, formatRankWith
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
 import { isPublicCompetitionType } from "@/lib/public-competitions";
 import { getCompetitionSeoTier, shouldIndexCompetitionPage } from "@/lib/seo";
+import { buildLocalizedCompetitionSeo } from "@/lib/seo-copy";
 import { buildLocalizedUrl, buildPageMetadata } from "@/lib/site";
 
 type CompetitionEditionPageProps = {
@@ -103,35 +104,56 @@ export async function generateMetadata({ params, searchParams }: CompetitionEdit
   const teamResultCount = edition.teamCompetitionResults?.length ?? 0;
   const keywordVariants = buildCompetitionKeywordVariants(edition);
   const displayName = formatCompetitionEditionDisplayName(edition);
-  const { title, conflictingYears } = buildCompetitionSeoTitle(displayName, edition.year);
-  if (conflictingYears.length > 0) {
-    pageLogger.warn("competition_title_year_mismatch", {
-      slug,
-      year: edition.year,
-      displayName,
-      conflictingYears,
-    });
-  }
-  const description = [
-    `${edition.year}年開催の${displayName}の結果ページです。`,
-    `${edition.competition.nameJa}の出場選手、順位、記録をまとめて確認できます。`,
-    `開催日は${formatCompetitionDate(edition.startsOn) || "未確認"}。`,
-    `${raceCount}件の競技単位、${resultCount}件の個人成績、${teamResultCount}件のチーム成績を収録しています。`,
-  ].join(" ");
 
-  const metadata = buildPageMetadata({
-    title,
-    description,
-    path: `/competitions/${slug}`,
-    locale,
-    keywords: [
+  let title: string;
+  let description: string;
+  let keywords: string[];
+
+  if (locale === "ja") {
+    const jaTitle = buildCompetitionSeoTitle(displayName, edition.year, "ja");
+    if (jaTitle.conflictingYears.length > 0) {
+      pageLogger.warn("competition_title_year_mismatch", {
+        slug,
+        year: edition.year,
+        displayName,
+        conflictingYears: jaTitle.conflictingYears,
+      });
+    }
+    title = jaTitle.title;
+    description = [
+      `${edition.year}年開催の${displayName}の結果ページです。`,
+      `${edition.competition.nameJa}の出場選手、順位、記録をまとめて確認できます。`,
+      `開催日は${formatCompetitionDate(edition.startsOn) || "未確認"}。`,
+      `${raceCount}件の競技単位、${resultCount}件の個人成績、${teamResultCount}件のチーム成績を収録しています。`,
+    ].join(" ");
+    keywords = [
       ...keywordVariants,
       ...keywordVariants.map((name) => `${name} 結果`),
       ...keywordVariants.map((name) => `${name} 出場選手`),
       ...keywordVariants.map((name) => `${name} 記録`),
       "駅伝結果",
       "出場選手",
-    ],
+    ];
+  } else {
+    const localizedSeo = buildLocalizedCompetitionSeo({
+      edition,
+      locale,
+      dateLabel: formatCompetitionDate(edition.startsOn) || "",
+      raceCount,
+      resultCount,
+      teamResultCount,
+    });
+    title = localizedSeo.title;
+    description = localizedSeo.description;
+    keywords = localizedSeo.keywords;
+  }
+
+  const metadata = buildPageMetadata({
+    title,
+    description,
+    path: `/competitions/${slug}`,
+    locale,
+    keywords,
   });
 
   const queryParams = searchParams ? await searchParams : {};
