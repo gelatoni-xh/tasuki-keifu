@@ -15,6 +15,8 @@ test("SEO hub and ranking slug parsers validate canonical slugs", () => {
   for (const slug of SEO_HUB_SLUGS) {
     assert.equal(isSeoHubSlug(slug), true);
   }
+  assert.equal(isSeoHubSlug("hakone-2027"), true);
+  assert.equal(isSeoHubSlug("high-school-ekiden-2026"), false);
   assert.equal(isSeoHubSlug("unknown-hub"), false);
 
   for (const slug of SEO_RANKING_SLUGS) {

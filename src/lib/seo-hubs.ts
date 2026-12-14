@@ -16,7 +16,7 @@ export const ENABLE_HAKONE_LEG_RANKINGS = true;
 export const ENABLE_PB_RANKINGS = true;
 export const ENABLE_PUBLIC_RANKINGS = ENABLE_HAKONE_LEG_RANKINGS || ENABLE_PB_RANKINGS;
 
-export const SEO_HUB_SLUGS = ["hakone-2027", "high-school-ekiden-2026"] as const;
+export const SEO_HUB_SLUGS = ["hakone-2027"] as const;
 export type SeoHubSlug = (typeof SEO_HUB_SLUGS)[number];
 
 export const HAKONE_LEG_RANKING_SLUGS = [
@@ -178,64 +178,39 @@ export async function getHakone2027HubData() {
   });
 }
 
-export async function getHighSchoolEkiden2026HubData() {
-  const scopeVersion = await getScopeVersion("competition-detail");
-  return getCachedValue(`seo-hub:high-school-ekiden-2026:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
-    const editions = await prisma.competitionEdition.findMany({
-      where: { isListed: true, slug: { startsWith: "national-high-school-ekiden-" } },
-      include: {
-        competition: true,
-        teamCompetitionResults: {
-          where: { finalRank: { not: null } },
-          include: { organization: true },
-          orderBy: { finalRank: "asc" },
-          take: 8,
-        },
-      },
-      orderBy: [{ year: "desc" }, { editionNumber: "desc" }],
-      take: 10,
-    });
-
-    const schoolStats = new Map<
-      string,
-      {
-        organization: (typeof editions)[number]["teamCompetitionResults"][number]["organization"];
-        titles: number;
-        podiums: number;
-        top8Count: number;
-        bestRank: number;
-        bestMark: string | null;
-      }
-    >();
-
-    for (const edition of editions) {
-      for (const row of edition.teamCompetitionResults) {
-        if (!row.finalRank) continue;
-        const existing = schoolStats.get(row.organizationId) ?? {
-          organization: row.organization,
-          titles: 0,
-          podiums: 0,
-          top8Count: 0,
-          bestRank: row.finalRank,
-          bestMark: row.finalMark,
+export async function getRankingsIndexData() {
+  const [pbResults, legResults] = await Promise.all([
+    Promise.all(
+      PB_RANKING_SLUGS.map(async (slug) => {
+        const spec = parsePbRankingSlug(slug)!;
+        const rows = await getPersonalBestRankingData(spec.discipline);
+        return {
+          slug,
+          discipline: spec.discipline,
+          label: spec.label,
+          totalCount: rows.length,
+          top3: rows.slice(0, 3),
         };
-        if (row.finalRank === 1) existing.titles += 1;
-        if (row.finalRank <= 3) existing.podiums += 1;
-        if (row.finalRank <= 8) existing.top8Count += 1;
-        if (row.finalRank < existing.bestRank) {
-          existing.bestRank = row.finalRank;
-          existing.bestMark = row.finalMark;
-        }
-        schoolStats.set(row.organizationId, existing);
-      }
-    }
+      }),
+    ),
+    Promise.all(
+      HAKONE_LEG_RANKING_SLUGS.map(async (slug) => {
+        const leg = parseHakoneLegSlug(slug)!;
+        const rows = await getHakoneLegRankingData(leg);
+        return {
+          slug,
+          leg,
+          totalCount: rows.length,
+          record: rows[0] ?? null,
+        };
+      }),
+    ),
+  ]);
 
-    const topSchools = Array.from(schoolStats.values())
-      .sort((a, b) => b.titles - a.titles || b.podiums - a.podiums || b.top8Count - a.top8Count || a.bestRank - b.bestRank)
-      .slice(0, 15);
-
-    return { editions, topSchools };
-  });
+  return {
+    pbRankings: pbResults,
+    hakoneLegs: legResults,
+  };
 }
 
 export async function getHakoneLegRankingData(leg: number) {

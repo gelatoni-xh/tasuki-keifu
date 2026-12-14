@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { isLocale } from "@/lib/i18n";
 import { localizeOrganizationName } from "@/lib/entity-localization";
 import { buildOgOptions, getOgBrandSubtitle, loadOgFonts, OG_CONTENT_TYPE, OG_SIZE } from "@/lib/og-image";
-import { getHakone2027HubData, getHighSchoolEkiden2026HubData, isSeoHubSlug } from "@/lib/seo-hubs";
+import { getHakone2027HubData, isSeoHubSlug } from "@/lib/seo-hubs";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
 
 export const size = OG_SIZE;
@@ -46,33 +46,6 @@ export default async function HubOgImage({
               : "シード10校 · 第103回予選会通過校 · 1〜10区歴代記録";
     pills = data.seededTeams.slice(0, 5).map((row) => ({
       name: `${row.finalRank}. ${localizeOrganizationName(row.organization, locale)}`,
-      color: getTasukiTheme(row.organization.nameJa, row.organization.type).primary,
-    }));
-  } else if (isSeoHubSlug(slug) && slug === "high-school-ekiden-2026") {
-    const data = await getHighSchoolEkiden2026HubData();
-    dateBadge = "2026.12.20 · KYOTO";
-    title =
-      locale === "zh"
-        ? "全国高中驿传 2026（都大路）"
-        : locale === "zh-Hant"
-          ? "全國高中驛傳 2026（都大路）"
-          : locale === "ko"
-            ? "전국 고교 역전 2026 특집"
-            : locale === "en"
-              ? "National High School Ekiden 2026"
-              : "全国高校駅伝 2026（都大路）特集";
-    subline =
-      locale === "zh"
-        ? "2019–2025 历届冠军 · 强校综合榜 · 出身系谱"
-        : locale === "zh-Hant"
-          ? "2019–2025 歷屆冠軍 · 強校綜合榜 · 出身系譜"
-          : locale === "ko"
-            ? "2019–2025 역대 우승교 · 강호 고교 랭킹"
-            : locale === "en"
-              ? "2019–2025 Champions · Powerhouse Schools Archive"
-              : "2019〜2025 歴代優勝校 · 強豪校総合ランキング";
-    pills = data.topSchools.slice(0, 5).map((row, idx) => ({
-      name: `${idx + 1}. ${localizeOrganizationName(row.organization, locale)}`,
       color: getTasukiTheme(row.organization.nameJa, row.organization.type).primary,
     }));
   }

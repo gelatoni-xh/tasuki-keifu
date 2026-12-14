@@ -2,6 +2,7 @@ import Link from "@/components/app-link";
 import { cookies } from "next/headers";
 import { Search } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
+import { HeaderNavMenu, type HeaderDropdownItem } from "@/components/header-nav-menu";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { MobileSiteNav } from "@/components/mobile-site-nav";
 import type { Locale } from "@/lib/i18n";
@@ -43,6 +44,28 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
     label: dictionary.language[targetLocale],
     href: `/${targetLocale}${normalizedPath}`,
   }));
+  const rankingsLabel =
+    locale === "zh"
+      ? "历代榜单"
+      : locale === "zh-Hant"
+        ? "歷代榜單"
+        : locale === "ko"
+          ? "역대 기록"
+          : locale === "en"
+            ? "Rankings"
+            : "歴代記録";
+
+  const exploreMenuLabel =
+    locale === "zh"
+      ? "专题与玩法"
+      : locale === "zh-Hant"
+        ? "專題與玩法"
+        : locale === "ko"
+          ? "특집·도구"
+          : locale === "en"
+            ? "Explore"
+            : "特集・ラボ";
+
   const navigationItems = [
     {
       href: "/players",
@@ -57,8 +80,34 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
       label: dictionary.nav.organizations,
     },
     {
-      href: "/relations-lab",
-      label: dictionary.relationsLab.title,
+      href: "/rankings",
+      label: rankingsLabel,
+    },
+  ];
+
+  const exploreItems: HeaderDropdownItem[] = [
+    {
+      href: "/hubs/hakone-2027",
+      label:
+        locale === "zh"
+          ? "第103届箱根驿传 2027"
+          : locale === "zh-Hant"
+            ? "第103屆箱根驛傳 2027"
+            : locale === "ko"
+              ? "제103회 하코네 역전 2027"
+              : locale === "en"
+                ? "103rd Hakone Ekiden 2027"
+                : "第103回箱根駅伝 2027",
+      description:
+        locale === "zh"
+          ? "21校完整名单・出身高校输送榜"
+          : locale === "zh-Hant"
+            ? "21校完整名單・出身高校輸送榜"
+            : locale === "ko"
+              ? "21개 대학 엔트리・출신 고교 순위"
+              : locale === "en"
+                ? "21-team rosters & high school pipeline"
+                : "21校エントリー・出身高校ランキング",
     },
     {
       href: "/play/grid",
@@ -68,6 +117,54 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
           : locale === "ko"
             ? "타스키 그리드"
             : "襷グリッド",
+      description:
+        locale === "zh"
+          ? "每日3×3箱根驿传猜人挑战"
+          : locale === "zh-Hant"
+            ? "每日3×3箱根驛傳猜人挑戰"
+            : locale === "ko"
+              ? "매일 3×3 하코네 역전 퀴즈"
+              : locale === "en"
+                ? "Daily 3×3 Hakone Ekiden trivia grid"
+                : "毎日更新・箱根駅伝3×3クイズ",
+      badge: "3×3",
+    },
+    {
+      href: "/relations-lab",
+      label: dictionary.relationsLab.title,
+      description:
+        locale === "zh"
+          ? "探索高中・大学・实业团选手关系网络"
+          : locale === "zh-Hant"
+            ? "探索高中・大學・實業團選手關係網絡"
+            : locale === "ko"
+              ? "고교·대학·실업단 선수 연결망 탐색"
+              : locale === "en"
+                ? "Explore school & corporate team connections"
+                : "高校・大学・実業団のつながりを可視化",
+    },
+    {
+      href: "/compare/aoyama-gakuin-university-vs-komazawa-university",
+      label:
+        locale === "zh"
+          ? "强校 1v1 对比"
+          : locale === "zh-Hant"
+            ? "強校 1v1 對比"
+            : locale === "ko"
+              ? "강호 대학 1대1 비교"
+              : locale === "en"
+                ? "Head-to-Head Compare"
+                : "強校 1対1 比較",
+      description:
+        locale === "zh"
+          ? "青山学院 vs 驹泽等历届箱根战绩对比"
+          : locale === "zh-Hant"
+            ? "青山學院 vs 駒澤等歷屆箱根戰績對比"
+            : locale === "ko"
+              ? "아오야마 가쿠인 vs 고마자와 등 전적 비교"
+              : locale === "en"
+                ? "Compare Hakone Ekiden records head-to-head"
+                : "青山学院 vs 駒澤など歴代成績を比較",
     },
   ];
   const secondaryNavigationItems = [
@@ -89,6 +186,8 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
         currentPath={normalizedPath}
         localeOptions={localeOptions}
         primaryItems={navigationItems}
+        exploreLabel={exploreMenuLabel}
+        exploreItems={exploreItems.map(({ href, label }) => ({ href, label }))}
         secondaryItems={secondaryNavigationItems}
       />
 
@@ -125,6 +224,12 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
                   </Link>
                 );
               })}
+              <HeaderNavMenu
+                locale={locale}
+                label={exploreMenuLabel}
+                currentPath={normalizedPath}
+                items={exploreItems}
+              />
             </nav>
           </div>
 
