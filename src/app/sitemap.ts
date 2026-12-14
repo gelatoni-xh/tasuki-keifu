@@ -9,6 +9,7 @@ import {
 } from "@/lib/search-discovery";
 import { buildLocalizedUrl } from "@/lib/site";
 import { buildCompetitionRacePath } from "@/lib/competition-races";
+import { FEATURED_COMPARE_PAIRS, SEO_HUB_SLUGS, SEO_RANKING_SLUGS } from "@/lib/seo-hubs";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +54,24 @@ function buildStaticEntries(locale: Locale, lastModified: Date): MetadataRoute.S
       changeFrequency: "weekly",
       priority: 0.7,
     },
+    ...SEO_HUB_SLUGS.map((slug) => ({
+      url: buildLocalizedUrl(locale, `/hubs/${slug}`),
+      lastModified,
+      changeFrequency: "daily" as const,
+      priority: 0.95,
+    })),
+    ...SEO_RANKING_SLUGS.map((slug) => ({
+      url: buildLocalizedUrl(locale, `/rankings/${slug}`),
+      lastModified,
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    })),
+    ...FEATURED_COMPARE_PAIRS.map((pair) => ({
+      url: buildLocalizedUrl(locale, `/compare/${pair}`),
+      lastModified,
+      changeFrequency: "weekly" as const,
+      priority: 0.75,
+    })),
   ];
 }
 

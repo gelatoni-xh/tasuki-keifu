@@ -136,6 +136,33 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/:locale(ja|zh|zh-Hant|ko|en)/hubs/:slug",
+        headers: [
+          {
+            key: "CDN-Cache-Control",
+            value: "public, max-age=1800, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/:locale(ja|zh|zh-Hant|ko|en)/rankings/:slug",
+        headers: [
+          {
+            key: "CDN-Cache-Control",
+            value: "public, max-age=1800, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/:locale(ja|zh|zh-Hant|ko|en)/compare/:pair",
+        headers: [
+          {
+            key: "CDN-Cache-Control",
+            value: "public, max-age=1800, stale-while-revalidate=86400",
+          },
+        ],
+      },
     ];
   },
   async redirects() {
