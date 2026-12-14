@@ -12,7 +12,7 @@ const HUB_CACHE_TTL_MS = 1000 * 60 * 15;
  * - PB leaderboards stay disabled until Japan all-time top-50 PB backfill finishes verification.
  */
 export const ENABLE_HAKONE_LEG_RANKINGS = true;
-export const ENABLE_PB_RANKINGS = false;
+export const ENABLE_PB_RANKINGS = true;
 export const ENABLE_PUBLIC_RANKINGS = ENABLE_HAKONE_LEG_RANKINGS || ENABLE_PB_RANKINGS;
 
 export const SEO_HUB_SLUGS = ["hakone-2027", "high-school-ekiden-2026"] as const;
