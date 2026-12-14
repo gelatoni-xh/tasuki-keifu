@@ -844,7 +844,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                               <p>{pbMetaLine || dictionary.common.emptyDash}</p>
                             ) : null}
                             {publicSource ? (
-                              <p className="truncate">
+                              <p className="line-clamp-2 break-words">
                                 <span className="mr-1.5 text-slate-400">{dictionary.players.source}</span>
                                 <SourceLink source={publicSource} />
                               </p>

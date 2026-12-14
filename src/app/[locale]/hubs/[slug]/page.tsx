@@ -4,11 +4,13 @@ import { notFound } from "next/navigation";
 import { ArrowRight, Trophy } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { ShareBar } from "@/components/share-bar";
+import { Hakone103RosterSection } from "@/components/hakone-103-roster-section";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { localizeCompetitionEditionName, localizeOrganizationName } from "@/lib/entity-localization";
 import {
   ENABLE_HAKONE_LEG_RANKINGS,
   FEATURED_COMPARE_PAIRS,
+  getHakone103EntryData,
   getHakone2027HubData,
   getHighSchoolEkiden2026HubData,
   HAKONE_LEG_RANKING_SLUGS,
@@ -250,7 +252,10 @@ export default async function SeoHubPage({ params }: Props) {
   };
 
   if (slug === "hakone-2027") {
-    const data = await getHakone2027HubData();
+    const [data, entry103] = await Promise.all([
+      getHakone2027HubData(),
+      getHakone103EntryData(),
+    ]);
     const lastChampion = data.seededTeams[0]?.organization;
     const lastChampName = lastChampion ? localizeOrganizationName(lastChampion, locale) : "";
     const answerSummary =
@@ -282,6 +287,15 @@ export default async function SeoHubPage({ params }: Props) {
               <ShareBar locale={locale} url={buildLocalizedUrl(locale, `/hubs/${slug}`)} title={meta.title} />
             </div>
           </section>
+
+          <Hakone103RosterSection
+            locale={locale}
+            totalRunners={entry103.totalRunners}
+            totalTeams={entry103.totalTeams}
+            totalHighSchools={entry103.totalHighSchools}
+            teams={entry103.teams}
+            highSchoolPipelines={entry103.highSchoolPipelines}
+          />
 
           <div className="grid gap-6 lg:grid-cols-2">
             <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
