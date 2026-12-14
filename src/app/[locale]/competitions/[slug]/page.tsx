@@ -3,6 +3,7 @@ import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
+import { ShareBar } from "@/components/share-bar";
 import { RaceResultsTable } from "@/components/race-results-table";
 import { buildCompetitionSeoTitle } from "@/lib/competition-seo";
 import { buildCompetitionRacePath } from "@/lib/competition-races";
@@ -154,6 +155,7 @@ export async function generateMetadata({ params, searchParams }: CompetitionEdit
     path: `/competitions/${slug}`,
     locale,
     keywords,
+    useDynamicOgImage: true,
   });
 
   const queryParams = searchParams ? await searchParams : {};
@@ -562,17 +564,24 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                   {competitionSummary}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2 text-xs">
-                  {teamResults.slice(0, 5).map((result) => (
-                    <Link
-                      className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-[#0c1117] transition hover:border-[#0c1117] hover:bg-[#0c1117] hover:text-white"
-                      data-analytics-event="competition_to_organization_click"
-                      data-analytics-link-type="competition_header_team"
-                      href={`/${locale}/organizations/${result.organization.slug}`}
-                      key={result.id}
-                    >
-                      {result.organization.nameJa}
-                    </Link>
-                  ))}
+                    {teamResults.slice(0, 5).map((result) => (
+                      <Link
+                        className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-[#0c1117] transition hover:border-[#0c1117] hover:bg-[#0c1117] hover:text-white"
+                        data-analytics-event="competition_to_organization_click"
+                        data-analytics-link-type="competition_header_team"
+                        href={`/${locale}/organizations/${result.organization.slug}`}
+                        key={result.id}
+                      >
+                        {result.organization.nameJa}
+                      </Link>
+                    ))}
+                </div>
+                <div className="mt-4">
+                  <ShareBar
+                    locale={locale}
+                    url={buildLocalizedUrl(locale, `/competitions/${edition.slug}`)}
+                    title={displayName}
+                  />
                 </div>
               </div>
               <div className="flex flex-wrap gap-2 text-xs font-semibold text-slate-600">

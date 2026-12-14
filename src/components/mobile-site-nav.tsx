@@ -51,7 +51,7 @@ export function MobileSiteNav({
         <div className="flex shrink-0 items-center gap-2">
           <LocaleSwitcher
             ariaLabel="Language"
-            className="min-w-[6.2rem]"
+            className="shrink-0"
             currentLocale={locale}
             options={localeOptions}
             variant="compact"

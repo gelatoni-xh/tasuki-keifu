@@ -3,6 +3,7 @@ import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink, Medal, Users } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
+import { ShareBar } from "@/components/share-bar";
 import { prisma } from "@/lib/prisma";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
 import { formatDate, formatMembershipRole, formatOrganizationType, formatRaceMark, formatRankWithNotes } from "@/lib/format";
@@ -113,6 +114,7 @@ export async function generateMetadata({ params }: OrganizationDetailPageProps):
     path: `/organizations/${slug}`,
     locale,
     keywords,
+    useDynamicOgImage: true,
   });
 
   if (!shouldIndexOrganizationPage({
@@ -399,6 +401,13 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
                         {result.competitionEdition.shortName ?? result.competitionEdition.officialName}
                       </Link>
                     ))}
+                  </div>
+                  <div className="mt-5">
+                    <ShareBar
+                      locale={locale}
+                      url={buildLocalizedUrl(locale, `/organizations/${organization.slug}`)}
+                      title={organization.nameJa}
+                    />
                   </div>
                 </div>
 
