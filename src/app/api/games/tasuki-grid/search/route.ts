@@ -9,8 +9,14 @@ export async function GET(request: Request) {
   }
 
   const compact = q.replace(/[\s　]+/g, "");
+  // Strictly scoped to the 333 official 103rd Hakone Ekiden team entry athletes!
   const people = await prisma.person.findMany({
     where: {
+      raceResults: {
+        some: {
+          race: { slug: "hakone-ekiden-103-team-entry" },
+        },
+      },
       OR: [
         { displayNameJa: { contains: q, mode: "insensitive" } },
         { displayNameJaSearch: { contains: compact, mode: "insensitive" } },
@@ -24,21 +30,12 @@ export async function GET(request: Request) {
       displayNameJa: true,
       displayNameKana: true,
       displayNameRoman: true,
-      _count: {
-        select: { raceResults: true },
-      },
     },
-    orderBy: [{ raceResults: { _count: "desc" } }, { displayNameJa: "asc" }],
+    orderBy: [{ displayNameJa: "asc" }],
     take: 10,
   });
 
   return NextResponse.json({
-    results: people.map((p) => ({
-      id: p.id,
-      slug: p.slug,
-      displayNameJa: p.displayNameJa,
-      displayNameKana: p.displayNameKana,
-      displayNameRoman: p.displayNameRoman,
-    })),
+    results: people,
   });
 }

@@ -66,20 +66,22 @@ const COPY: Record<
     gameFinished: (score: number) => string;
     howToPlay: string;
     kindLabels: Record<GridCriterion["kind"], string>;
+    poolBadge: (n: number) => string;
+    hubLinkLabel: string;
   }
 > = {
   ja: {
-    title: "襷グリッド",
+    title: "襷グリッド · 第103回箱根駅伝 特別版",
     dailyBadge: (n, d) => `デイリー #${n} · ${d}`,
     practiceBadge: "練習モード",
-    subtitle: "縦と横の2つの条件をどちらも満たす駅伝選手を9マスすべて埋めよう（同じ選手は1回まで・全9回勝負）。",
+    subtitle: "第103回箱根駅伝チームエントリー選手の中から、縦と横の2条件をどちらも満たす選手を9マス埋めよう（同じ選手は1回まで・全9回勝負）。",
     guessesLeft: (n) => `残り ${n} 回`,
     scoreLabel: (n) => `${n} / 9 正解`,
     candidatesHint: (n) => `該当 ${n}名`,
-    modalTitle: "条件を満たす選手を検索",
-    searchPlaceholder: "選手名・カナ・ローマ字で検索（例：黒田朝日）",
+    modalTitle: "第103回箱根エントリーから検索",
+    searchPlaceholder: "選手名・カナ・ローマ字（例：黒田然 / 野中恒亨）",
     searching: "検索中...",
-    noResults: "該当する選手が見つかりません",
+    noResults: "第103回エントリー内に該当選手が見つかりません",
     alreadyUsed: "この選手はすでに別のマスで使用済みです",
     wrongGuess: (name) => `不正解：${name} はこの2条件を満たしていません`,
     giveUp: "ギブアップして答えを見る",
@@ -88,29 +90,31 @@ const COPY: Record<
     copied: "コピーしました",
     practiceNext: "別の問題で練習する",
     backToDaily: "今日のデイリー問題へ",
-    answersHeading: "各マスの代表的な正解例",
+    answersHeading: "各マスの正解例（第103回エントリー）",
     perfectClear: "パーフェクト達成！9/9 完全制覇！",
     gameFinished: (s) => `${s} / 9 クリア！結果を X でシェアしよう`,
     howToPlay: "マスをクリックして選手名を入力",
+    poolBadge: (n) => `対象：第103回箱根エントリー ${n}名`,
+    hubLinkLabel: "全21校エントリー・出身高校を見る →",
     kindLabels: {
       university: "大学",
-      high_school: "出身高校",
-      corporate: "実業団",
+      grade: "学年",
+      region: "出身地域",
       milestone: "記録・実績",
     },
   },
   zh: {
-    title: "襷グリッド · 驿传九宫格",
+    title: "襷グリッド · 第103回箱根驿传特别版",
     dailyBadge: (n, d) => `每日挑战 #${n} · ${d}`,
     practiceBadge: "练习模式",
-    subtitle: "填入同时满足行与列两个条件的日本驿传选手，9 次机会挑战全清（每位选手仅限使用一次）。",
+    subtitle: "仅限第103回箱根驿传官方报名选手！填入同时满足行与列条件的选手，9 次机会挑战全清（不可重复）。",
     guessesLeft: (n) => `剩余 ${n} 次`,
     scoreLabel: (n) => `已解 ${n} / 9`,
     candidatesHint: (n) => `符合 ${n} 人`,
-    modalTitle: "搜索同时满足条件的选手",
-    searchPlaceholder: "输入汉字、假名或罗马音（如：黒田朝日 / kuroda）",
+    modalTitle: "从第103回箱根名单中搜索",
+    searchPlaceholder: "输入汉字、假名或罗马音（如：黒田然 / 野中恒亨）",
     searching: "搜索中...",
-    noResults: "未找到匹配选手",
+    noResults: "第103回箱根名单内未找到匹配选手",
     alreadyUsed: "该选手已在其他格子中使用过",
     wrongGuess: (name) => `答错了：${name} 不满足当前行列条件`,
     giveUp: "放弃并查看答案",
@@ -119,29 +123,31 @@ const COPY: Record<
     copied: "已复制",
     practiceNext: "随机再来一局",
     backToDaily: "返回今日每日题",
-    answersHeading: "各格代表性正确答案",
+    answersHeading: "各格正确答案（第103回箱根名单）",
     perfectClear: "完美通关！9/9 全对！",
     gameFinished: (s) => `通关 ${s} / 9！复制方格去晒战绩吧`,
     howToPlay: "点击任意空格输入选手姓名",
+    poolBadge: (n) => `限定池：第103回箱根报名 ${n} 人`,
+    hubLinkLabel: "查看全21校名单与高校榜 →",
     kindLabels: {
       university: "大学",
-      high_school: "出身高校",
-      corporate: "实业团",
+      grade: "年级",
+      region: "出身地区",
       milestone: "成绩/履历",
     },
   },
   "zh-Hant": {
-    title: "襷グリッド · 驛傳九宮格",
+    title: "襷グリッド · 第103回箱根驛傳特別版",
     dailyBadge: (n, d) => `每日挑戰 #${n} · ${d}`,
     practiceBadge: "練習模式",
-    subtitle: "填入同時滿足行與列兩個條件的日本驛傳選手，9 次機會挑戰全清（每位選手僅限使用一次）。",
+    subtitle: "僅限第103回箱根驛傳官方報名選手！填入同時滿足行與列條件的選手，9 次機會挑戰全清（不可重複）。",
     guessesLeft: (n) => `剩餘 ${n} 次`,
     scoreLabel: (n) => `已解 ${n} / 9`,
     candidatesHint: (n) => `符合 ${n} 人`,
-    modalTitle: "搜尋同時滿足條件的選手",
-    searchPlaceholder: "輸入漢字、假名或羅馬音（如：黒田朝日）",
+    modalTitle: "從第103回箱根名單中搜尋",
+    searchPlaceholder: "輸入漢字、假名或羅馬音（如：黒田然）",
     searching: "搜尋中...",
-    noResults: "找不到符合選手",
+    noResults: "第103回箱根名單內找不到符合選手",
     alreadyUsed: "該選手已在其他格子使用過",
     wrongGuess: (name) => `答錯了：${name} 不滿足目前條件`,
     giveUp: "放棄並查看答案",
@@ -150,29 +156,31 @@ const COPY: Record<
     copied: "已複製",
     practiceNext: "隨機再玩一局",
     backToDaily: "返回今日每日題",
-    answersHeading: "各格代表性正確答案",
+    answersHeading: "各格正確答案（第103回箱根名單）",
     perfectClear: "完美通關！9/9 全對！",
     gameFinished: (s) => `完成 ${s} / 9！把戰績分享出去吧`,
     howToPlay: "點擊任意空格輸入選手姓名",
+    poolBadge: (n) => `限定池：第103回箱根報名 ${n} 人`,
+    hubLinkLabel: "查看全21校名單與高校榜 →",
     kindLabels: {
       university: "大學",
-      high_school: "出身高校",
-      corporate: "實業團",
+      grade: "年級",
+      region: "出身地區",
       milestone: "成績/履歷",
     },
   },
   ko: {
-    title: "타스키 그리드 · 3×3 역전 퀴즈",
+    title: "타스키 그리드 · 제103회 하코네 특별판",
     dailyBadge: (n, d) => `데일리 #${n} · ${d}`,
     practiceBadge: "연습 모드",
-    subtitle: "가로와 세로 조건을 모두 만족하는 역전 선수를 9칸에 채워보세요 (선수 중복 불가 · 총 9회 기회).",
+    subtitle: "제103회 하코네 역전 공식 엔트리 선수 중 가로·세로 조건을 모두 만족하는 선수를 9칸에 채워보세요.",
     guessesLeft: (n) => `남은 기회 ${n}회`,
     scoreLabel: (n) => `${n} / 9 정답`,
     candidatesHint: (n) => `해당 ${n}명`,
-    modalTitle: "조건에 맞는 선수 검색",
+    modalTitle: "제103회 하코네 엔트리 검색",
     searchPlaceholder: "선수명(한자/가나/로마자) 입력",
     searching: "검색 중...",
-    noResults: "검색 결과가 없습니다",
+    noResults: "제103회 엔트리에서 일치하는 선수가 없습니다",
     alreadyUsed: "이미 다른 칸에 사용한 선수입니다",
     wrongGuess: (name) => `오답: ${name} 선수는 두 조건을 모두 충족하지 않습니다`,
     giveUp: "포기하고 정답 보기",
@@ -181,29 +189,31 @@ const COPY: Record<
     copied: "복사됨",
     practiceNext: "다른 문제 연습하기",
     backToDaily: "오늘의 데일리 문제로",
-    answersHeading: "칸별 대표 정답 예시",
+    answersHeading: "칸별 정답 예시 (제103회 엔트리)",
     perfectClear: "퍼펙트! 9/9 올클리어!",
     gameFinished: (s) => `${s} / 9 완료! 결과를 공유해보세요`,
     howToPlay: "빈 칸을 클릭해 선수를 검색하세요",
+    poolBadge: (n) => `대상: 제103회 하코네 엔트리 ${n}명`,
+    hubLinkLabel: "21개교 엔트리·고교 랭킹 보기 →",
     kindLabels: {
       university: "대학",
-      high_school: "출신 고교",
-      corporate: "실업단",
+      grade: "학년",
+      region: "출신 지역",
       milestone: "기록/출전",
     },
   },
   en: {
-    title: "Tasuki Grid",
+    title: "Tasuki Grid · 103rd Hakone Edition",
     dailyBadge: (n, d) => `Daily #${n} · ${d}`,
     practiceBadge: "Practice Mode",
-    subtitle: "Fill all 9 cells with Ekiden runners who match both the row and column criteria (9 guesses, no repeats).",
+    subtitle: "Scoped strictly to official 103rd Hakone Ekiden (2027) team entries! Fill all 9 cells in 9 guesses with no repeats.",
     guessesLeft: (n) => `${n} guesses left`,
     scoreLabel: (n) => `${n} / 9 solved`,
     candidatesHint: (n) => `${n} valid`,
-    modalTitle: "Search Matching Athlete",
+    modalTitle: "Search 103rd Hakone Entries",
     searchPlaceholder: "Type runner name (Kanji, Kana, or Romanji)...",
     searching: "Searching...",
-    noResults: "No matching athletes found",
+    noResults: "No matching runner in 103rd Hakone entries",
     alreadyUsed: "You already used this athlete in another cell",
     wrongGuess: (name) => `Not a match: ${name} does not meet both criteria`,
     giveUp: "Give Up & Show Answers",
@@ -212,15 +222,17 @@ const COPY: Record<
     copied: "Copied",
     practiceNext: "Play Random Practice Grid",
     backToDaily: "Back to Today's Daily",
-    answersHeading: "Notable Valid Answers by Cell",
+    answersHeading: "Valid Answers (103rd Hakone Entries)",
     perfectClear: "Immaculate! 9/9 Perfect Grid!",
     gameFinished: (s) => `Finished ${s} / 9! Share your grid on X`,
     howToPlay: "Click any open cell to guess an athlete",
+    poolBadge: (n) => `Pool: ${n} Official 103rd Hakone Entries`,
+    hubLinkLabel: "View 21-Team Roster & HS Pipeline →",
     kindLabels: {
       university: "University",
-      high_school: "High School",
-      corporate: "Corporate",
-      milestone: "Milestone",
+      grade: "Year",
+      region: "HS Region",
+      milestone: "PB / Hakone",
     },
   },
 };
@@ -462,11 +474,20 @@ export function TasukiGridGame({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0c1117] px-3 py-1 font-mono text-[11px] font-bold tracking-wider text-white">
-                <Sparkles className="h-3 w-3" />
+                <Sparkles className="h-3 w-3 text-emerald-400" />
                 {puzzle.isDaily && puzzle.puzzleNumber
                   ? c.dailyBadge(puzzle.puzzleNumber, puzzle.dateLabel)
                   : c.practiceBadge}
               </span>
+              <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-900">
+                {c.poolBadge(puzzle.totalPoolSize)}
+              </span>
+              <Link
+                href={`/${locale}/hubs/hakone-2027`}
+                className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 transition hover:border-[#0c1117] hover:text-[#0c1117]"
+              >
+                {c.hubLinkLabel}
+              </Link>
               {!puzzle.isDaily ? (
                 <Link
                   href={`/${locale}/play/grid`}

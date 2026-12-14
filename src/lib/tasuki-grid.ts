@@ -1,10 +1,11 @@
 import { prisma } from "@/lib/prisma";
+import { getUniversityMembership, inferCurrentUniversityGrade } from "@/lib/membership";
 import { getCachedValue } from "@/lib/server-cache";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
 
-const GRID_POOL_CACHE_TTL_MS = 1000 * 60 * 30;
+const GRID_POOL_CACHE_TTL_MS = 1000 * 60 * 15;
 
-export type GridCriterionKind = "university" | "high_school" | "corporate" | "milestone";
+export type GridCriterionKind = "university" | "grade" | "region" | "milestone";
 
 export type GridCriterion = {
   id: string;
@@ -15,7 +16,6 @@ export type GridCriterion = {
   labelZhHant: string;
   labelKo: string;
   labelEn: string;
-  sublabelJa?: string;
   color: string;
 };
 
@@ -25,20 +25,21 @@ export type GridAthleteRecord = {
   displayNameJa: string;
   displayNameKana: string | null;
   displayNameRoman: string | null;
-  orgSlugs: Set<string>;
-  primaryOrgNameJa: string | null;
-  primaryOrgType: string | null;
+  teamSlug: string;
+  teamNameJa: string;
+  teamType: string;
+  grade: number | null;
+  highSchoolPrefecture: string | null;
   pb5000Millis: number | null;
   pb10000Millis: number | null;
   pb10000Mark: string | null;
   pbHalfMillis: number | null;
-  ranHakoneOutward: boolean;
-  ranHakoneReturn: boolean;
-  inHakone103Entry: boolean;
+  ranHakonePrev: boolean;
+  ranHakone102: boolean;
   starScore: number;
 };
 
-const COLUMN_UNIVERSITIES: Array<{
+const HAKONE_103_UNIVERSITIES: Array<{
   slug: string;
   ja: string;
   zh: string;
@@ -47,131 +48,63 @@ const COLUMN_UNIVERSITIES: Array<{
   en: string;
 }> = [
   { slug: "aoyama-gakuin-university", ja: "青山学院大学", zh: "青山学院大学", zhHant: "青山學院大學", ko: "아오야마가쿠인대", en: "Aoyama Gakuin" },
-  { slug: "komazawa-university", ja: "駒澤大学", zh: "驹泽大学", zhHant: "駒澤大學", ko: "고마자와대", en: "Komazawa" },
-  { slug: "chuo-university", ja: "中央大学", zh: "中央大学", zhHant: "中央大學", ko: "주오대", en: "Chuo Univ." },
-  { slug: "waseda-university", ja: "早稲田大学", zh: "早稻田大学", zhHant: "早稻田大學", ko: "와세다대", en: "Waseda" },
   { slug: "kokugakuin-university", ja: "國學院大學", zh: "国学院大学", zhHant: "國學院大學", ko: "고쿠가쿠인대", en: "Kokugakuin" },
-  { slug: "toyo-university", ja: "東洋大学", zh: "东洋大学", zhHant: "東洋大學", ko: "도요대", en: "Toyo Univ." },
   { slug: "juntendo-university", ja: "順天堂大学", zh: "顺天堂大学", zhHant: "順天堂大學", ko: "준텐도대", en: "Juntendo" },
-  { slug: "hosei-university", ja: "法政大学", zh: "法政大学", zhHant: "法政大學", ko: "호세대", en: "Hosei Univ." },
-  { slug: "tokai-university", ja: "東海大学", zh: "东海大学", zhHant: "東海大學", ko: "도카이대", en: "Tokai Univ." },
-  { slug: "nippon-sport-science-university", ja: "日本体育大学", zh: "日本体育大学", zhHant: "日本體育大學", ko: "일본체육대", en: "Nittaidai" },
+  { slug: "waseda-university", ja: "早稲田大学", zh: "早稻田大学", zhHant: "早稻田大學", ko: "와세다대", en: "Waseda" },
+  { slug: "chuo-university", ja: "中央大学", zh: "中央大学", zhHant: "中央大學", ko: "주오대", en: "Chuo Univ." },
+  { slug: "komazawa-university", ja: "駒澤大学", zh: "驹泽大学", zhHant: "駒澤大學", ko: "고마자와대", en: "Komazawa" },
+  { slug: "josai-university", ja: "城西大学", zh: "城西大学", zhHant: "城西大學", ko: "조사이다이", en: "Josai Univ." },
   { slug: "soka-university", ja: "創価大学", zh: "创价大学", zhHant: "創價大學", ko: "소카대", en: "Soka Univ." },
   { slug: "teikyo-university", ja: "帝京大学", zh: "帝京大学", zhHant: "帝京大學", ko: "데이쿄대", en: "Teikyo Univ." },
-  { slug: "josai-university", ja: "城西大学", zh: "城西大学", zhHant: "城西大學", ko: "조사이다이", en: "Josai Univ." },
   { slug: "nihon-university", ja: "日本大学", zh: "日本大学", zhHant: "日本大學", ko: "니혼대", en: "Nihon Univ." },
-  { slug: "meiji-university", ja: "明治大学", zh: "明治大学", zhHant: "明治大學", ko: "메이지대", en: "Meiji Univ." },
+  { slug: "toyo-university", ja: "東洋大学", zh: "东洋大学", zhHant: "東洋大學", ko: "도요대", en: "Toyo Univ." },
+  { slug: "chuo-gakuin-university", ja: "中央学院大学", zh: "中央学院大学", zhHant: "中央學院大學", ko: "주오가쿠인대", en: "Chuo Gakuin" },
+  { slug: "tokai-university", ja: "東海大学", zh: "东海大学", zhHant: "東海大學", ko: "도카이대", en: "Tokai Univ." },
+  { slug: "senshu-university", ja: "専修大学", zh: "专修大学", zhHant: "專修大學", ko: "센슈대", en: "Senshu Univ." },
+  { slug: "tokyo-university-of-agriculture", ja: "東京農業大学", zh: "东京农业大学", zhHant: "東京農業大學", ko: "도쿄농업대", en: "Tokyo Nodai" },
+  { slug: "yamanashi-gakuin-university", ja: "山梨学院大学", zh: "山梨学院大学", zhHant: "山梨學院大學", ko: "야마나시가쿠인대", en: "Yamanashi Gakuin" },
+  { slug: "daito-bunka-university", ja: "大東文化大学", zh: "大东文化大学", zhHant: "大東文化大學", ko: "다이토분카대", en: "Daito Bunka" },
+  { slug: "kanagawa-university", ja: "神奈川大学", zh: "神奈川大学", zhHant: "神奈川大學", ko: "가나가와대", en: "Kanagawa Univ." },
+  { slug: "nippon-sport-science-university", ja: "日本体育大学", zh: "日本体育大学", zhHant: "日本體育大學", ko: "일본체육대", en: "Nittaidai" },
+  { slug: "hosei-university", ja: "法政大学", zh: "法政大学", zhHant: "法政大學", ko: "호세대", en: "Hosei Univ." },
 ];
 
-const ROW_HIGH_SCHOOLS: Array<{
-  slug: string;
-  ja: string;
-  zh: string;
-  zhHant: string;
-  ko: string;
-  en: string;
-}> = [
-  { slug: "gakuho-ishikawa-high-school", ja: "学法石川高校", zh: "学法石川高中", zhHant: "學法石川高中", ko: "가쿠호이시카와고", en: "Gakuho Ishikawa HS" },
-  { slug: "saku-chosei-high-school", ja: "佐久長聖高校", zh: "佐久长圣高中", zhHant: "佐久長聖高中", ko: "사쿠초세이고", en: "Saku Chosei HS" },
-  { slug: "sendai-ikuei-high-school", ja: "仙台育英高校", zh: "仙台育英高中", zhHant: "仙台育英高中", ko: "센다이이쿠에이고", en: "Sendai Ikuei HS" },
-  { slug: "saitama-sakae-high-school", ja: "埼玉栄高校", zh: "埼玉荣高中", zhHant: "埼玉榮高中", ko: "사이타마사카에고", en: "Saitama Sakae HS" },
-  { slug: "suijo-high-school", ja: "水城高校", zh: "水城高中", zhHant: "水城高中", ko: "스이조고", en: "Suijo HS" },
-  { slug: "sapporo-yamanote-high-school", ja: "札幌山の手高校", zh: "札幌山之手高中", zhHant: "札幌山之手高中", ko: "삿포로야마노테고", en: "Sapporo Yamanote HS" },
-  { slug: "tokyo-nodai-daini-high-school", ja: "東農大二高校", zh: "东农大二高", zhHant: "東農大二高", ko: "도노다이니고", en: "Tokyo Nodai Daini HS" },
-  { slug: "rakunan-high-school", ja: "洛南高校", zh: "洛南高中", zhHant: "洛南高中", ko: "라쿠난고", en: "Rakunan HS" },
-  { slug: "kyushu-gakuin-high-school", ja: "九州学院高校", zh: "九州学院高中", zhHant: "九州學院高中", ko: "규슈가쿠인고", en: "Kyushu Gakuin HS" },
-  { slug: "tosu-technical-high-school", ja: "鳥栖工業高校", zh: "鸟栖工业高中", zhHant: "鳥栖工業高中", ko: "도스공고", en: "Tosu Tech HS" },
-];
+const REGION_PREFS: Record<string, Set<string>> = {
+  kanto: new Set(["茨城県", "栃木県", "群馬県", "埼玉県", "千葉県", "東京都", "神奈川県"]),
+  tohoku_hokkaido: new Set(["北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県"]),
+  chubu: new Set(["新潟県", "富山県", "石川県", "福井県", "山梨県", "長野県", "岐阜県", "静岡県", "愛知県"]),
+  west: new Set(["三重県", "滋賀県", "京都府", "大阪府", "兵庫県", "奈良県", "和歌山県", "鳥取県", "島根県", "岡山県", "広島県", "山口県", "徳島県", "香川県", "愛媛県", "高知県"]),
+  kyushu: new Set(["福岡県", "佐賀県", "長崎県", "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"]),
+};
 
-const ROW_CORPORATES: Array<{
-  slug: string;
-  ja: string;
-  zh: string;
-  zhHant: string;
-  ko: string;
-  en: string;
-}> = [
-  { slug: "toyota-motor", ja: "トヨタ自動車", zh: "丰田汽车", zhHant: "豐田汽車", ko: "도요타자동차", en: "Toyota Motor" },
-  { slug: "asahi-kasei", ja: "旭化成", zh: "旭化成", zhHant: "旭化成", ko: "아사히카세이", en: "Asahi Kasei" },
-  { slug: "gmo-internet-group", ja: "GMOインターネット", zh: "GMO", zhHant: "GMO", ko: "GMO 인터넷", en: "GMO Internet" },
-  { slug: "sg-holdings", ja: "SGホールディングス", zh: "SG Holdings", zhHant: "SG Holdings", ko: "SG홀딩스", en: "SG Holdings" },
-  { slug: "commodi-iida", ja: "コモディイイダ", zh: "Comodi-Iida", zhHant: "Comodi-Iida", ko: "코모디이다", en: "Comodi-Iida" },
-  { slug: "sunbellex", ja: "サンベルクス", zh: "Sunbellex", zhHant: "Sunbellex", ko: "선벨렉스", en: "Sunbellex" },
-  { slug: "subaru", ja: "SUBARU", zh: "SUBARU", zhHant: "SUBARU", ko: "스바루", en: "SUBARU" },
-  { slug: "konica-minolta", ja: "コニカミノルタ", zh: "柯尼卡美能达", zhHant: "柯尼卡美能達", ko: "코니카미놀타", en: "Konica Minolta" },
-];
+const ROW_CRITERIA: GridCriterion[] = [
+  // Grades
+  { id: "grade:4", kind: "grade", labelJa: "4年生", labelZh: "大四选手", labelZhHant: "大四選手", labelKo: "4학년", labelEn: "4th Year (Senior)", color: "#0f766e" },
+  { id: "grade:3", kind: "grade", labelJa: "3年生", labelZh: "大三选手", labelZhHant: "大三選手", labelKo: "3학년", labelEn: "3rd Year (Junior)", color: "#0f766e" },
+  { id: "grade:2", kind: "grade", labelJa: "2年生", labelZh: "大二选手", labelZhHant: "大二選手", labelKo: "2학년", labelEn: "2nd Year (Sophomore)", color: "#0f766e" },
+  { id: "grade:1", kind: "grade", labelJa: "1年生", labelZh: "大一新生", labelZhHant: "大一新生", labelKo: "1학년", labelEn: "1st Year (Freshman)", color: "#0f766e" },
 
-const ROW_MILESTONES: GridCriterion[] = [
-  {
-    id: "ms:sub28-10000m",
-    kind: "milestone",
-    labelJa: "10000m 28分切り",
-    labelZh: "10000m 破28分",
-    labelZhHant: "10000m 破28分",
-    labelKo: "10000m 27분대",
-    labelEn: "Sub-28:00 10000m",
-    sublabelJa: "PB 27分台以下",
-    color: "#0c1117",
-  },
-  {
-    id: "ms:sub1340-5000m",
-    kind: "milestone",
-    labelJa: "5000m 13分40秒切り",
-    labelZh: "5000m 破13分40秒",
-    labelZhHant: "5000m 破13分40秒",
-    labelKo: "5000m 13분40초 미만",
-    labelEn: "Sub-13:40 5000m",
-    sublabelJa: "PB 13:39.99以下",
-    color: "#0c1117",
-  },
-  {
-    id: "ms:sub62-half",
-    kind: "milestone",
-    labelJa: "ハーフ 62分切り",
-    labelZh: "半马 破62分",
-    labelZhHant: "半馬 破62分",
-    labelKo: "하프 62분 미만",
-    labelEn: "Sub-62:00 Half",
-    sublabelJa: "PB 1:01:59以下",
-    color: "#0c1117",
-  },
-  {
-    id: "ms:hakone-outward",
-    kind: "milestone",
-    labelJa: "箱根駅伝 往路(1〜5区)",
-    labelZh: "箱根驿传 往路(1–5区)",
-    labelZhHant: "箱根驛傳 往路(1–5區)",
-    labelKo: "하코네 왕로(1–5구)",
-    labelEn: "Hakone Outward (1–5)",
-    sublabelJa: "往路出走経験",
-    color: "#0c1117",
-  },
-  {
-    id: "ms:hakone-return",
-    kind: "milestone",
-    labelJa: "箱根駅伝 復路(6〜10区)",
-    labelZh: "箱根驿传 复路(6–10区)",
-    labelZhHant: "箱根驛傳 復路(6–10區)",
-    labelKo: "하코네 복로(6–10구)",
-    labelEn: "Hakone Return (6–10)",
-    sublabelJa: "復路出走経験",
-    color: "#0c1117",
-  },
-  {
-    id: "ms:hakone-103-entry",
-    kind: "milestone",
-    labelJa: "第103回箱根 エントリー",
-    labelZh: "第103回箱根 名单入围",
-    labelZhHant: "第103回箱根 名單入圍",
-    labelKo: "제103회 하코네 엔트리",
-    labelEn: "103rd Hakone Entry",
-    sublabelJa: "2027年チーム登録",
-    color: "#0c1117",
-  },
+  // Official PB Milestones (100% verified from 103rd Hakone PDF)
+  { id: "ms:sub1345-5000m", kind: "milestone", labelJa: "5000m 13分45秒切り", labelZh: "5000m 破13分45秒", labelZhHant: "5000m 破13分45秒", labelKo: "5000m 13분45초 미만", labelEn: "Sub-13:45 5000m", color: "#0c1117" },
+  { id: "ms:sub2830-10000m", kind: "milestone", labelJa: "10000m 28分30秒切り", labelZh: "10000m 破28分30秒", labelZhHant: "10000m 破28分30秒", labelKo: "10000m 28분30초 미만", labelEn: "Sub-28:30 10000m", color: "#0c1117" },
+  { id: "ms:sub2815-10000m", kind: "milestone", labelJa: "10000m 28分15秒切り", labelZh: "10000m 破28分15秒", labelZhHant: "10000m 破28分15秒", labelKo: "10000m 28분15초 미만", labelEn: "Sub-28:15 10000m", color: "#0c1117" },
+  { id: "ms:sub6230-half", kind: "milestone", labelJa: "ハーフ 62分30秒切り", labelZh: "半马 破62分30秒", labelZhHant: "半馬 破62分30秒", labelKo: "하프 62분30초 미만", labelEn: "Sub-62:30 Half", color: "#0c1117" },
+  { id: "ms:sub6300-half", kind: "milestone", labelJa: "ハーフ 63分切り", labelZh: "半马 破63分", labelZhHant: "半馬 破63分", labelKo: "하프 63분 미만", labelEn: "Sub-63:00 Half", color: "#0c1117" },
+
+  // Hakone Experience
+  { id: "ms:ran-hakone-prev", kind: "milestone", labelJa: "箱根駅伝 出走経験あり", labelZh: "有箱根正赛出赛经验", labelZhHant: "有箱根正賽出賽經驗", labelKo: "하코네 본선 출전 경험", labelEn: "Past Hakone Runner", color: "#1d4ed8" },
+  { id: "ms:ran-hakone-102", kind: "milestone", labelJa: "前回(第102回)箱根 出走", labelZh: "上届(第102回)箱根出赛", labelZhHant: "上屆(第102回)箱根出賽", labelKo: "지난 제102회 하코네 출전", labelEn: "Ran 102nd Hakone (2026)", color: "#1d4ed8" },
+
+  // High School Regions
+  { id: "region:kanto", kind: "region", labelJa: "関東の出身高校", labelZh: "关东地区出身高校", labelZhHant: "關東地區出身高校", labelKo: "간토 출신 고교", labelEn: "Kanto High School", color: "#4338ca" },
+  { id: "region:kyushu", kind: "region", labelJa: "九州・沖縄の出身高校", labelZh: "九州/冲绳出身高校", labelZhHant: "九州/沖繩出身高校", labelKo: "규슈·오키나와 출신 고교", labelEn: "Kyushu High School", color: "#4338ca" },
+  { id: "region:tohoku_hokkaido", kind: "region", labelJa: "北海道・東北の出身高校", labelZh: "北海道/东北出身高校", labelZhHant: "北海道/東北出身高校", labelKo: "홋카이도·도호쿠 출신 고교", labelEn: "Tohoku/Hokkaido HS", color: "#4338ca" },
+  { id: "region:chubu", kind: "region", labelJa: "中部・北陸の出身高校", labelZh: "中部/北陆出身高校", labelZhHant: "中部/北陸出身高校", labelKo: "주부·호쿠리쿠 출신 고교", labelEn: "Chubu High School", color: "#4338ca" },
+  { id: "region:west", kind: "region", labelJa: "関西・中国・四国の出身高校", labelZh: "关西/中国/四国出身高校", labelZhHant: "關西/中國/四國出身高校", labelKo: "간사이·주고쿠·시코쿠 고교", labelEn: "Kansai/West Japan HS", color: "#4338ca" },
 ];
 
 function buildAllCriteria(): { cols: GridCriterion[]; rows: GridCriterion[] } {
-  const cols: GridCriterion[] = COLUMN_UNIVERSITIES.map((u) => ({
+  const cols: GridCriterion[] = HAKONE_103_UNIVERSITIES.map((u) => ({
     id: `org:${u.slug}`,
     kind: "university",
     orgSlug: u.slug,
@@ -183,122 +116,102 @@ function buildAllCriteria(): { cols: GridCriterion[]; rows: GridCriterion[] } {
     color: getTasukiTheme(u.ja, "university").primary,
   }));
 
-  const hsCriteria: GridCriterion[] = ROW_HIGH_SCHOOLS.map((h) => ({
-    id: `org:${h.slug}`,
-    kind: "high_school",
-    orgSlug: h.slug,
-    labelJa: h.ja,
-    labelZh: h.zh,
-    labelZhHant: h.zhHant,
-    labelKo: h.ko,
-    labelEn: h.en,
-    sublabelJa: "出身高校",
-    color: getTasukiTheme(h.ja, "high_school").primary,
-  }));
-
-  const corpCriteria: GridCriterion[] = ROW_CORPORATES.map((c) => ({
-    id: `org:${c.slug}`,
-    kind: "corporate",
-    orgSlug: c.slug,
-    labelJa: c.ja,
-    labelZh: c.zh,
-    labelZhHant: c.zhHant,
-    labelKo: c.ko,
-    labelEn: c.en,
-    sublabelJa: "実業団",
-    color: getTasukiTheme(c.ja, "corporate_team").primary,
-  }));
-
-  return {
-    cols,
-    rows: [...hsCriteria, ...corpCriteria, ...ROW_MILESTONES],
-  };
+  return { cols, rows: ROW_CRITERIA };
 }
 
 export function matchesCriterion(athlete: GridAthleteRecord, criterion: GridCriterion): boolean {
   if (criterion.orgSlug) {
-    return athlete.orgSlugs.has(criterion.orgSlug);
+    return athlete.teamSlug === criterion.orgSlug;
   }
   switch (criterion.id) {
-    case "ms:sub28-10000m":
-      return athlete.pb10000Millis !== null && athlete.pb10000Millis > 0 && athlete.pb10000Millis < 28 * 60 * 1000;
-    case "ms:sub1340-5000m":
-      return athlete.pb5000Millis !== null && athlete.pb5000Millis > 0 && athlete.pb5000Millis < (13 * 60 + 40) * 1000;
-    case "ms:sub62-half":
-      return athlete.pbHalfMillis !== null && athlete.pbHalfMillis > 0 && athlete.pbHalfMillis < 62 * 60 * 1000;
-    case "ms:hakone-outward":
-      return athlete.ranHakoneOutward;
-    case "ms:hakone-return":
-      return athlete.ranHakoneReturn;
-    case "ms:hakone-103-entry":
-      return athlete.inHakone103Entry;
+    case "grade:4":
+      return athlete.grade === 4;
+    case "grade:3":
+      return athlete.grade === 3;
+    case "grade:2":
+      return athlete.grade === 2;
+    case "grade:1":
+      return athlete.grade === 1;
+    case "ms:sub1345-5000m":
+      return athlete.pb5000Millis !== null && athlete.pb5000Millis > 0 && athlete.pb5000Millis < (13 * 60 + 45) * 1000;
+    case "ms:sub2830-10000m":
+      return athlete.pb10000Millis !== null && athlete.pb10000Millis > 0 && athlete.pb10000Millis < (28 * 60 + 30) * 1000;
+    case "ms:sub2815-10000m":
+      return athlete.pb10000Millis !== null && athlete.pb10000Millis > 0 && athlete.pb10000Millis < (28 * 60 + 15) * 1000;
+    case "ms:sub6230-half":
+      return athlete.pbHalfMillis !== null && athlete.pbHalfMillis > 0 && athlete.pbHalfMillis < (62 * 60 + 30) * 1000;
+    case "ms:sub6300-half":
+      return athlete.pbHalfMillis !== null && athlete.pbHalfMillis > 0 && athlete.pbHalfMillis < 63 * 60 * 1000;
+    case "ms:ran-hakone-prev":
+      return athlete.ranHakonePrev;
+    case "ms:ran-hakone-102":
+      return athlete.ranHakone102;
+    case "region:kanto":
+      return Boolean(athlete.highSchoolPrefecture && REGION_PREFS.kanto.has(athlete.highSchoolPrefecture));
+    case "region:kyushu":
+      return Boolean(athlete.highSchoolPrefecture && REGION_PREFS.kyushu.has(athlete.highSchoolPrefecture));
+    case "region:tohoku_hokkaido":
+      return Boolean(athlete.highSchoolPrefecture && REGION_PREFS.tohoku_hokkaido.has(athlete.highSchoolPrefecture));
+    case "region:chubu":
+      return Boolean(athlete.highSchoolPrefecture && REGION_PREFS.chubu.has(athlete.highSchoolPrefecture));
+    case "region:west":
+      return Boolean(athlete.highSchoolPrefecture && REGION_PREFS.west.has(athlete.highSchoolPrefecture));
     default:
       return false;
   }
 }
 
 export async function getTasukiGridPool(): Promise<GridAthleteRecord[]> {
-  return getCachedValue("tasuki-grid:athlete-pool:v1", GRID_POOL_CACHE_TTL_MS, async () => {
-    const targetUniSlugs = COLUMN_UNIVERSITIES.map((u) => u.slug);
-    const people = await prisma.person.findMany({
+  return getCachedValue("tasuki-grid:hakone103-pool:v2", GRID_POOL_CACHE_TTL_MS, async () => {
+    const entries = await prisma.raceResult.findMany({
       where: {
-        memberships: {
-          some: {
-            organization: {
-              slug: { in: targetUniSlugs },
-            },
-          },
-        },
+        race: { slug: "hakone-ekiden-103-team-entry" },
       },
-      select: {
-        id: true,
-        slug: true,
-        displayNameJa: true,
-        displayNameKana: true,
-        displayNameRoman: true,
-        memberships: {
-          select: {
-            endDate: true,
-            endYear: true,
-            organization: {
-              select: { slug: true, nameJa: true, type: true },
+      include: {
+        organization: true,
+        person: {
+          include: {
+            memberships: {
+              include: { organization: true },
             },
-          },
-        },
-        personalBests: {
-          where: { discipline: { in: ["m5000", "m10000", "half_marathon"] } },
-          select: { discipline: true, mark: true, markMillis: true },
-        },
-        raceResults: {
-          where: {
-            race: {
-              competitionEdition: {
-                slug: { startsWith: "hakone-ekiden-" },
+            personalBests: {
+              where: { discipline: { in: ["m5000", "m10000", "half_marathon"] } },
+              select: { discipline: true, mark: true, markMillis: true },
+            },
+            raceResults: {
+              where: {
+                markMillis: { gt: 0 },
+                race: {
+                  competitionEdition: {
+                    slug: { in: ["hakone-ekiden-100", "hakone-ekiden-101", "hakone-ekiden-102"] },
+                  },
+                },
               },
-            },
-          },
-          select: {
-            markMillis: true,
-            race: {
-              select: { slug: true, leg: true },
+              select: {
+                race: {
+                  select: {
+                    competitionEdition: { select: { slug: true } },
+                  },
+                },
+              },
             },
           },
         },
       },
     });
 
-    return people.map((p) => {
-      const orgSlugs = new Set<string>();
-      let primaryOrgNameJa: string | null = null;
-      let primaryOrgType: string | null = null;
-      for (const m of p.memberships) {
-        orgSlugs.add(m.organization.slug);
-        const isActive = m.endDate === null && m.endYear === null;
-        if (isActive || (!primaryOrgNameJa && m.organization.type === "university")) {
-          primaryOrgNameJa = m.organization.nameJa;
-          primaryOrgType = m.organization.type;
-        }
-      }
+    const seen = new Set<string>();
+    const pool: GridAthleteRecord[] = [];
+
+    for (const entry of entries) {
+      const team = entry.organization;
+      if (!team || seen.has(entry.personId)) continue;
+      seen.add(entry.personId);
+
+      const p = entry.person;
+      const hsMembership = p.memberships.find((m) => m.organization.type === "high_school");
+      const uniMembership = getUniversityMembership(p.memberships);
+      const grade = uniMembership ? inferCurrentUniversityGrade(uniMembership) : null;
 
       let pb5000Millis: number | null = null;
       let pb10000Millis: number | null = null;
@@ -319,46 +232,39 @@ export async function getTasukiGridPool(): Promise<GridAthleteRecord[]> {
         }
       }
 
-      let ranHakoneOutward = false;
-      let ranHakoneReturn = false;
-      let inHakone103Entry = false;
-      for (const rr of p.raceResults) {
-        if (rr.race.slug === "hakone-ekiden-103-team-entry") {
-          inHakone103Entry = true;
-        } else if (rr.markMillis && rr.markMillis > 0 && rr.race.leg !== null) {
-          if (rr.race.leg >= 1 && rr.race.leg <= 5) ranHakoneOutward = true;
-          if (rr.race.leg >= 6 && rr.race.leg <= 10) ranHakoneReturn = true;
-        }
-      }
+      const ranHakonePrev = p.raceResults.length > 0;
+      const ranHakone102 = p.raceResults.some((rr) => rr.race.competitionEdition.slug === "hakone-ekiden-102");
 
-      // Higher starScore = more recognizable athlete (for post-game answer showcase)
       let starScore = 0;
-      if (ranHakoneOutward || ranHakoneReturn) starScore += 40;
-      if (inHakone103Entry) starScore += 25;
-      if (pb10000Millis && pb10000Millis < 28 * 60 * 1000) starScore += 30;
-      if (pb5000Millis && pb5000Millis < (13 * 60 + 40) * 1000) starScore += 20;
+      if (ranHakone102) starScore += 40;
+      else if (ranHakonePrev) starScore += 25;
+      if (pb10000Millis && pb10000Millis < 28 * 60 * 1000) starScore += 35;
+      else if (pb10000Millis && pb10000Millis < (28 * 60 + 30) * 1000) starScore += 20;
       if (pbHalfMillis && pbHalfMillis < 62 * 60 * 1000) starScore += 20;
-      starScore += Math.min(20, p.raceResults.length * 4);
+      if (entry.notes?.includes("主将")) starScore += 15;
 
-      return {
+      pool.push({
         id: p.id,
         slug: p.slug,
         displayNameJa: p.displayNameJa,
         displayNameKana: p.displayNameKana,
         displayNameRoman: p.displayNameRoman,
-        orgSlugs,
-        primaryOrgNameJa,
-        primaryOrgType,
+        teamSlug: team.slug,
+        teamNameJa: team.nameJa,
+        teamType: team.type,
+        grade,
+        highSchoolPrefecture: hsMembership?.organization.prefecture ?? null,
         pb5000Millis,
         pb10000Millis,
         pb10000Mark,
         pbHalfMillis,
-        ranHakoneOutward,
-        ranHakoneReturn,
-        inHakone103Entry,
+        ranHakonePrev,
+        ranHakone102,
         starScore,
-      };
-    });
+      });
+    }
+
+    return pool;
   });
 }
 
@@ -400,7 +306,7 @@ export function getJstDateString(now = new Date()): string {
 }
 
 export function getDailyPuzzleNumber(dateStr: string): number {
-  const launch = Date.UTC(2026, 11, 14); // 2026-12-14 = #1
+  const launch = Date.UTC(2026, 11, 14);
   const [y, m, d] = dateStr.split("-").map(Number);
   const cur = Date.UTC(y, m - 1, d);
   const diffDays = Math.floor((cur - launch) / (24 * 60 * 60 * 1000));
@@ -420,15 +326,14 @@ export type TasukiGridPuzzle = {
 
 export async function getTasukiGridPuzzle(seedKey?: string): Promise<TasukiGridPuzzle> {
   const todayJst = getJstDateString();
-  const effectiveSeed = seedKey && seedKey.trim() ? seedKey.trim() : `daily:${todayJst}`;
-  const isDaily = effectiveSeed.startsWith("daily:");
-  const datePart = isDaily ? effectiveSeed.slice(6) : todayJst;
+  const effectiveSeed = seedKey && seedKey.trim() ? seedKey.trim() : `daily-h103:${todayJst}`;
+  const isDaily = effectiveSeed.startsWith("daily-h103:");
+  const datePart = isDaily ? effectiveSeed.slice("daily-h103:".length) : todayJst;
   const puzzleNumber = isDaily ? getDailyPuzzleNumber(datePart) : null;
 
   const pool = await getTasukiGridPool();
   const { cols: allCols, rows: allRows } = buildAllCriteria();
 
-  // Precompute valid athlete sets per criterion
   const colSets = new Map<string, Set<string>>();
   for (const col of allCols) {
     colSets.set(col.id, new Set(pool.filter((a) => matchesCriterion(a, col)).map((a) => a.id)));
@@ -450,39 +355,37 @@ export async function getTasukiGridPuzzle(seedKey?: string): Promise<TasukiGridP
   }
 
   const rng = mulberry32(hashSeed(effectiveSeed));
-  const hsRows = allRows.filter((r) => r.kind === "high_school");
-  const corpRows = allRows.filter((r) => r.kind === "corporate");
+  const gradeRows = allRows.filter((r) => r.kind === "grade");
   const msRows = allRows.filter((r) => r.kind === "milestone");
+  const regionRows = allRows.filter((r) => r.kind === "region");
 
   let chosenCols: GridCriterion[] | null = null;
   let chosenRows: GridCriterion[] | null = null;
   let chosenCounts: number[][] | null = null;
 
-  // Try up to 160 randomized combos aiming for a fun mix (1 HS + 1 Corp/MS + 1 MS) where all 9 cells have >= 2 valid answers
-  for (let attempt = 0; attempt < 160; attempt++) {
+  // Prefer 1 PB/Experience milestone + 1 Grade + 1 Region (or 2nd milestone), every cell >= 2 valid Hakone 103 runners!
+  for (let attempt = 0; attempt < 200; attempt++) {
     const candidateCols = shuffleWithRng(allCols, rng).slice(0, 3);
-    const minReq = attempt < 100 ? 2 : 1;
+    const minReq = attempt < 140 ? 2 : 1;
 
-    const validHs = shuffleWithRng(hsRows, rng).filter((r) =>
-      candidateCols.every((c) => intersectCount(r.id, c.id) >= minReq),
-    );
-    const validCorp = shuffleWithRng(corpRows, rng).filter((r) =>
-      candidateCols.every((c) => intersectCount(r.id, c.id) >= minReq),
-    );
     const validMs = shuffleWithRng(msRows, rng).filter((r) =>
+      candidateCols.every((c) => intersectCount(r.id, c.id) >= minReq),
+    );
+    const validGrade = shuffleWithRng(gradeRows, rng).filter((r) =>
+      candidateCols.every((c) => intersectCount(r.id, c.id) >= minReq),
+    );
+    const validRegion = shuffleWithRng(regionRows, rng).filter((r) =>
       candidateCols.every((c) => intersectCount(r.id, c.id) >= minReq),
     );
 
     const picks: GridCriterion[] = [];
-    if (validHs.length > 0) picks.push(validHs[0]);
-    if (validCorp.length > 0) picks.push(validCorp[0]);
-    for (const ms of validMs) {
-      if (picks.length < 3 && !picks.some((p) => p.id === ms.id)) {
-        picks.push(ms);
+    if (validMs.length > 0) picks.push(validMs[0]);
+    if (validGrade.length > 0) picks.push(validGrade[0]);
+    if (validRegion.length > 0) picks.push(validRegion[0]);
+    for (const extra of [...validMs.slice(1), ...validGrade.slice(1), ...validRegion.slice(1)]) {
+      if (picks.length < 3 && !picks.some((p) => p.id === extra.id)) {
+        picks.push(extra);
       }
-    }
-    for (const hs of validHs.slice(1)) {
-      if (picks.length < 3) picks.push(hs);
     }
 
     if (picks.length === 3) {
@@ -493,10 +396,9 @@ export async function getTasukiGridPuzzle(seedKey?: string): Promise<TasukiGridP
     }
   }
 
-  // Rock-solid fallback (Top 3 universities x 3 milestones)
   if (!chosenCols || !chosenRows || !chosenCounts) {
     chosenCols = allCols.slice(0, 3);
-    chosenRows = msRows.slice(0, 3);
+    chosenRows = [msRows[0], gradeRows[0], msRows[1]];
     chosenCounts = chosenRows.map((r) => chosenCols!.map((c) => intersectCount(r.id, c.id)));
   }
 
@@ -519,39 +421,15 @@ export async function validateTasukiGridGuess(
   personId: string,
 ) {
   const puzzle = await getTasukiGridPuzzle(seedKey);
-  if (rowIndex < 0 || rowIndex > 2 || colIndex < 0 || colIndex > 2) {
-    return null;
-  }
+  if (rowIndex < 0 || rowIndex > 2 || colIndex < 0 || colIndex > 2) return null;
   const pool = await getTasukiGridPool();
   const athlete = pool.find((a) => a.id === personId);
+  if (!athlete) return null;
 
   const rowCrit = puzzle.rows[rowIndex];
   const colCrit = puzzle.cols[colIndex];
-
-  if (!athlete) {
-    // Athlete exists in DB but not in target universities -> definitely wrong
-    const dbPerson = await prisma.person.findUnique({
-      where: { id: personId },
-      select: { id: true, slug: true, displayNameJa: true, displayNameRoman: true },
-    });
-    if (!dbPerson) return null;
-    return {
-      correct: false,
-      person: {
-        id: dbPerson.id,
-        slug: dbPerson.slug,
-        displayNameJa: dbPerson.displayNameJa,
-        displayNameRoman: dbPerson.displayNameRoman,
-        primaryColor: "#64748b",
-        primaryOrgNameJa: null,
-        pb10000Mark: null,
-      },
-      validCount: puzzle.cellCounts[rowIndex][colIndex],
-    };
-  }
-
   const correct = matchesCriterion(athlete, rowCrit) && matchesCriterion(athlete, colCrit);
-  const theme = getTasukiTheme(athlete.primaryOrgNameJa, athlete.primaryOrgType);
+  const theme = getTasukiTheme(athlete.teamNameJa, athlete.teamType);
 
   return {
     correct,
@@ -561,7 +439,7 @@ export async function validateTasukiGridGuess(
       displayNameJa: athlete.displayNameJa,
       displayNameRoman: athlete.displayNameRoman,
       primaryColor: theme.primary,
-      primaryOrgNameJa: athlete.primaryOrgNameJa,
+      primaryOrgNameJa: athlete.teamNameJa,
       pb10000Mark: athlete.pb10000Mark,
     },
     validCount: puzzle.cellCounts[rowIndex][colIndex],
