@@ -567,11 +567,33 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
 
   const primaryOrgForTheme = currentMembership?.organization ?? university?.organization ?? highSchool?.organization;
   const tasukiTheme = getTasukiTheme(primaryOrgForTheme?.nameJa, primaryOrgForTheme?.type);
-  const lineageSteps = [...sortedMemberships]
-    .reverse()
-    .filter((membership) =>
-      ["junior_high_school", "high_school", "university", "corporate_team", "club"].includes(membership.organization.type),
-    )
+  const stageOrder: Record<string, number> = {
+    junior_high_school: 1,
+    high_school: 2,
+    university: 3,
+    corporate_team: 4,
+    club: 5,
+  };
+  const filteredLineageMemberships = sortedMemberships.filter((membership) =>
+    membership.organization.type in stageOrder,
+  );
+  const lineageSource = filteredLineageMemberships.length > 0 ? filteredLineageMemberships : sortedMemberships;
+  const lineageSteps = [...lineageSource]
+    .sort((a, b) => {
+      const aYear = a.startDate?.getFullYear() ?? a.startYear ?? null;
+      const bYear = b.startDate?.getFullYear() ?? b.startYear ?? null;
+      if (aYear !== null && bYear !== null && aYear !== bYear) {
+        return aYear - bYear;
+      }
+      const aStage = stageOrder[a.organization.type] ?? 99;
+      const bStage = stageOrder[b.organization.type] ?? 99;
+      if (aStage !== bStage) {
+        return aStage - bStage;
+      }
+      if (aYear !== null && bYear === null) return -1;
+      if (aYear === null && bYear !== null) return 1;
+      return 0;
+    })
     .map((membership) => ({
       id: membership.id,
       organization: membership.organization,
@@ -797,61 +819,37 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                 </div>
                 {hasPersonalBests ? (
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    {player.personalBests.map((pb) => (
-                      <div className="rounded-xl border border-black/8 bg-[#faf9f5] p-3.5" key={pb.id}>
-                        <p className="font-mono text-[0.7rem] font-bold uppercase tracking-[0.12em] text-[#646e69]">
-                          {formatDiscipline(pb.discipline, locale)}
-                        </p>
-                        <p className="stat-num mt-1.5 font-mono text-2xl font-extrabold text-[#0f1412]">{pb.mark}</p>
-                        <div className="mt-2 space-y-1 text-xs leading-5 text-[#5c6661]">
-                          <p>
-                            {[formatDate(pb.achievedOn), pb.competitionName, pb.venue].filter(Boolean).join(" / ") ||
-                              dictionary.common.emptyDash}
+                    {player.personalBests.map((pb) => {
+                      const pbMetaLine = [formatDate(pb.achievedOn), pb.competitionName, pb.venue]
+                        .filter(Boolean)
+                        .join(" / ");
+                      const hasPublicSource = isPublicSource(pb.source);
+                      return (
+                        <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5" key={pb.id}>
+                          <p className="font-mono text-[0.7rem] font-bold uppercase tracking-[0.12em] text-slate-500">
+                            {formatDiscipline(pb.discipline, locale)}
                           </p>
-                          {isPublicSource(pb.source) ? (
-                            <p className="truncate">
-                              <span className="mr-1.5 text-[#8b938e]">{dictionary.players.source}</span>
-                              <SourceLink source={pb.source} />
-                            </p>
-                          ) : null}
+                          <p className="stat-num mt-1.5 font-mono text-2xl font-extrabold text-[#0c1117]">{pb.mark}</p>
+                          <div className="mt-2 space-y-1 text-xs leading-5 text-slate-600">
+                            {pbMetaLine || !hasPublicSource ? (
+                              <p>{pbMetaLine || dictionary.common.emptyDash}</p>
+                            ) : null}
+                            {hasPublicSource ? (
+                              <p className="truncate">
+                                <span className="mr-1.5 text-slate-400">{dictionary.players.source}</span>
+                                <SourceLink source={pb.source} />
+                              </p>
+                            ) : null}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <p className="mt-4 text-sm text-[#59615c]">{dictionary.common.emptyDash}</p>
                 )}
               </div>
             ) : null}
-          </section>
-
-          <section className="panel">
-            <h2 className="border-b border-black/8 pb-3 text-lg font-bold text-[#0f1412]">
-              {dictionary.players.careerTimeline}
-            </h2>
-            <div className="mt-2 divide-y divide-black/6">
-              {sortedMemberships.map((membership) => {
-                const orgTheme = getTasukiTheme(membership.organization.nameJa, membership.organization.type);
-                return (
-                  <div className="grid items-center gap-2 py-3 text-sm sm:grid-cols-[1.2fr_1fr_1fr]" key={membership.id}>
-                    <span className="inline-flex items-center gap-2 font-bold">
-                      <span
-                        className="inline-block h-3 w-1.5 shrink-0 -skew-x-12 rounded-[1px]"
-                        style={{ backgroundColor: orgTheme.primary }}
-                        aria-hidden="true"
-                      />
-                      <OrganizationInlineLink locale={locale} organization={membership.organization} />
-                    </span>
-                    <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[#646e69]">
-                      {formatOrganizationType(membership.organization.type, locale)}
-                    </span>
-                    <span className="stat-num font-mono text-xs text-[#5c6661]">
-                      {formatMembershipPeriod(membership, locale) || dictionary.common.emptyDash}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
           </section>
 
           {shouldShowPerformanceSections ? (
