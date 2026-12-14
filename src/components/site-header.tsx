@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/app-link";
 import { cookies } from "next/headers";
 import { Search } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";

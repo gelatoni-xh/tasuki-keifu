@@ -1,5 +1,5 @@
 import { ArrowRight, Award, Building2, Calendar, Network, Sparkles } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/app-link";
 import type { getHomeDiscovery } from "@/lib/home-discovery";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { getTasukiTheme } from "@/lib/tasuki-colors";

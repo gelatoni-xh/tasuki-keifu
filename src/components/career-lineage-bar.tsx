@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/app-link";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import type { OrganizationType } from "@prisma/client";
 import type { Locale } from "@/lib/i18n";
