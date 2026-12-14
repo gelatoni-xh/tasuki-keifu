@@ -1,7 +1,7 @@
 import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
-import { SiteHeader } from "@/components/site-header";
+import { PageShell } from "@/components/page-shell";
 import { ObservabilityGraph } from "@/components/observability-graph";
 import { getObservabilityOverview } from "@/lib/observability";
 import { OBSERVABILITY_COOKIE, verifySessionToken } from "@/lib/observability-auth";
@@ -119,10 +119,7 @@ export default async function ObservabilityPage({
       )
     : [];
   return (
-    <div className="min-h-screen bg-[#fbfaf7] text-[#1f2421]">
-      <SiteHeader locale={locale} path="/observability" />
-      <main className="px-5 py-10">
-        <div className="mx-auto max-w-6xl space-y-8">
+    <PageShell locale={locale} path="/observability">
           <section className="space-y-8">
       <header className="border-b border-line pb-6">
         <p className="page-kicker">TASUKI KEIFU</p>
@@ -134,18 +131,18 @@ export default async function ObservabilityPage({
           )}
         </p>
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <Link href={`/${locale}`} className="text-[#59615c] transition hover:text-[#8a1f2d]">
+          <Link href={`/${locale}`} className="text-slate-600 transition hover:text-[#0c1117]">
             {t("返回首页", "Home")}
           </Link>
-          <span className="text-[#cfc7b8]" aria-hidden="true">/</span>
+          <span className="text-slate-300" aria-hidden="true">/</span>
           {signedIn ? <form action="/api/auth/logout" method="post">
-            <button className="text-[#59615c] transition hover:text-[#8a1f2d]" type="submit">{t("退出登录", "Sign out")}</button>
-          </form> : <Link href={`/login?next=${encodeURIComponent(`/${locale}/observability?view=details`)}`} className="text-[#59615c] transition hover:text-[#8a1f2d]">{t("登录查看治理问题与依据", "Sign in for findings and evidence")}</Link>}
+            <button className="text-slate-600 transition hover:text-[#0c1117]" type="submit">{t("退出登录", "Sign out")}</button>
+          </form> : <Link href={`/login?next=${encodeURIComponent(`/${locale}/observability?view=details`)}`} className="text-slate-600 transition hover:text-[#0c1117]">{t("登录查看治理问题与依据", "Sign in for findings and evidence")}</Link>}
         </div>
       </header>
       <nav className="flex gap-6 border-b border-line text-sm" aria-label={t("数据治理观测", "Data governance")}>
-        <Link href={`/${locale}/observability`} aria-current={!detailView ? "page" : undefined} className={`border-b-2 pb-3 font-medium ${!detailView ? "border-[#8a1f2d] text-[#8a1f2d]" : "border-transparent text-[#59615c] hover:text-[#8a1f2d]"}`}>{language === "zh" ? "治理流程图" : language === "ja" ? "ガバナンスのフロー図" : "Governance graph"}</Link>
-        <Link href={`/${locale}/observability?view=details${query.task ? `&task=${encodeURIComponent(query.task)}` : ""}`} aria-current={detailView ? "page" : undefined} className={`border-b-2 pb-3 font-medium ${detailView ? "border-[#8a1f2d] text-[#8a1f2d]" : "border-transparent text-[#59615c] hover:text-[#8a1f2d]"}`}>{language === "zh" ? "治理详情" : language === "ja" ? "ガバナンスの詳細" : "Governance details"}</Link>
+        <Link href={`/${locale}/observability`} aria-current={!detailView ? "page" : undefined} className={`border-b-2 pb-3 font-medium ${!detailView ? "border-[#0c1117] text-[#0c1117]" : "border-transparent text-slate-600 hover:text-[#0c1117]"}`}>{language === "zh" ? "治理流程图" : language === "ja" ? "ガバナンスのフロー図" : "Governance graph"}</Link>
+        <Link href={`/${locale}/observability?view=details${query.task ? `&task=${encodeURIComponent(query.task)}` : ""}`} aria-current={detailView ? "page" : undefined} className={`border-b-2 pb-3 font-medium ${detailView ? "border-[#0c1117] text-[#0c1117]" : "border-transparent text-slate-600 hover:text-[#0c1117]"}`}>{language === "zh" ? "治理详情" : language === "ja" ? "ガバナンスの詳細" : "Governance details"}</Link>
       </nav>
       {!detailView ? <ObservabilityGraph language={language} /> : data && <>
       {data.source !== "configured" && (
@@ -169,7 +166,7 @@ export default async function ObservabilityPage({
           <Link
             key={task.id}
             href={`/${locale}/observability?view=details&task=${task.id}`}
-            className={`border px-3 py-2 text-xs ${task.id === data.selectedTaskId ? "border-ink bg-stone-100" : "border-line"}`}
+            className={`border px-3 py-2 text-xs ${task.id === data.selectedTaskId ? "border-ink bg-slate-100" : "border-line"}`}
           >
             <span className="font-mono">{task.id.slice(0, 8)}</span> ·{" "}
             {statusLabel(task.status)} · {modeLabel(task.mode)}
@@ -188,7 +185,7 @@ export default async function ObservabilityPage({
               {t("失败原因", "Failure reason")}: {current.errorMessage}
             </p>
           )}
-          {current.mode === "dry_run" && <p className="text-sm text-stone-600">{t("试运行只生成计划，不写入业务数据；下方统计保留该次运行的历史结果。", "A dry run produces plans without writing business data. The figures below preserve that run's historical results.")}</p>}
+          {current.mode === "dry_run" && <p className="text-sm text-slate-600">{t("试运行只生成计划，不写入业务数据；下方统计保留该次运行的历史结果。", "A dry run produces plans without writing business data. The figures below preserve that run's historical results.")}</p>}
           <p>
             {t("导入", "Imported")} {number(current.summary?.importedRows)} ·{" "}
             {t("修复", "Repairs")} {number(current.summary?.repairs)} ·{" "}
@@ -200,7 +197,7 @@ export default async function ObservabilityPage({
             <h2 className="font-semibold">{t("后续人工修复（独立于 Graph 运行）", "Subsequent manual correction (separate from Graph execution)")}</h2>
             <p>{t("人工核验行数", "Manually reviewed rows")} {number(manualCorrection.reviewedRows)} · {t("新增学校履历", "School affiliations added")} {number(manualCorrection.membershipsAdded)} · {t("补充或恢复时间的履历", "Affiliations with dates filled or restored")} {number(manualCorrection.membershipDatesUpdated)} · {t("其中恢复被清空的推算日期", "Including restored inferred dates")} {number(manualCorrection.restoredInferredDates)}</p>
             <p>{t("人工处理后剩余学校冲突", "School conflicts remaining after manual review")} {number(manualCorrection.remainingSchoolConflicts)} · {String(manualCorrection.performedAt ?? "")}</p>
-            <p className="text-stone-600">{t("未重新执行 Agent；原运行状态、计划数量、LLM 调用和成本保持原记录，人工修复不计入 Graph 自动修复。", "The Agent was not rerun. Original status, plans, LLM calls and costs remain unchanged; manual corrections are not counted as Graph repairs.")}</p>
+            <p className="text-slate-600">{t("未重新执行 Agent；原运行状态、计划数量、LLM 调用和成本保持原记录，人工修复不计入 Graph 自动修复。", "The Agent was not rerun. Original status, plans, LLM calls and costs remain unchanged; manual corrections are not counted as Graph repairs.")}</p>
             {signedIn && <p className="break-all font-mono text-xs">{String(manualCorrection.auditBatchId ?? "")}</p>}
           </section>}
           {metrics && (
@@ -210,14 +207,14 @@ export default async function ObservabilityPage({
                   {t("运行性能", "Runtime")}
                 </h2>
                 <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm md:grid-cols-4">
-                  <div><dt className="text-stone-500">{t("赛事耗时", "Event duration")}</dt><dd className="font-mono">{metric(metrics.eventDurationMs, " ms")}</dd></div>
-                  <div><dt className="text-stone-500">{t("排队等待", "Queue wait")}</dt><dd className="font-mono">{metric(metrics.queueWaitMs, " ms")}</dd></div>
-                  <div><dt className="text-stone-500">{t("尝试 / 重试", "Attempts / retries")}</dt><dd className="font-mono">{metric(metrics.attemptCount)} / {metric(metrics.retryCount)}</dd></div>
-                  <div><dt className="text-stone-500">{t("尝试执行耗时", "Attempt time")}</dt><dd className="font-mono">{metric(metrics.attemptDurationMs, " ms")}</dd></div>
-                  <div><dt className="text-stone-500">{t("重试耗时", "Retry time")}</dt><dd className="font-mono">{metric(metrics.retryDurationMs, " ms")}</dd></div>
-                  <div><dt className="text-stone-500">{t("Agent 执行 / 累计耗时", "Agent runs / total time")}</dt><dd className="font-mono">{metric(metrics.agentExecutions)} / {metric(metrics.agentDurationMs, " ms")}</dd></div>
+                  <div><dt className="text-slate-500">{t("赛事耗时", "Event duration")}</dt><dd className="font-mono">{metric(metrics.eventDurationMs, " ms")}</dd></div>
+                  <div><dt className="text-slate-500">{t("排队等待", "Queue wait")}</dt><dd className="font-mono">{metric(metrics.queueWaitMs, " ms")}</dd></div>
+                  <div><dt className="text-slate-500">{t("尝试 / 重试", "Attempts / retries")}</dt><dd className="font-mono">{metric(metrics.attemptCount)} / {metric(metrics.retryCount)}</dd></div>
+                  <div><dt className="text-slate-500">{t("尝试执行耗时", "Attempt time")}</dt><dd className="font-mono">{metric(metrics.attemptDurationMs, " ms")}</dd></div>
+                  <div><dt className="text-slate-500">{t("重试耗时", "Retry time")}</dt><dd className="font-mono">{metric(metrics.retryDurationMs, " ms")}</dd></div>
+                  <div><dt className="text-slate-500">{t("Agent 执行 / 累计耗时", "Agent runs / total time")}</dt><dd className="font-mono">{metric(metrics.agentExecutions)} / {metric(metrics.agentDurationMs, " ms")}</dd></div>
                   {typeof metrics.codeCommitSha === "string" && metrics.codeCommitSha && (
-                    <div><dt className="text-stone-500">{t("代码版本", "Code commit")}</dt><dd className="font-mono">{metrics.codeCommitSha.slice(0, 12)}</dd></div>
+                    <div><dt className="text-slate-500">{t("代码版本", "Code commit")}</dt><dd className="font-mono">{metrics.codeCommitSha.slice(0, 12)}</dd></div>
                   )}
                 </dl>
               </div>
@@ -226,18 +223,18 @@ export default async function ObservabilityPage({
                   {t("成本与治理效果", "Cost and outcomes")}
                 </h2>
                 <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm md:grid-cols-4">
-                  <div><dt className="text-stone-500">LLM / {t("网络查询", "Web searches")}</dt><dd className="font-mono">{metric(metrics.llmCalls)} / {metric(metrics.networkCalls)}</dd></div>
-                  <div><dt className="text-stone-500">{t("模型 tokens 输入 / 输出", "Tokens · input / output")}</dt><dd className="font-mono">{metric(metrics.inputTokens)} / {metric(metrics.outputTokens)}</dd></div>
-                  <div><dt className="text-stone-500">{t("估算费用", "Estimated cost")}</dt><dd className="font-mono">{(metrics.estimatedCostUsd == null || (Number(metrics.llmCalls) > 0 && metrics.costKnown !== true && Number(metrics.estimatedCostUsd) === 0)) ? t("未知", "Unknown") : `$${Number(metrics.estimatedCostUsd).toFixed(6)}`}</dd></div>
-                  <div><dt className="text-stone-500">{t("规则判断", "Rule decisions")}</dt><dd className="font-mono">{metric(metrics.ruleDecisions)}</dd></div>
-                  <div><dt className="text-stone-500">{t("已解决 / 未解决", "Resolved / unresolved")}</dt><dd className="font-mono">{metric(metrics.resolved)} / {metric(metrics.unresolvedFindings)}</dd></div>
-                  <div><dt className="text-stone-500">{t("每导入行成本", "Cost / imported row")}</dt><dd className="font-mono">{metrics.costPerImportedRowUsd == null ? "—" : `$${Number(metrics.costPerImportedRowUsd).toFixed(6)}`}</dd></div>
-                  <div><dt className="text-stone-500">{t("每计划行成本", "Cost / planned row")}</dt><dd className="font-mono">{metrics.costPerPlannedRowUsd == null ? "—" : `$${Number(metrics.costPerPlannedRowUsd).toFixed(6)}`}</dd></div>
+                  <div><dt className="text-slate-500">LLM / {t("网络查询", "Web searches")}</dt><dd className="font-mono">{metric(metrics.llmCalls)} / {metric(metrics.networkCalls)}</dd></div>
+                  <div><dt className="text-slate-500">{t("模型 tokens 输入 / 输出", "Tokens · input / output")}</dt><dd className="font-mono">{metric(metrics.inputTokens)} / {metric(metrics.outputTokens)}</dd></div>
+                  <div><dt className="text-slate-500">{t("估算费用", "Estimated cost")}</dt><dd className="font-mono">{(metrics.estimatedCostUsd == null || (Number(metrics.llmCalls) > 0 && metrics.costKnown !== true && Number(metrics.estimatedCostUsd) === 0)) ? t("未知", "Unknown") : `$${Number(metrics.estimatedCostUsd).toFixed(6)}`}</dd></div>
+                  <div><dt className="text-slate-500">{t("规则判断", "Rule decisions")}</dt><dd className="font-mono">{metric(metrics.ruleDecisions)}</dd></div>
+                  <div><dt className="text-slate-500">{t("已解决 / 未解决", "Resolved / unresolved")}</dt><dd className="font-mono">{metric(metrics.resolved)} / {metric(metrics.unresolvedFindings)}</dd></div>
+                  <div><dt className="text-slate-500">{t("每导入行成本", "Cost / imported row")}</dt><dd className="font-mono">{metrics.costPerImportedRowUsd == null ? "—" : `$${Number(metrics.costPerImportedRowUsd).toFixed(6)}`}</dd></div>
+                  <div><dt className="text-slate-500">{t("每计划行成本", "Cost / planned row")}</dt><dd className="font-mono">{metrics.costPerPlannedRowUsd == null ? "—" : `$${Number(metrics.costPerPlannedRowUsd).toFixed(6)}`}</dd></div>
                 </dl>
                 {modelUsage.length > 0 && (
                   <div className="mt-3 overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="border-b border-line text-stone-500">
+                      <thead className="border-b border-line text-slate-500">
                         <tr><th className="py-2 pr-4">{t("模型", "Model")}</th><th className="py-2 pr-4">{t("调用", "Calls")}</th><th className="py-2 pr-4">{t("输入 tokens", "Input tokens")}</th><th className="py-2">{t("输出 tokens", "Output tokens")}</th></tr>
                       </thead>
                       <tbody>
@@ -269,7 +266,7 @@ export default async function ObservabilityPage({
               {t("当前节点", "Current node")}:{" "}
               <code>{batch.currentNode ?? "—"}</code>
               {batch.attemptNo != null && (
-                <span className="ml-3 text-stone-500">
+                <span className="ml-3 text-slate-500">
                   {t("尝试", "Attempt")} #{batch.attemptNo}
                   {batch.attemptStatus ? ` (${statusLabel(batch.attemptStatus)})` : ""}
                 </span>
@@ -300,7 +297,7 @@ export default async function ObservabilityPage({
                       className="border-t border-line pt-2 text-xs"
                     >
                       <code>{a.agentKey}</code> · {statusLabel(a.status)} · v{a.agentVersion}
-                      <p className="mt-1 text-stone-500">
+                      <p className="mt-1 text-slate-500">
                         LLM {number(a.metrics?.llmCalls)} · {t("网络", "web")}{" "}
                         {number(a.metrics?.networkCalls)} · tokens{" "}
                         {number(
@@ -310,7 +307,7 @@ export default async function ObservabilityPage({
                         · {number(a.metrics?.durationMs)} ms
                       </p>
                       {a.metrics?.membershipOrganizations != null && (
-                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-stone-500">
+                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-slate-500">
                           <span>{t("关系目标组织", "Affiliation organizations")}</span>
                           {[
                             ["considered", t("待解析", "Considered")],
@@ -329,11 +326,11 @@ export default async function ObservabilityPage({
                               <tr key={i}><td className="pr-3 font-mono">{String(stage.stage)}</td><td>{metric(stage.inputCount)}</td><td>{metric(stage.resolvedCount)}</td><td>{metric(stage.remainingCount)}</td><td>{metric(stage.durationMs)}</td></tr>
                             ))}</tbody>
                           </table>
-                          <p className="mt-1 text-stone-500">{t("阶段解决数口径不同，不累加为最终解决人数。", "Stage counts have different scopes; do not sum them as final resolved people.")}</p>
+                          <p className="mt-1 text-slate-500">{t("阶段解决数口径不同，不累加为最终解决人数。", "Stage counts have different scopes; do not sum them as final resolved people.")}</p>
                         </div>
                       )}
                       {a.metrics?.normalizationSummary != null && (
-                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-stone-500">
+                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-slate-500">
                           {[
                             ["crossCheckIssues", t("交叉问题", "Cross-check issues")],
                             ["organizationCorrections", t("组织修正", "Organization corrections")],
@@ -375,7 +372,7 @@ export default async function ObservabilityPage({
               <code className="text-xs">{findingCodeLabel(f.findingCode)}</code>
             </div>
             <p>{f.reason}</p>
-            <p className="break-all text-xs text-stone-500">{f.subjectRef}</p>
+            <p className="break-all text-xs text-slate-500">{f.subjectRef}</p>
             {f.evidence.map((e, i) =>
               e.url && /^https?:\/\//.test(e.url) ? (
                 <p key={i} className="text-sm">
@@ -390,7 +387,7 @@ export default async function ObservabilityPage({
                   {e.quote && <span> — {e.quote.slice(0, 400)}</span>}
                 </p>
               ) : (e.sourceKey || e.quote) ? (
-                <p key={i} className="break-all text-xs text-stone-600">
+                <p key={i} className="break-all text-xs text-slate-600">
                   {e.sourceKey && <code>{e.sourceKey}</code>}
                   {e.quote && <span>{e.sourceKey ? " — " : ""}{e.quote.slice(0, 400)}</span>}
                 </p>
@@ -399,7 +396,7 @@ export default async function ObservabilityPage({
           </article>
         ))}
         {!data.findings.length && (
-          <p className="text-stone-500">
+          <p className="text-slate-500">
             {t("暂无治理问题记录。", "No findings recorded.")}
           </p>
         )}
@@ -423,7 +420,7 @@ export default async function ObservabilityPage({
                 </pre>
               </details>
             )}
-            <p className="break-all font-mono text-xs text-stone-500">
+            <p className="break-all font-mono text-xs text-slate-500">
               {c.entityRef}
             </p>
             {c.businessAuditRef && (
@@ -450,7 +447,7 @@ export default async function ObservabilityPage({
         ))}
       </section>
       </>}
-      <p className="text-xs text-stone-500">
+      <p className="text-xs text-slate-500">
         {t(
           "最近 20 个任务；所选任务最多展示 300 个批次、300 条最新尝试执行与 100 条问题 / 变更。",
           "Latest 20 tasks; up to 300 batches, 300 latest-attempt executions, and 100 findings / changes for the selected task.",
@@ -458,8 +455,6 @@ export default async function ObservabilityPage({
       </p>
       </>}
           </section>
-        </div>
-      </main>
-    </div>
+    </PageShell>
   );
 }

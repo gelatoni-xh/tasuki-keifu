@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
-import { SiteHeader } from "@/components/site-header";
+import { PageShell } from "@/components/page-shell";
 import { RaceResultsTable } from "@/components/race-results-table";
 import { buildCompetitionRacePath, getCompetitionRace } from "@/lib/competition-races";
 import { formatCompetitionDate } from "@/lib/competition-display";
@@ -66,10 +66,7 @@ export default async function CompetitionRacePage({ params }: Props) {
     ],
   };
   return (
-    <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c") }} />
-      <SiteHeader locale={locale} path={path} />
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:py-10">
+    <PageShell locale={locale} path={path} jsonLd={breadcrumbs} mainClassName="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:py-10">
         <Link className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-[#0c1117] shadow-2xs transition hover:border-[#0c1117]" href={`/${locale}/competitions/${slug}`}>
           ← {edition.officialName}
         </Link>
@@ -87,7 +84,6 @@ export default async function CompetitionRacePage({ params }: Props) {
           ) : null}
           {race.raceResults.length ? <RaceResultsTable locale={locale} results={race.raceResults} /> : <p className="mt-4 text-sm text-slate-500">{dictionary.competitions.emptyResults}</p>}
         </article>
-      </main>
-    </div>
+    </PageShell>
   );
 }

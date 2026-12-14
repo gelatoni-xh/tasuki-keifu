@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { SiteHeader } from "@/components/site-header";
+import { PageShell } from "@/components/page-shell";
 import { ShareBar } from "@/components/share-bar";
 import { isLocale, type Locale } from "@/lib/i18n";
 import {
@@ -117,10 +117,7 @@ export default async function OrganizationComparePage({ params }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }} />
-      <SiteHeader locale={locale} path={`/compare/${pair}`} />
-      <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:py-10">
+    <PageShell locale={locale} path={`/compare/${pair}`} jsonLd={breadcrumbJsonLd} mainClassName="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:py-10">
         {/* Dual-Tasuki Matchup Hero */}
         <section className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">
           <div
@@ -243,7 +240,6 @@ export default async function OrganizationComparePage({ params }: Props) {
               ))}
           </div>
         </section>
-      </main>
-    </div>
+    </PageShell>
   );
 }

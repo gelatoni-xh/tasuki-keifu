@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { SiteHeader } from "@/components/site-header";
+import { PageShell } from "@/components/page-shell";
 import { formatDate, formatRaceMark, formatRankWithNotes } from "@/lib/format";
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
 import { prisma } from "@/lib/prisma";
@@ -172,136 +172,119 @@ export default async function HeadToHeadPage({ params }: HeadToHeadPageProps) {
   }
 
   const contextTags = formatContextTags(dictionary, payload.context);
+  const summaryStats = [
+    { label: interpolate(dictionary.players.headToHeadSummary, { count: payload.summary.matchupCount }), value: payload.summary.matchupCount },
+    { label: leftPlayer.displayNameJa, value: payload.summary.leftAheadCount },
+    { label: rightPlayer.displayNameJa, value: payload.summary.rightAheadCount },
+    { label: dictionary.players.headToHeadEkidenCount, value: payload.summary.ekidenMatchupCount },
+  ];
 
   return (
-    <div className="min-h-screen bg-[#fbfaf7] text-[#1f2421]">
-      <SiteHeader locale={locale} path={`/players/${slug}/head-to-head/${rightSlug}`} />
-      <main className="px-5 py-10">
-        <div className="mx-auto max-w-6xl space-y-8">
-          <Link className="inline-flex items-center gap-2 text-sm font-medium text-[#8a1f2d]" href={`/${locale}/players/${slug}`}>
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            {dictionary.players.headToHeadBackToPlayer}
-          </Link>
+    <PageShell locale={locale} path={`/players/${slug}/head-to-head/${rightSlug}`}>
+      <Link className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-[#0c1117]" href={`/${locale}/players/${slug}`}>
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        {dictionary.players.headToHeadBackToPlayer}
+      </Link>
 
-          <header className="border border-[#ded8cc] bg-white p-6">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#8a1f2d]">
-              {dictionary.players.headToHeadOverview}
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold">
-              {interpolate(dictionary.players.headToHeadTitle, {
-                left: leftPlayer.displayNameJa,
-                right: rightPlayer.displayNameJa,
-              })}
-            </h1>
-            <p className="mt-3 text-lg font-medium text-[#8a1f2d]">
-              {interpolate(dictionary.players.headToHeadSummary, { count: payload.summary.matchupCount })}
-            </p>
-          </header>
+      <header className="panel">
+        <p className="page-kicker">{dictionary.players.headToHeadOverview}</p>
+        <h1 className="page-title">
+          {interpolate(dictionary.players.headToHeadTitle, {
+            left: leftPlayer.displayNameJa,
+            right: rightPlayer.displayNameJa,
+          })}
+        </h1>
+        <p className="mt-2 text-base font-semibold text-slate-600">
+          {interpolate(dictionary.players.headToHeadSummary, { count: payload.summary.matchupCount })}
+        </p>
+      </header>
 
-          <section className="grid gap-4 md:grid-cols-4">
-            <div className="border border-[#ded8cc] bg-white p-4">
-              <p className="text-sm text-[#59615c]">
-                {interpolate(dictionary.players.headToHeadSummary, { count: payload.summary.matchupCount })}
-              </p>
-              <p className="mt-2 text-2xl font-semibold">{payload.summary.matchupCount}</p>
-            </div>
-            <div className="border border-[#ded8cc] bg-white p-4">
-              <p className="text-sm text-[#59615c]">{leftPlayer.displayNameJa}</p>
-              <p className="mt-2 text-2xl font-semibold">{payload.summary.leftAheadCount}</p>
-            </div>
-            <div className="border border-[#ded8cc] bg-white p-4">
-              <p className="text-sm text-[#59615c]">{rightPlayer.displayNameJa}</p>
-              <p className="mt-2 text-2xl font-semibold">{payload.summary.rightAheadCount}</p>
-            </div>
-            <div className="border border-[#ded8cc] bg-white p-4">
-              <p className="text-sm text-[#59615c]">{dictionary.players.headToHeadEkidenCount}</p>
-              <p className="mt-2 text-2xl font-semibold">{payload.summary.ekidenMatchupCount}</p>
-            </div>
-          </section>
+      <section className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+        {summaryStats.map((stat) => (
+          <div key={stat.label} className="panel">
+            <p className="text-xs font-semibold text-slate-500">{stat.label}</p>
+            <p className="stat-num mt-2 font-mono text-2xl font-extrabold text-[#0c1117]">{stat.value}</p>
+          </div>
+        ))}
+      </section>
 
-          {contextTags.length > 0 ? (
-            <section className="border border-[#ded8cc] bg-white p-5">
-              <h2 className="text-lg font-semibold">{dictionary.players.headToHeadContext}</h2>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {contextTags.map((tag) => (
-                  <span className="border border-[#ded8cc] px-2 py-1 text-xs text-[#8a1f2d]" key={tag}>
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </section>
-          ) : null}
+      {contextTags.length > 0 ? (
+        <section className="panel">
+          <h2 className="text-lg font-extrabold tracking-tight">{dictionary.players.headToHeadContext}</h2>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {contextTags.map((tag) => (
+              <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700" key={tag}>
+                {tag}
+              </span>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
-          <section className="border border-[#ded8cc] bg-white p-5">
-            <h2 className="text-lg font-semibold">{dictionary.players.headToHeadHistory}</h2>
-            {payload.matches.length === 0 ? (
-              <p className="mt-4 text-sm text-[#59615c]">{dictionary.players.headToHeadNoData}</p>
-            ) : (
-              <div className="mt-4 space-y-3">
-                {payload.matches.map((match) => {
-                  const rankDiff = match.comparison.rankDiff === null ? null : Math.abs(match.comparison.rankDiff);
-                  const markDiff = formatMarkDiff(match.comparison.markDiffMillis);
+      <section className="panel">
+        <h2 className="text-lg font-extrabold tracking-tight">{dictionary.players.headToHeadHistory}</h2>
+        {payload.matches.length === 0 ? (
+          <p className="mt-4 text-sm text-slate-500">{dictionary.players.headToHeadNoData}</p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {payload.matches.map((match) => {
+              const rankDiff = match.comparison.rankDiff === null ? null : Math.abs(match.comparison.rankDiff);
+              const markDiff = formatMarkDiff(match.comparison.markDiffMillis);
+              const sides = [
+                {
+                  title: interpolate(dictionary.players.headToHeadLeftResult, { name: leftPlayer.displayNameJa }),
+                  entry: match.left,
+                },
+                {
+                  title: interpolate(dictionary.players.headToHeadRightResult, { name: rightPlayer.displayNameJa }),
+                  entry: match.right,
+                },
+              ];
 
-                  return (
-                    <article className="border border-[#e7e1d8] p-4" key={match.raceId}>
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                        <div>
-                          <p className="text-xs font-medium text-[#8b938e]">
-                            {formatDate(match.raceDate ? new Date(match.raceDate) : null) || dictionary.common.emptyDash}
-                          </p>
-                          <h3 className="mt-1 font-semibold">{match.competitionName}</h3>
-                          <p className="mt-1 text-sm text-[#59615c]">
-                            {match.raceName}
-                            {match.stage ? ` / ${formatStageLabel(dictionary, match.stage)}` : ""}
-                          </p>
-                        </div>
-                        <div className="text-sm font-medium text-[#8a1f2d]">
-                          {formatComparisonLabel(dictionary, match, leftPlayer.displayNameJa, rightPlayer.displayNameJa)}
-                        </div>
+              return (
+                <article className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-4" key={match.raceId}>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <p className="font-mono text-xs font-medium text-slate-400">
+                        {formatDate(match.raceDate ? new Date(match.raceDate) : null) || dictionary.common.emptyDash}
+                      </p>
+                      <h3 className="mt-1 font-bold text-[#0c1117]">{match.competitionName}</h3>
+                      <p className="mt-1 text-sm text-slate-600">
+                        {match.raceName}
+                        {match.stage ? ` / ${formatStageLabel(dictionary, match.stage)}` : ""}
+                      </p>
+                    </div>
+                    <span className="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-[#0c1117]">
+                      {formatComparisonLabel(dictionary, match, leftPlayer.displayNameJa, rightPlayer.displayNameJa)}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 grid gap-3 md:grid-cols-2">
+                    {sides.map(({ title, entry }) => (
+                      <div key={title} className="rounded-xl border border-slate-200/80 bg-white p-3.5">
+                        <p className="text-xs font-medium text-slate-500">{title}</p>
+                        <p className="mt-1 font-bold text-[#0c1117]">
+                          {formatRankWithNotes(entry.rank, entry.notes, locale) || dictionary.common.emptyDash}
+                        </p>
+                        <p className="stat-num mt-1 font-mono text-sm text-slate-600">
+                          {entry.mark ? formatRaceMark(entry.mark, locale) : dictionary.common.notEntered}
+                        </p>
                       </div>
+                    ))}
+                  </div>
 
-                      <div className="mt-4 grid gap-4 md:grid-cols-2">
-                        <div className="border border-[#f0ebe1] p-3">
-                          <p className="text-xs font-medium text-[#8b938e]">
-                            {interpolate(dictionary.players.headToHeadLeftResult, { name: leftPlayer.displayNameJa })}
-                          </p>
-                          <p className="mt-1 font-semibold">
-                            {formatRankWithNotes(match.left.rank, match.left.notes, locale) || dictionary.common.emptyDash}
-                          </p>
-                          <p className="mt-1 text-sm text-[#59615c]">
-                            {match.left.mark ? formatRaceMark(match.left.mark, locale) : dictionary.common.notEntered}
-                          </p>
-                        </div>
-                        <div className="border border-[#f0ebe1] p-3">
-                          <p className="text-xs font-medium text-[#8b938e]">
-                            {interpolate(dictionary.players.headToHeadRightResult, { name: rightPlayer.displayNameJa })}
-                          </p>
-                          <p className="mt-1 font-semibold">
-                            {formatRankWithNotes(match.right.rank, match.right.notes, locale) || dictionary.common.emptyDash}
-                          </p>
-                          <p className="mt-1 text-sm text-[#59615c]">
-                            {match.right.mark ? formatRaceMark(match.right.mark, locale) : dictionary.common.notEntered}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="mt-3 flex flex-wrap gap-4 text-xs text-[#59615c]">
-                        {rankDiff !== null ? (
-                          <span>{interpolate(dictionary.players.headToHeadRankDiff, { diff: rankDiff })}</span>
-                        ) : null}
-                        {markDiff ? (
-                          <span>{interpolate(dictionary.players.headToHeadMarkDiff, { diff: markDiff })}</span>
-                        ) : null}
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-        </div>
-      </main>
-    </div>
+                  {(rankDiff !== null || markDiff) ? (
+                    <div className="mt-3 flex flex-wrap gap-4 font-mono text-xs text-slate-500">
+                      {rankDiff !== null ? <span>{interpolate(dictionary.players.headToHeadRankDiff, { diff: rankDiff })}</span> : null}
+                      {markDiff ? <span>{interpolate(dictionary.players.headToHeadMarkDiff, { diff: markDiff })}</span> : null}
+                    </div>
+                  ) : null}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </PageShell>
   );
 }

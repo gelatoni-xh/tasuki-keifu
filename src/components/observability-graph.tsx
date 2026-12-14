@@ -94,7 +94,7 @@ export function ObservabilityGraph({ language }: { language: GraphLanguage }) {
     else await section.current?.requestFullscreen();
   };
 
-  return <section ref={section} className={isFullscreen ? "fixed inset-0 z-50 flex flex-col gap-3 overflow-hidden bg-[#fbfaf7] p-4" : "space-y-3"} aria-label={text.graph}>
+  return <section ref={section} className={isFullscreen ? "fixed inset-0 z-50 flex flex-col gap-3 overflow-hidden bg-[#f7f8fa] p-4" : "space-y-3"} aria-label={text.graph}>
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#52635b]">
       <span><i className="mr-1 inline-block size-3 border border-[#5790a5] bg-[#e5f1f5]" />{text.graph}</span>
       <span><i className="mr-1 inline-block size-3 border border-[#967096] bg-[#eee5ee]" />{text.child}</span>

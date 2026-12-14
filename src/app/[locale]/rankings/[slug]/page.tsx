@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
-import { SiteHeader } from "@/components/site-header";
+import { PageShell } from "@/components/page-shell";
+import { RankBadge } from "@/components/rank-badge";
 import { ShareBar } from "@/components/share-bar";
 import { isLocale, type Locale } from "@/lib/i18n";
 import {
@@ -179,11 +180,8 @@ export default async function RankingPage({ params }: Props) {
       : "";
 
     return (
-      <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }} />
-        <SiteHeader locale={locale} path={`/rankings/${slug}`} />
-        <main className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6">
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8">
+      <PageShell locale={locale} path={`/rankings/${slug}`} jsonLd={breadcrumbJsonLd} mainClassName="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6">
+          <section className="panel">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
                 Hakone Ekiden All-Time Records
@@ -237,18 +235,8 @@ export default async function RankingPage({ params }: Props) {
                   const accent = row.organization ? getTasukiTheme(row.organization.nameJa, row.organization.type) : null;
                   return (
                     <tr key={row.id} className="transition hover:bg-slate-50/70">
-                      <td className="py-3 pr-3 font-mono text-xs font-semibold tabular-nums text-slate-500">
-                        <span
-                          className={`inline-flex h-6 w-6 items-center justify-center rounded-full ${
-                            idx === 0
-                              ? "bg-[#0c1117] text-white"
-                              : idx < 3
-                                ? "bg-slate-200/80 text-[#0c1117]"
-                                : "text-slate-500"
-                          }`}
-                        >
-                          {idx + 1}
-                        </span>
+                      <td className="py-3 pr-3">
+                        <RankBadge rank={idx + 1} variant="circle" />
                       </td>
                       <td className="py-3 pr-3">
                         <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/players/${row.person.slug}`}>
@@ -286,19 +274,15 @@ export default async function RankingPage({ params }: Props) {
               </tbody>
             </table>
           </section>
-        </main>
-      </div>
+      </PageShell>
     );
   }
 
   // PB Ranking
   const records = await getPersonalBestRankingData(pbSpec!.discipline);
   return (
-    <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }} />
-      <SiteHeader locale={locale} path={`/rankings/${slug}`} />
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6">
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8">
+    <PageShell locale={locale} path={`/rankings/${slug}`} jsonLd={breadcrumbJsonLd} mainClassName="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6">
+        <section className="panel">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
               Personal Best Rankings
@@ -383,7 +367,6 @@ export default async function RankingPage({ params }: Props) {
             </tbody>
           </table>
         </section>
-      </main>
-    </div>
+    </PageShell>
   );
 }

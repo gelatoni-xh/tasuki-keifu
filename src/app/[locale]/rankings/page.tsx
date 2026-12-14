@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Trophy } from "lucide-react";
-import { SiteHeader } from "@/components/site-header";
+import { PageShell } from "@/components/page-shell";
+import { RankBadge } from "@/components/rank-badge";
 import { ShareBar } from "@/components/share-bar";
 import { isLocale, type Locale } from "@/lib/i18n";
 import {
@@ -195,12 +196,8 @@ export default async function RankingsIndexPage({ params }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <SiteHeader locale={locale} path="/rankings" />
-
-      <main className="mx-auto max-w-6xl space-y-10 px-4 py-10 sm:px-6">
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8">
+    <PageShell locale={locale} path="/rankings" jsonLd={jsonLd} mainClassName="mx-auto max-w-6xl space-y-10 px-4 py-10 sm:px-6">
+        <section className="panel">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-3xl">
               <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
@@ -248,15 +245,7 @@ export default async function RankingsIndexPage({ params }: Props) {
                         return (
                           <li key={row.id} className="flex items-center justify-between gap-3 py-2.5">
                             <div className="flex min-w-0 items-center gap-2.5">
-                              <span
-                                className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold ${
-                                  idx === 0
-                                    ? "bg-[#0c1117] text-white"
-                                    : "bg-slate-100 text-slate-600"
-                                }`}
-                              >
-                                {idx + 1}
-                              </span>
+                              <RankBadge rank={idx + 1} variant="circle" />
                               <div className="min-w-0">
                                 <Link
                                   href={`/${locale}/players/${row.person.slug}`}
@@ -394,7 +383,6 @@ export default async function RankingsIndexPage({ params }: Props) {
             <ArrowRight className="h-4 w-4 shrink-0 text-emerald-400 transition group-hover:translate-x-0.5" />
           </Link>
         </section>
-      </main>
-    </div>
+    </PageShell>
   );
 }
