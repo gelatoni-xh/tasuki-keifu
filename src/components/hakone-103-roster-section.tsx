@@ -1,0 +1,506 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "@/components/app-link";
+import { ChevronDown, ChevronUp, GraduationCap, Search, Users } from "lucide-react";
+import type { Locale } from "@/lib/i18n";
+import type { Hakone103HighSchoolPipeline, Hakone103TeamEntry } from "@/lib/seo-hubs";
+import { getTasukiTheme } from "@/lib/tasuki-colors";
+
+type Props = {
+  locale: Locale;
+  totalRunners: number;
+  totalTeams: number;
+  totalHighSchools: number;
+  teams: Hakone103TeamEntry[];
+  highSchoolPipelines: Hakone103HighSchoolPipeline[];
+};
+
+const COPY: Record<
+  Locale,
+  {
+    badge: string;
+    title: string;
+    subtitle: (teams: number, runners: number, schools: number) => string;
+    tabPipeline: string;
+    tabRoster: string;
+    pipelineTitle: string;
+    pipelineNote: string;
+    runnersUnit: (n: number) => string;
+    gradeLabel: (g: number) => string;
+    searchPlaceholder: string;
+    colAthlete: string;
+    colGrade: string;
+    colHighSchool: string;
+    col10000: string;
+    col5000: string;
+    colHalf: string;
+    captain: string;
+    showRunners: string;
+    hideRunners: string;
+  }
+> = {
+  ja: {
+    badge: "103RD HAKONE EKIDEN 2027 · ENTRY & PIPELINE",
+    title: "第103回箱根駅伝 全21校エントリー＆出身高校ランキング",
+    subtitle: (t, r, s) => `公式チームエントリー全${t}校・${r}名（出身高校${s}校）の高校→大学系譜を完全収録。`,
+    tabPipeline: "出身高校ランキング",
+    tabRoster: "全21校エントリー一覧",
+    pipelineTitle: "箱根103回 出身高校別エントリー人数 TOP25",
+    pipelineNote: "高校をクリックすると、どの大学にどの選手が進学したか一覧で確認できます。",
+    runnersUnit: (n) => `${n}名`,
+    gradeLabel: (g) => `${g}年`,
+    searchPlaceholder: "選手名・高校名で絞り込み...",
+    colAthlete: "選手",
+    colGrade: "学年",
+    colHighSchool: "出身高校",
+    col10000: "10000m PB",
+    col5000: "5000m PB",
+    colHalf: "ハーフ PB",
+    captain: "主将",
+    showRunners: "内訳を見る",
+    hideRunners: "閉じる",
+  },
+  zh: {
+    badge: "103RD HAKONE EKIDEN 2027 · ENTRY & PIPELINE",
+    title: "第103回箱根驿传 全21校官方名单 ＆ 出身高校输送榜",
+    subtitle: (t, r, s) => `收录公式团队报名 ${t} 校・${r} 名选手（来自 ${s} 所高中）的完整“高中 → 大学”系谱。`,
+    tabPipeline: "出身高校输送榜",
+    tabRoster: "全21校报名名单",
+    pipelineTitle: "第103回箱根 出身高校输送人数 TOP 25",
+    pipelineNote: "点击任意名门高中，即可展开查看本届所有入围箱根的毕业生及其所属大学。",
+    runnersUnit: (n) => `${n}人`,
+    gradeLabel: (g) => `大${g}`,
+    searchPlaceholder: "按选手名或出身高校筛选...",
+    colAthlete: "选手",
+    colGrade: "年级",
+    colHighSchool: "出身高校",
+    col10000: "10000m PB",
+    col5000: "5000m PB",
+    colHalf: "半马 PB",
+    captain: "主将",
+    showRunners: "展开名单",
+    hideRunners: "收起",
+  },
+  "zh-Hant": {
+    badge: "103RD HAKONE EKIDEN 2027 · ENTRY & PIPELINE",
+    title: "第103回箱根驛傳 全21校官方名單 ＆ 出身高校輸送榜",
+    subtitle: (t, r, s) => `收錄官方團隊報名 ${t} 校・${r} 名選手（來自 ${s} 所高中）的完整「高中 → 大學」系譜。`,
+    tabPipeline: "出身高校輸送榜",
+    tabRoster: "全21校報名名單",
+    pipelineTitle: "第103回箱根 出身高校輸送人數 TOP 25",
+    pipelineNote: "點擊任意名門高中，即可展開查看本屆所有入圍箱根的畢業生與所屬大學。",
+    runnersUnit: (n) => `${n}人`,
+    gradeLabel: (g) => `大${g}`,
+    searchPlaceholder: "依選手名或出身高校篩選...",
+    colAthlete: "選手",
+    colGrade: "年級",
+    colHighSchool: "出身高校",
+    col10000: "10000m PB",
+    col5000: "5000m PB",
+    colHalf: "半馬 PB",
+    captain: "主將",
+    showRunners: "展開名單",
+    hideRunners: "收起",
+  },
+  ko: {
+    badge: "103RD HAKONE EKIDEN 2027 · ENTRY & PIPELINE",
+    title: "제103회 하코네 역전 21개교 공식 엔트리 & 출신 고교 랭킹",
+    subtitle: (t, r, s) => `공식 엔트리 ${t}개 팀 ${r}명(${s}개 출신 고교)의 고교→대학 계보를 한눈에 확인하세요.`,
+    tabPipeline: "출신 고교 랭킹",
+    tabRoster: "21개교 엔트리",
+    pipelineTitle: "제103회 하코네 출신 고교별 배출 인원 TOP 25",
+    pipelineNote: "고교를 클릭하면 해당 고교 출신 엔트리 선수와 진학 대학을 바로 확인할 수 있습니다.",
+    runnersUnit: (n) => `${n}명`,
+    gradeLabel: (g) => `${g}학년`,
+    searchPlaceholder: "선수명 또는 고교명 검색...",
+    colAthlete: "선수",
+    colGrade: "학년",
+    colHighSchool: "출신 고교",
+    col10000: "10000m PB",
+    col5000: "5000m PB",
+    colHalf: "하프 PB",
+    captain: "주장",
+    showRunners: "선수 보기",
+    hideRunners: "접기",
+  },
+  en: {
+    badge: "103RD HAKONE EKIDEN 2027 · ENTRY & PIPELINE",
+    title: "103rd Hakone Ekiden: 21-Team Official Roster & High School Pipeline",
+    subtitle: (t, r, s) => `Full High School → University genealogy across ${t} teams, ${r} entered runners, and ${s} feeder high schools.`,
+    tabPipeline: "High School Pipeline",
+    tabRoster: "21-Team Rosters",
+    pipelineTitle: "Top 25 Feeder High Schools — 103rd Hakone Ekiden",
+    pipelineNote: "Click any high school to expand all entered alumni and their destination universities.",
+    runnersUnit: (n) => `${n}`,
+    gradeLabel: (g) => `Yr ${g}`,
+    searchPlaceholder: "Filter by runner or high school...",
+    colAthlete: "Runner",
+    colGrade: "Year",
+    colHighSchool: "High School",
+    col10000: "10000m PB",
+    col5000: "5000m PB",
+    colHalf: "Half PB",
+    captain: "CPT",
+    showRunners: "Runners",
+    hideRunners: "Hide",
+  },
+};
+
+function pickName(
+  item: { nameJa: string; nameZh?: string | null; nameEn?: string | null },
+  locale: Locale,
+): string {
+  if (locale === "en") return item.nameEn || item.nameJa;
+  if (locale === "zh") return item.nameZh || item.nameJa;
+  return item.nameJa;
+}
+
+export function Hakone103RosterSection({
+  locale,
+  totalRunners,
+  totalTeams,
+  totalHighSchools,
+  teams,
+  highSchoolPipelines,
+}: Props) {
+  const c = COPY[locale];
+  const [activeTab, setActiveTab] = useState<"pipeline" | "roster">("pipeline");
+  const [selectedTeamSlug, setSelectedTeamSlug] = useState<string>(teams[0]?.slug ?? "");
+  const [expandedHsSlug, setExpandedHsSlug] = useState<string | null>(highSchoolPipelines[0]?.slug ?? null);
+  const [query, setQuery] = useState("");
+
+  const maxPipelineCount = highSchoolPipelines[0]?.runnerCount ?? 1;
+
+  const selectedTeam = useMemo(
+    () => teams.find((t) => t.slug === selectedTeamSlug) ?? teams[0] ?? null,
+    [teams, selectedTeamSlug],
+  );
+
+  const filteredRunners = useMemo(() => {
+    if (!selectedTeam) return [];
+    const q = query.trim().toLowerCase();
+    if (!q) return selectedTeam.runners;
+    return selectedTeam.runners.filter((r) => {
+      const hay = [
+        r.nameJa,
+        r.nameZh ?? "",
+        r.nameEn ?? "",
+        r.displayNameKana ?? "",
+        r.highSchool?.nameJa ?? "",
+        r.realUniversity?.nameJa ?? "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [selectedTeam, query]);
+
+  if (teams.length === 0) return null;
+
+  const selectedTheme = selectedTeam ? getTasukiTheme(selectedTeam.nameJa, selectedTeam.type) : null;
+
+  return (
+    <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-8">
+      <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-end">
+        <div>
+          <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">{c.badge}</p>
+          <h2 className="mt-1.5 text-xl font-extrabold tracking-tight text-[#0c1117] sm:text-2xl">{c.title}</h2>
+          <p className="mt-1.5 text-sm text-slate-600">{c.subtitle(totalTeams, totalRunners, totalHighSchools)}</p>
+        </div>
+
+        <div className="inline-flex shrink-0 rounded-full border border-slate-200 bg-slate-100/80 p-1">
+          <button
+            type="button"
+            onClick={() => setActiveTab("pipeline")}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+              activeTab === "pipeline"
+                ? "bg-[#0c1117] text-white shadow-xs"
+                : "text-slate-600 hover:text-[#0c1117]"
+            }`}
+          >
+            <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
+            {c.tabPipeline}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("roster")}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+              activeTab === "roster"
+                ? "bg-[#0c1117] text-white shadow-xs"
+                : "text-slate-600 hover:text-[#0c1117]"
+            }`}
+          >
+            <Users className="h-3.5 w-3.5" aria-hidden="true" />
+            {c.tabRoster}
+          </button>
+        </div>
+      </div>
+
+      {activeTab === "pipeline" ? (
+        <div className="mt-6 space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-sm font-bold text-[#0c1117]">{c.pipelineTitle}</h3>
+            <p className="text-xs text-slate-500">{c.pipelineNote}</p>
+          </div>
+
+          <div className="divide-y divide-slate-100 rounded-xl border border-slate-200/80">
+            {highSchoolPipelines.map((hs, idx) => {
+              const isOpen = expandedHsSlug === hs.slug;
+              const hsTheme = getTasukiTheme(hs.nameJa, "high_school");
+              const pct = Math.max(10, Math.round((hs.runnerCount / maxPipelineCount) * 100));
+
+              return (
+                <div key={hs.slug} className="bg-white first:rounded-t-xl last:rounded-b-xl">
+                  <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <span
+                        className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold tabular-nums ${
+                          idx === 0
+                            ? "bg-[#0c1117] text-white"
+                            : idx < 3
+                              ? "bg-slate-200 text-[#0c1117]"
+                              : "bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        {idx + 1}
+                      </span>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            href={`/${locale}/organizations/${hs.slug}`}
+                            className="font-bold text-[#0c1117] hover:underline"
+                          >
+                            {pickName(hs, locale)}
+                          </Link>
+                          {hs.prefecture ? (
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-500">
+                              {hs.prefecture}
+                            </span>
+                          ) : null}
+                        </div>
+
+                        <div className="mt-1.5 flex items-center gap-2.5">
+                          <div className="h-2 w-full max-w-[200px] overflow-hidden rounded-full bg-slate-100">
+                            <div
+                              className="h-full rounded-full transition-all"
+                              style={{ width: `${pct}%`, backgroundColor: hsTheme.primary }}
+                            />
+                          </div>
+                          <span className="font-mono text-xs font-extrabold tabular-nums text-[#0c1117]">
+                            {c.runnersUnit(hs.runnerCount)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 sm:max-w-[46%] sm:justify-end">
+                      {hs.destinations.slice(0, 4).map((d) => {
+                        const tTheme = getTasukiTheme(d.teamNameJa, "university");
+                        return (
+                          <span
+                            key={d.teamSlug}
+                            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700"
+                          >
+                            <span
+                              className="h-2 w-2 rounded-full"
+                              style={{ backgroundColor: tTheme.primary }}
+                              aria-hidden="true"
+                            />
+                            {pickName({ nameJa: d.teamNameJa, nameZh: d.teamNameZh, nameEn: d.teamNameEn }, locale)}
+                            {d.count > 1 ? ` ×${d.count}` : ""}
+                          </span>
+                        );
+                      })}
+                      {hs.destinations.length > 4 ? (
+                        <span className="text-[11px] font-medium text-slate-400">
+                          +{hs.destinations.length - 4}
+                        </span>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => setExpandedHsSlug(isOpen ? null : hs.slug)}
+                        className="ml-1 inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-[#0c1117] hover:text-[#0c1117]"
+                      >
+                        {isOpen ? c.hideRunners : c.showRunners}
+                        {isOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {isOpen ? (
+                    <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-3">
+                      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                        {hs.runners.map((r) => {
+                          const uTheme = getTasukiTheme(r.teamNameJa, "university");
+                          return (
+                            <Link
+                              key={`${hs.slug}-${r.personSlug}`}
+                              href={`/${locale}/players/${r.personSlug}`}
+                              className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-white px-3 py-2 text-xs transition hover:border-[#0c1117]"
+                            >
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 font-bold text-[#0c1117]">
+                                  <span
+                                    className="h-2 w-2 shrink-0 rounded-full"
+                                    style={{ backgroundColor: uTheme.primary }}
+                                  />
+                                  <span className="truncate">{pickName(r, locale)}</span>
+                                  {r.grade ? (
+                                    <span className="shrink-0 font-normal text-slate-400">{c.gradeLabel(r.grade)}</span>
+                                  ) : null}
+                                </div>
+                                <div className="mt-0.5 truncate text-[11px] text-slate-500">
+                                  {pickName({ nameJa: r.teamNameJa, nameZh: r.teamNameZh, nameEn: r.teamNameEn }, locale)}
+                                </div>
+                              </div>
+                              {r.pb10000 ? (
+                                <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums text-slate-600">
+                                  {r.pb10000}
+                                </span>
+                              ) : null}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="mt-6 space-y-5">
+          {/* 21-Team Selector Pills */}
+          <div className="flex flex-wrap gap-1.5">
+            {teams.map((team) => {
+              const active = team.slug === selectedTeam?.slug;
+              const tTheme = getTasukiTheme(team.nameJa, team.type);
+              return (
+                <button
+                  key={team.slug}
+                  type="button"
+                  onClick={() => {
+                    setSelectedTeamSlug(team.slug);
+                    setQuery("");
+                  }}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                    active
+                      ? "bg-[#0c1117] text-white shadow-xs"
+                      : "border border-slate-200 bg-white text-slate-700 hover:border-[#0c1117] hover:text-[#0c1117]"
+                  }`}
+                >
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: active ? "#ffffff" : tTheme.primary }}
+                    aria-hidden="true"
+                  />
+                  <span>{pickName(team, locale)}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {selectedTeam ? (
+            <div className="overflow-hidden rounded-xl border border-slate-200/90">
+              <div
+                className="flex flex-col justify-between gap-3 border-b border-slate-200 bg-slate-50/80 px-4 py-3.5 sm:flex-row sm:items-center"
+                style={{ borderLeft: `6px solid ${selectedTheme?.primary ?? "#0c1117"}` }}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Link
+                    href={`/${locale}/organizations/${selectedTeam.slug}`}
+                    className="text-base font-extrabold text-[#0c1117] hover:underline"
+                  >
+                    {pickName(selectedTeam, locale)}
+                  </Link>
+                  <span className="rounded-full bg-[#0c1117] px-2.5 py-0.5 font-mono text-[11px] font-bold text-white">
+                    {c.runnersUnit(selectedTeam.runners.length)}
+                  </span>
+                </div>
+
+                <div className="flex w-full items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 sm:w-60">
+                  <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={c.searchPlaceholder}
+                    className="min-w-0 flex-1 bg-transparent text-xs text-[#0c1117] outline-none placeholder:text-slate-400"
+                  />
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-white text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      <th className="py-2.5 pl-4 pr-3">{c.colAthlete}</th>
+                      <th className="py-2.5 pr-3">{c.colGrade}</th>
+                      <th className="py-2.5 pr-3">{c.colHighSchool}</th>
+                      <th className="py-2.5 pr-3 text-right">{c.col10000}</th>
+                      <th className="py-2.5 pr-3 text-right">{c.col5000}</th>
+                      <th className="py-2.5 pr-4 text-right">{c.colHalf}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 bg-white">
+                    {filteredRunners.map((r) => (
+                      <tr key={r.personId} className="transition hover:bg-slate-50/70">
+                        <td className="py-2.5 pl-4 pr-3">
+                          <div className="flex items-center gap-1.5">
+                            <Link
+                              href={`/${locale}/players/${r.slug}`}
+                              className="font-semibold text-[#0c1117] hover:underline"
+                            >
+                              {pickName(r, locale)}
+                            </Link>
+                            {r.isCaptain ? (
+                              <span className="rounded bg-[#0c1117] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                {c.captain}
+                              </span>
+                            ) : null}
+                            {r.realUniversity ? (
+                              <span className="text-xs text-slate-500">
+                                ({pickName(r.realUniversity, locale)})
+                              </span>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td className="py-2.5 pr-3 text-xs font-medium text-slate-600">
+                          {r.grade ? c.gradeLabel(r.grade) : "—"}
+                        </td>
+                        <td className="py-2.5 pr-3 text-xs">
+                          {r.highSchool ? (
+                            <Link
+                              href={`/${locale}/organizations/${r.highSchool.slug}`}
+                              className="text-slate-700 hover:text-[#0c1117] hover:underline"
+                            >
+                              {pickName(r.highSchool, locale)}
+                            </Link>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="py-2.5 pr-3 text-right font-mono text-xs font-semibold tabular-nums text-[#0c1117]">
+                          {r.pb10000 ?? <span className="text-slate-300">—</span>}
+                        </td>
+                        <td className="py-2.5 pr-3 text-right font-mono text-xs tabular-nums text-slate-600">
+                          {r.pb5000 ?? <span className="text-slate-300">—</span>}
+                        </td>
+                        <td className="py-2.5 pr-4 text-right font-mono text-xs tabular-nums text-slate-600">
+                          {r.pbHalf ?? <span className="text-slate-300">—</span>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      )}
+    </section>
+  );
+}

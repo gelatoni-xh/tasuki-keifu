@@ -207,7 +207,27 @@ export default async function HomePage({ params }: HomePageProps) {
                       : "2026–2027 駅伝特集・大学比較"}
             </h2>
           </div>
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Link
+              href={`/${locale}/play/grid`}
+              className="group flex items-center justify-between gap-3 rounded-xl border border-[#0c1117] bg-[#0c1117] p-4 text-white transition hover:-translate-y-0.5 hover:bg-slate-900 hover:shadow-md"
+            >
+              <div>
+                <p className="stat-num font-mono text-[0.7rem] font-bold text-emerald-400">DAILY 3×3 QUIZ</p>
+                <p className="mt-1 text-sm font-extrabold text-white">
+                  {locale === "zh"
+                    ? "襷グリッド · 每日九宫格"
+                    : locale === "zh-Hant"
+                      ? "襷グリッド · 每日九宮格"
+                      : locale === "ko"
+                        ? "타스키 그리드 · 3×3 퀴즈"
+                        : locale === "en"
+                          ? "Tasuki Grid · Daily 3×3"
+                          : "襷グリッド · 毎日3×3クイズ"}
+                </p>
+              </div>
+              <ArrowRight className="h-4 w-4 shrink-0 text-emerald-400 transition group-hover:translate-x-0.5" aria-hidden="true" />
+            </Link>
             <Link
               href={`/${locale}/hubs/hakone-2027`}
               className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:-translate-y-0.5 hover:border-[#0c1117] hover:bg-white hover:shadow-xs"
