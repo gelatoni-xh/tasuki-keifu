@@ -823,7 +823,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                       const pbMetaLine = [formatDate(pb.achievedOn), pb.competitionName, pb.venue]
                         .filter(Boolean)
                         .join(" / ");
-                      const hasPublicSource = isPublicSource(pb.source);
+                      const publicSource = isPublicSource(pb.source) ? pb.source : null;
                       return (
                         <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5" key={pb.id}>
                           <p className="font-mono text-[0.7rem] font-bold uppercase tracking-[0.12em] text-slate-500">
@@ -831,13 +831,13 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                           </p>
                           <p className="stat-num mt-1.5 font-mono text-2xl font-extrabold text-[#0c1117]">{pb.mark}</p>
                           <div className="mt-2 space-y-1 text-xs leading-5 text-slate-600">
-                            {pbMetaLine || !hasPublicSource ? (
+                            {pbMetaLine || !publicSource ? (
                               <p>{pbMetaLine || dictionary.common.emptyDash}</p>
                             ) : null}
-                            {hasPublicSource ? (
+                            {publicSource ? (
                               <p className="truncate">
                                 <span className="mr-1.5 text-slate-400">{dictionary.players.source}</span>
-                                <SourceLink source={pb.source} />
+                                <SourceLink source={publicSource} />
                               </p>
                             ) : null}
                           </div>
