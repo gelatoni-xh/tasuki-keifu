@@ -91,7 +91,7 @@ export async function generateMetadata({ params, searchParams }: CompetitionEdit
     }),
   );
 
-  if (!edition) {
+  if (!edition || !edition.isListed) {
     return {};
   }
 
@@ -243,12 +243,12 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
     notFound();
   }
 
-  if (!isPublicCompetitionType(edition.competition.type)) {
+  if (!isPublicCompetitionType(edition.competition.type) || !edition.isListed) {
     pageLogger.info("page_not_found", {
       path: `/${locale}/competitions/${slug}`,
       locale,
       slug,
-      reason: "competition_not_public",
+      reason: edition.isListed ? "competition_not_public" : "competition_unlisted",
       competition_type: edition.competition.type,
     });
     notFound();

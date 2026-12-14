@@ -155,6 +155,11 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
         orderBy: [{ startDate: "desc" }, { startYear: "desc" }],
       },
       teamCompetitionResults: {
+        where: {
+          competitionEdition: {
+            isListed: true,
+          },
+        },
         include: {
           competitionEdition: {
             include: {
