@@ -173,4 +173,7 @@ test("observability graph reflects unknown org lookup and zero-dispute cross-che
   assert.ok(zhGraph.includes("prepare_cross_check -. \"无争议规则直通\" .-> finalize_normalization"));
   const orgRules = graphNode("organization_rules");
   assert.ok(orgRules.checks?.some((line) => line[0].includes("unknown 先按规范名与别名精确检索已有正式组织")));
+  const llmCross = graphNode("llm_cross");
+  assert.ok(llmCross.trigger?.[0].includes("干净组织且仅剩待深研/已排除项时跳过"));
+  assert.ok(llmCross.trigger?.[1].includes("clean-org unresolved/distinct-only chunks"));
 });
