@@ -23,6 +23,7 @@ export async function GET() {
     "",
     "## Seasonal Hubs (Available in /ja, /zh, /zh-Hant, /ko, /en)",
     `- 103rd Hakone Ekiden 2027 Hub (21 teams, rosters, high-school pipelines): ${buildLocalizedUrl("ja", "/hubs/hakone-2027")}`,
+    `- 71st New Year Ekiden 2027 Hub (37 corporate teams, rosters, university pipelines): ${buildLocalizedUrl("ja", "/hubs/new-year-ekiden-2027")}`,
     "",
     "## Verified All-Time Rankings (Official Records)",
     `- All-Time Rankings Index (Japan PB Top 50 & Hakone Legs 1–10): ${buildLocalizedUrl("ja", "/rankings")}`,

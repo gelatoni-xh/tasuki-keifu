@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { isLocale } from "@/lib/i18n";
 import { localizeOrganizationName } from "@/lib/entity-localization";
 import { buildOgOptions, getOgBrandSubtitle, loadOgFonts, OG_CONTENT_TYPE, OG_SIZE } from "@/lib/og-image";
-import { getHakone2027HubData, isSeoHubSlug } from "@/lib/seo-hubs";
+import { getHakone2027HubData, getNewYearEkiden2027HubData, isSeoHubSlug } from "@/lib/seo-hubs";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
 
 export const size = OG_SIZE;
@@ -45,6 +45,33 @@ export default async function HubOgImage({
               ? "Seeded Top 10 · Qualifier Advancers · Leg 1–10 Records"
               : "シード10校 · 第103回予選会通過校 · 1〜10区歴代記録";
     pills = data.seededTeams.slice(0, 5).map((row) => ({
+      name: `${row.finalRank}. ${localizeOrganizationName(row.organization, locale)}`,
+      color: getTasukiTheme(row.organization.nameJa, row.organization.type).primary,
+    }));
+  } else if (isSeoHubSlug(slug) && slug === "new-year-ekiden-2027") {
+    const data = await getNewYearEkiden2027HubData();
+    dateBadge = "2027.01.01 · GUNMA";
+    title =
+      locale === "zh"
+        ? "第71届新年驿传 2027 专题"
+        : locale === "zh-Hant"
+          ? "第71屆新年驛傳 2027 專題"
+          : locale === "ko"
+            ? "제71회 뉴이어 역전 2027 특집"
+            : locale === "en"
+              ? "71st New Year Ekiden 2027 Hub"
+              : "第71回ニューイヤー駅伝 2027 特集";
+    subline =
+      locale === "zh"
+        ? "全国6大地区 37 支实业团 · 出身大学输送榜 · 前7人平均PB"
+        : locale === "zh-Hant"
+          ? "全國6大地區 37 支實業團 · 出身大學輸送榜 · 前7人平均PB"
+          : locale === "ko"
+            ? "전국 6개 지역 37개 실업팀 · 출신 대학 랭킹 · 상위 7명 평균 PB"
+            : locale === "en"
+              ? "37 Corporate Teams · University Pipeline · Top-7 Avg PB"
+              : "全国6地区 37チーム · 出身大学ランキング · 上位7人平均PB";
+    pills = data.top8Teams.slice(0, 5).map((row) => ({
       name: `${row.finalRank}. ${localizeOrganizationName(row.organization, locale)}`,
       color: getTasukiTheme(row.organization.nameJa, row.organization.type).primary,
     }));

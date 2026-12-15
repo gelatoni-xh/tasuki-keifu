@@ -1,6 +1,12 @@
 import type { EventDiscipline } from "@prisma/client";
 import { getScopeVersion } from "@/lib/cache-invalidation";
 import { getUniversityMembership, inferCurrentUniversityGrade } from "@/lib/membership";
+import {
+  inferNewYear71Region,
+  type NewYear71EntryRunner,
+  type NewYear71TeamEntry,
+  type NewYear71UniversityPipeline,
+} from "@/lib/new-year-71-diagnostics";
 import { prisma } from "@/lib/prisma";
 import { getCachedValue } from "@/lib/server-cache";
 
@@ -16,7 +22,7 @@ export const ENABLE_HAKONE_LEG_RANKINGS = true;
 export const ENABLE_PB_RANKINGS = true;
 export const ENABLE_PUBLIC_RANKINGS = ENABLE_HAKONE_LEG_RANKINGS || ENABLE_PB_RANKINGS;
 
-export const SEO_HUB_SLUGS = ["hakone-2027"] as const;
+export const SEO_HUB_SLUGS = ["hakone-2027", "new-year-ekiden-2027"] as const;
 export type SeoHubSlug = (typeof SEO_HUB_SLUGS)[number];
 
 export const HAKONE_LEG_RANKING_SLUGS = [
@@ -614,6 +620,229 @@ export async function getHakone103EntryData() {
       totalHighSchools: highSchoolPipelines.length,
       teams,
       highSchoolPipelines: highSchoolPipelines.slice(0, 25),
+    };
+  });
+}
+
+export async function getNewYearEkiden2027HubData() {
+  const scopeVersion = await getScopeVersion("competition-detail");
+  return getCachedValue(`seo-hub:new-year-ekiden-2027:v1:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
+    const editions = await prisma.competitionEdition.findMany({
+      where: { isListed: true, slug: { startsWith: "new-year-ekiden-" } },
+      include: {
+        competition: true,
+        teamCompetitionResults: {
+          where: { finalRank: { not: null } },
+          include: { organization: true },
+          orderBy: { finalRank: "asc" },
+          take: 45,
+        },
+      },
+      orderBy: [{ editionNumber: "desc" }, { year: "desc" }],
+      take: 10,
+    });
+
+    const latestEdition = editions[0] ?? null;
+    const top8Teams = latestEdition?.teamCompetitionResults.slice(0, 8) ?? [];
+
+    return {
+      editions,
+      latestEdition,
+      top8Teams,
+    };
+  });
+}
+
+export async function getNewYear71EntryData(lastYearRankBySlug: Record<string, number> = {}) {
+  const scopeVersion = await getScopeVersion("competition-detail");
+  return getCachedValue(`seo-hub:new-year-71-entries:v1:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
+    const rows = await prisma.raceResult.findMany({
+      where: {
+        race: { slug: "new-year-ekiden-71-team-entry" },
+      },
+      include: {
+        organization: true,
+        person: {
+          include: {
+            memberships: {
+              include: { organization: true },
+            },
+            personalBests: {
+              where: { discipline: { in: ["m5000", "m10000", "half_marathon"] } },
+              orderBy: { markMillis: "asc" },
+            },
+          },
+        },
+      },
+    });
+
+    const teamMap = new Map<string, NewYear71TeamEntry>();
+    const univMap = new Map<
+      string,
+      {
+        slug: string;
+        nameJa: string;
+        nameZh: string | null;
+        nameEn: string | null;
+        seenPersons: Set<string>;
+        destMap: Map<string, { teamSlug: string; teamNameJa: string; teamNameZh: string | null; teamNameEn: string | null; count: number }>;
+        runners: NewYear71UniversityPipeline["runners"];
+      }
+    >();
+
+    for (const row of rows) {
+      const team = row.organization;
+      if (!team) continue;
+
+      const univMembership = row.person.memberships.find((m) => m.organization.type === "university");
+      const hsMembership = row.person.memberships.find((m) => m.organization.type === "high_school");
+      const corpMembership = row.person.memberships.find(
+        (m) => m.organization.id === team.id || m.organization.type === "corporate_team",
+      );
+
+      const isRookie =
+        corpMembership?.startYear === 2026 ||
+        univMembership?.endYear === 2026 ||
+        (row.notes ?? "").includes("新人") ||
+        (row.notes ?? "").includes("ルーキー");
+      const isCaptain = (row.notes ?? "").includes("主将") || (row.notes ?? "").includes("キャプテン");
+
+      const pbByDisc = new Map<string, string>();
+      for (const pb of row.person.personalBests) {
+        if (!pbByDisc.has(pb.discipline) && pb.mark) {
+          pbByDisc.set(pb.discipline, pb.mark);
+        }
+      }
+
+      const runner: NewYear71EntryRunner = {
+        personId: row.person.id,
+        slug: row.person.slug,
+        nameJa: row.person.displayNameJa,
+        nameZh: row.person.displayNameZh,
+        nameEn: row.person.displayNameEn,
+        displayNameKana: row.person.displayNameKana,
+        isRookie,
+        isCaptain,
+        teamSlug: team.slug,
+        teamNameJa: team.nameJa,
+        teamNameZh: team.nameZh,
+        teamNameEn: team.nameEn,
+        university: univMembership
+          ? {
+              slug: univMembership.organization.slug,
+              nameJa: univMembership.organization.nameJa,
+              nameZh: univMembership.organization.nameZh,
+              nameEn: univMembership.organization.nameEn,
+            }
+          : null,
+        highSchool: hsMembership
+          ? {
+              slug: hsMembership.organization.slug,
+              nameJa: hsMembership.organization.nameJa,
+              nameZh: hsMembership.organization.nameZh,
+              nameEn: hsMembership.organization.nameEn,
+            }
+          : null,
+        pb5000: pbByDisc.get("m5000") ?? null,
+        pb10000: pbByDisc.get("m10000") ?? null,
+        pbHalf: pbByDisc.get("half_marathon") ?? null,
+      };
+
+      let teamEntry = teamMap.get(team.slug);
+      if (!teamEntry) {
+        teamEntry = {
+          slug: team.slug,
+          nameJa: team.nameJa,
+          nameZh: team.nameZh,
+          nameEn: team.nameEn,
+          type: team.type,
+          region: inferNewYear71Region(team.nameJa),
+          lastYearRank: lastYearRankBySlug[team.slug] ?? null,
+          runners: [],
+        };
+        teamMap.set(team.slug, teamEntry);
+      }
+      if (!teamEntry.runners.some((r) => r.personId === runner.personId)) {
+        teamEntry.runners.push(runner);
+      }
+
+      if (runner.university) {
+        const u = runner.university;
+        let uEntry = univMap.get(u.slug);
+        if (!uEntry) {
+          uEntry = {
+            slug: u.slug,
+            nameJa: u.nameJa,
+            nameZh: u.nameZh,
+            nameEn: u.nameEn,
+            seenPersons: new Set<string>(),
+            destMap: new Map(),
+            runners: [],
+          };
+          univMap.set(u.slug, uEntry);
+        }
+        if (!uEntry.seenPersons.has(runner.personId)) {
+          uEntry.seenPersons.add(runner.personId);
+          const existingDest = uEntry.destMap.get(team.slug);
+          if (existingDest) {
+            existingDest.count += 1;
+          } else {
+            uEntry.destMap.set(team.slug, {
+              teamSlug: team.slug,
+              teamNameJa: team.nameJa,
+              teamNameZh: team.nameZh,
+              teamNameEn: team.nameEn,
+              count: 1,
+            });
+          }
+          uEntry.runners.push({
+            personSlug: runner.slug,
+            nameJa: runner.nameJa,
+            nameZh: runner.nameZh,
+            nameEn: runner.nameEn,
+            isRookie: runner.isRookie,
+            teamSlug: team.slug,
+            teamNameJa: team.nameJa,
+            teamNameZh: team.nameZh,
+            teamNameEn: team.nameEn,
+            pb10000: runner.pb10000,
+          });
+        }
+      }
+    }
+
+    const teams = Array.from(teamMap.values())
+      .sort((a, b) => (a.lastYearRank ?? 999) - (b.lastYearRank ?? 999) || a.nameJa.localeCompare(b.nameJa, "ja"))
+      .map((t) => ({
+        ...t,
+        runners: t.runners.sort(
+          (a, b) =>
+            Number(b.isCaptain) - Number(a.isCaptain) ||
+            Number(b.isRookie) - Number(a.isRookie) ||
+            (a.displayNameKana ?? a.nameJa).localeCompare(b.displayNameKana ?? b.nameJa, "ja"),
+        ),
+      }));
+
+    const universityPipelines: NewYear71UniversityPipeline[] = Array.from(univMap.values())
+      .map((u) => ({
+        slug: u.slug,
+        nameJa: u.nameJa,
+        nameZh: u.nameZh,
+        nameEn: u.nameEn,
+        runnerCount: u.seenPersons.size,
+        destinations: Array.from(u.destMap.values()).sort((a, b) => b.count - a.count || a.teamNameJa.localeCompare(b.teamNameJa, "ja")),
+        runners: u.runners.sort((a, b) => Number(b.isRookie) - Number(a.isRookie) || a.teamNameJa.localeCompare(b.teamNameJa, "ja")),
+      }))
+      .sort((a, b) => b.runnerCount - a.runnerCount || a.nameJa.localeCompare(b.nameJa, "ja"));
+
+    const totalRunners = teams.reduce((sum, t) => sum + t.runners.length, 0);
+
+    return {
+      totalRunners,
+      totalTeams: teams.length,
+      totalUniversities: universityPipelines.length,
+      teams,
+      universityPipelines: universityPipelines.slice(0, 20),
     };
   });
 }

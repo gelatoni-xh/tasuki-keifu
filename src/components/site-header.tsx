@@ -110,6 +110,30 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
                 : "21校エントリー・出身高校ランキング",
     },
     {
+      href: "/hubs/new-year-ekiden-2027",
+      label:
+        locale === "zh"
+          ? "第71届新年驿传 2027"
+          : locale === "zh-Hant"
+            ? "第71屆新年驛傳 2027"
+            : locale === "ko"
+              ? "제71회 뉴이어 역전 2027"
+              : locale === "en"
+                ? "71st New Year Ekiden 2027"
+                : "第71回ニューイヤー駅伝 2027",
+      description:
+        locale === "zh"
+          ? "37支实业团名单・出身大学输送榜"
+          : locale === "zh-Hant"
+            ? "37支實業團名單・出身大學輸送榜"
+            : locale === "ko"
+              ? "37개 실업팀 엔트리・출신 대학 랭킹"
+              : locale === "en"
+                ? "37 corporate teams & university pipeline"
+                : "37チームエントリー・出身大学ランキング",
+      badge: "1/1",
+    },
+    {
       href: "/play/grid",
       label:
         locale === "en"
