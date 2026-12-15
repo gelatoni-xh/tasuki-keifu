@@ -5,6 +5,7 @@ import { ArrowRight, Trophy } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { ShareBar } from "@/components/share-bar";
 import { Hakone103RosterSection } from "@/components/hakone-103-roster-section";
+import { NewYear71RosterSection } from "@/components/new-year-71-roster-section";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { localizeCompetitionEditionName, localizeOrganizationName } from "@/lib/entity-localization";
 import {
@@ -12,6 +13,8 @@ import {
   FEATURED_COMPARE_PAIRS,
   getHakone103EntryData,
   getHakone2027HubData,
+  getNewYear71EntryData,
+  getNewYearEkiden2027HubData,
   HAKONE_LEG_RANKING_SLUGS,
   isSeoHubSlug,
   parseComparePair,
@@ -59,6 +62,43 @@ const HUB_META: Record<SeoHubSlug, Record<Locale, { title: string; description: 
       h1: "103rd Hakone Ekiden 2027 Data Hub",
       badge: "January 2–3, 2027 Special",
       keywords: ["103rd Hakone Ekiden", "Hakone Ekiden 2027", "Hakone Ekiden teams", "Hakone Ekiden results"],
+    },
+  },
+  "new-year-ekiden-2027": {
+    ja: {
+      title: "第71回ニューイヤー駅伝 2027 特集 | 全37チームエントリー・出身大学ランキング・上位7人平均PB",
+      description: "2027年1月1日開催・第71回全日本実業団対抗駅伝（ニューイヤー駅伝2027）総合データハブ。全国6地区37チーム・440名の公式エントリー、出身大学別ランキング、上位7人平均PB比較と歴代優勝チームを一覧で確認できます。",
+      h1: "第71回ニューイヤー駅伝 2027 総合データハブ",
+      badge: "2027年1月1日（元日）9:15 スタート",
+      keywords: ["第71回ニューイヤー駅伝", "ニューイヤー駅伝2027", "ニューイヤー駅伝 エントリー", "実業団駅伝", "出身大学"],
+    },
+    zh: {
+      title: "第71届新年驿传 2027 专题 | 全37队官方名单・出身大学输送榜・前7人平均PB",
+      description: "2027年1月1日举办的第71届全日本实业团对抗驿传（新年驿传2027）综合数据枢纽：汇总全国6大地区37支实业团440人官方名单、出身大学输送榜、前7人平均PB对比与历届冠军。",
+      h1: "第71届新年驿传 2027 综合数据枢纽",
+      badge: "2027年1月1日（元旦）9:15 开跑",
+      keywords: ["第71届新年驿传", "新年驿传2027", "日本实业团驿传", "新年驿传名单"],
+    },
+    "zh-Hant": {
+      title: "第71屆新年驛傳 2027 專題 | 全37隊官方名單・出身大學輸送榜・前7人平均PB",
+      description: "2027年1月1日舉辦的第71屆全日本實業團對抗驛傳（新年驛傳2027）綜合資料樞紐：彙整37隊440人官方名單、出身大學輸送榜、前7人平均PB對比與歷屆冠軍。",
+      h1: "第71屆新年驛傳 2027 綜合資料樞紐",
+      badge: "2027年1月1日（元旦）9:15 開跑",
+      keywords: ["第71屆新年驛傳", "新年驛傳2027", "實業團驛傳"],
+    },
+    ko: {
+      title: "제71회 뉴이어 역전 2027 특집 | 37개 실업팀 엔트리・출신 대학 랭킹・상위 7명 평균 PB",
+      description: "2027년 1월 1일 열리는 제71회 전일본 실업단 대항 역전(뉴이어 역전 2027) 종합 데이터 허브. 전국 6개 지역 37개 팀 440명 엔트리, 출신 대학 랭킹, 상위 7명 평균 PB를 한눈에 확인하세요.",
+      h1: "제71회 뉴이어 역전 2027 종합 데이터 허브",
+      badge: "2027년 1월 1일 9:15 스타트",
+      keywords: ["뉴이어 역전 2027", "제71회 뉴이어 역전", "일본 실업단 역전"],
+    },
+    en: {
+      title: "71st New Year Ekiden 2027 Hub | 37 Corporate Teams, University Pipeline & Top-7 Avg PB",
+      description: "Complete data hub for the 71st All-Japan Corporate Ekiden (New Year Ekiden 2027, Jan 1): 37 teams, 440 entered runners, feeder university rankings, Top-7 average PBs, and 2020–2026 champions.",
+      h1: "71st New Year Ekiden 2027 Data Hub",
+      badge: "January 1, 2027 · Gunma 7 Legs 100km",
+      keywords: ["New Year Ekiden 2027", "71st New Year Ekiden", "All-Japan Corporate Ekiden"],
     },
   },
 };
@@ -434,6 +474,164 @@ export default async function SeoHubPage({ params }: Props) {
               })}
             </div>
           </section>
+      </PageShell>
+    );
+  }
+
+  if (slug === "new-year-ekiden-2027") {
+    const nyData = await getNewYearEkiden2027HubData();
+    const lastYearRankBySlug: Record<string, number> = {};
+    for (const row of nyData.latestEdition?.teamCompetitionResults ?? []) {
+      if (row.finalRank) lastYearRankBySlug[row.organization.slug] = row.finalRank;
+    }
+    const entry71 = await getNewYear71EntryData(lastYearRankBySlug);
+    const defendingChamp = nyData.top8Teams[0]?.organization;
+    const champName = defendingChamp ? localizeOrganizationName(defendingChamp, locale) : "";
+
+    const nySummary =
+      locale === "zh"
+        ? `第71届全日本实业团对抗驿传（新年驿传2027）将于 2027年1月1日（元旦）9:15 在群马县发枪（全7区 100.0km），全国6大地区预选突围的37支实业团・440名选手出战。上届（第70届）冠军为 ${champName}。本届起首次引入前10名「种子权」新规，外援国际区间改为4区或6区二选一。`
+        : locale === "zh-Hant"
+          ? `第71屆全日本實業團對抗驛傳（新年驛傳2027）將於 2027年1月1日（元旦）9:15 在群馬縣開跑（全7區 100.0km），全国6大地區37支實業團出戰。上屆冠軍為 ${champName}，本屆起首次導入前10名「種子權」與4/6區外援區間選擇制。`
+          : locale === "ko"
+            ? `제71회 전일본 실업단 대항 역전(뉴이어 역전 2027)은 2027년 1월 1일 9:15 군마현에서 열립니다(7구간 100.0km, 37개 팀 440명). 직전 우승팀은 ${champName}이며, 이번 대회부터 상위 10개 팀 시드권과 인터내셔널 구간(4구/6구 선택) 규정이 새로 도입됩니다.`
+            : locale === "en"
+              ? `The 71st New Year Ekiden (All-Japan Corporate Ekiden) starts on January 1, 2027 at 9:15 JST in Gunma (7 legs, 100.0 km) with 37 regional qualifiers and 440 entered athletes. Defending champion is ${champName}. New for 2027: Top-10 seeding for next year and flexible International Leg placement (Leg 4 or Leg 6).`
+              : `第71回全日本実業団対抗駅伝（ニューイヤー駅伝2027）は2027年1月1日（元日）9:15に群馬県庁前をスタート（全7区間・100.0km）。全国6地区の予選を突破した37チーム・440名が挑みます。前回覇者は${champName}。今大会から上位10チームへの「シード権」導入およびインターナショナル区間（4区・6区選択制）の新ルールが採用されます。`;
+
+    const top8Title =
+      locale === "zh"
+        ? "上届（第70届）前8名入赏实业团"
+        : locale === "zh-Hant"
+          ? "上屆（第70屆）前8名入賞實業團"
+          : locale === "ko"
+            ? "직전(제70회) 상위 8개 입상 팀"
+            : locale === "en"
+              ? "Previous Edition (70th) Top 8 Teams"
+              : "前回（第70回）上位8チーム入賞結果";
+
+    const nyHistoryTitle =
+      locale === "zh"
+        ? "新年驿传 历届前三名（2020–2026）"
+        : locale === "zh-Hant"
+          ? "新年驛傳 歷屆前三名（2020–2026）"
+          : locale === "ko"
+            ? "뉴이어 역전 역대 톱3 (2020–2026)"
+            : locale === "en"
+              ? "New Year Ekiden Recent Champions (2020–2026)"
+              : "ニューイヤー駅伝 歴代上位3チーム（2020〜2026）";
+
+    return (
+      <PageShell locale={locale} path={`/hubs/${slug}`} jsonLd={breadcrumbJsonLd}>
+        <section className="panel">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">{meta.badge}</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#0c1117] sm:text-4xl">{meta.h1}</h1>
+          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{labels.summaryTitle}</p>
+            <p className="mt-1.5 text-sm leading-7 text-slate-700">{nySummary}</p>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <ShareBar locale={locale} url={buildLocalizedUrl(locale, `/hubs/${slug}`)} title={meta.title} />
+            <Link
+              href={`/${locale}/hubs/hakone-2027`}
+              className="inline-flex items-center gap-2 rounded-full bg-[#0c1117] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-slate-800"
+            >
+              <span>
+                {locale === "zh"
+                  ? "查看第103届箱根驿传 2027 专题"
+                  : locale === "zh-Hant"
+                    ? "查看第103屆箱根驛傳 2027 專題"
+                    : locale === "ko"
+                      ? "제103회 하코네 역전 2027 특집 보기"
+                      : locale === "en"
+                        ? "103rd Hakone Ekiden 2027 Hub"
+                        : "第103回箱根駅伝 2027 特集へ"}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+
+        <NewYear71RosterSection
+          locale={locale}
+          totalRunners={entry71.totalRunners}
+          totalTeams={entry71.totalTeams}
+          totalUniversities={entry71.totalUniversities}
+          teams={entry71.teams}
+          universityPipelines={entry71.universityPipelines}
+        />
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <section className="panel">
+            <h2 className="text-lg font-bold">{top8Title}</h2>
+            <table className="mt-4 w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+                  <th className="py-2 pr-3">{labels.rank}</th>
+                  <th className="py-2 pr-3">{labels.team}</th>
+                  <th className="py-2 text-right">{labels.time}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {nyData.top8Teams.map((row) => (
+                  <tr key={row.id}>
+                    <td className="py-2.5 pr-3 font-semibold tabular-nums">{row.finalRank}</td>
+                    <td className="py-2.5 pr-3">
+                      <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
+                        {localizeOrganizationName(row.organization, locale)}
+                      </Link>
+                    </td>
+                    <td className="py-2.5 text-right font-mono text-xs tabular-nums text-slate-600">{row.finalMark ?? "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+
+          <section className="panel">
+            <h2 className="flex items-center gap-2 text-lg font-bold">
+              <Trophy className="h-5 w-5 text-[#0c1117]" />
+              {nyHistoryTitle}
+            </h2>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+                    <th className="py-2 pr-4">{labels.edition}</th>
+                    <th className="py-2 pr-4">{labels.winner}</th>
+                    <th className="py-2 pr-4">{labels.runnerUp}</th>
+                    <th className="py-2">{labels.third}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {nyData.editions.map((ed) => {
+                    const top3 = ed.teamCompetitionResults.slice(0, 3);
+                    return (
+                      <tr key={ed.id}>
+                        <td className="py-2.5 pr-4">
+                          <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/competitions/${ed.slug}`}>
+                            {localizeCompetitionEditionName(ed, locale)} ({ed.year})
+                          </Link>
+                        </td>
+                        {[0, 1, 2].map((idx) => (
+                          <td key={idx} className="py-2.5 pr-4">
+                            {top3[idx] ? (
+                              <Link className="hover:underline" href={`/${locale}/organizations/${top3[idx].organization.slug}`}>
+                                {localizeOrganizationName(top3[idx].organization, locale)}
+                              </Link>
+                            ) : (
+                              "-"
+                            )}
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
       </PageShell>
     );
   }
