@@ -20,7 +20,8 @@ test("parseMarkToMillis and formatMillisToMark round-trip cleanly", () => {
 
 test("buildHakone103Comparison computes objective team stats, leaders, and grade rankings", () => {
   const makeRunner = (idx: number, teamSlug: string, teamNameJa: string, grade: number, pb10000: string, pbHalf: string) => ({
-    personSlug: `runner-${idx}`,
+    personId: `id-${idx}`,
+    slug: `runner-${idx}`,
     nameJa: `選手${idx}`,
     nameZh: null,
     nameEn: null,

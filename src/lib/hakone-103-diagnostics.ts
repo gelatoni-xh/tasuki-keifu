@@ -228,7 +228,7 @@ export function buildHakone103Comparison(
       const ms = parseMarkToMillis(r.pb10000);
       if (ms !== null && r.pb10000) {
         bucket.runners.push({
-          personSlug: r.personSlug,
+          personSlug: r.slug,
           nameJa: r.nameJa,
           nameZh: r.nameZh,
           nameEn: r.nameEn,
