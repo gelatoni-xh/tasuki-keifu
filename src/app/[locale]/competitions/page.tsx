@@ -10,6 +10,8 @@ import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
 import { publicCompetitionTypes } from "@/lib/public-competitions";
 import { buildLocalizedUrl } from "@/lib/site";
 import { buildDirectoryMetadata, getDirectoryPage } from "@/lib/directory-metadata";
+import { localizeCompetitionEditionName } from "@/lib/entity-localization";
+import { matchesMultilingualQuery } from "@/lib/multilingual-search";
 
 type CompetitionsPageProps = {
   params: Promise<{
@@ -88,14 +90,6 @@ function formatCompetitionEditionDisplayName(edition: {
   return edition.shortName ?? edition.officialName;
 }
 
-function normalizeSearchText(value: string | null | undefined) {
-  return (value ?? "").replace(/\s+/g, "").toLocaleLowerCase();
-}
-
-function includesNormalized(value: string | null | undefined, query: string) {
-  return normalizeSearchText(value).includes(query);
-}
-
 function buildCompetitionsPath(locale: string, params: Record<string, string | number | undefined>) {
   const searchParams = new URLSearchParams();
 
@@ -144,7 +138,6 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
   const dictionary = getDictionary(locale);
   const query = queryParams.q?.trim() ?? "";
   const competitionSlug = queryParams.competition?.trim() ?? "";
-  const normalizedQuery = normalizeSearchText(query);
   const requestedPage = getDirectoryPage(queryParams.page);
   const editions = await prisma.competitionEdition.findMany({
     where: {
@@ -177,13 +170,22 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
   );
   const filteredEditions = editions.filter((edition) => {
     const matchesCompetition = !competitionSlug || edition.competition.slug === competitionSlug;
-    const matchesQuery = !normalizedQuery || [
-      edition.officialName,
-      edition.shortName,
-      edition.competition.nameJa,
-      edition.competition.nameZh,
-      edition.competition.nameEn,
-    ].some((value) => includesNormalized(value, normalizedQuery));
+    const matchesQuery =
+      !query ||
+      matchesMultilingualQuery(
+        [
+          edition.officialName,
+          edition.shortName,
+          edition.slug,
+          edition.competition.nameJa,
+          edition.competition.nameZh,
+          edition.competition.nameEn,
+          localizeCompetitionEditionName(edition, "zh"),
+          localizeCompetitionEditionName(edition, "en"),
+          localizeCompetitionEditionName(edition, "ko"),
+        ],
+        query,
+      );
 
     return matchesCompetition && matchesQuery;
   });
