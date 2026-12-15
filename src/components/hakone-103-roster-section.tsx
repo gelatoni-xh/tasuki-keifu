@@ -2,9 +2,11 @@
 
 import { useMemo, useState } from "react";
 import Link from "@/components/app-link";
-import { ChevronDown, ChevronUp, GraduationCap, Search, Users } from "lucide-react";
+import { Activity, ChevronDown, ChevronUp, GraduationCap, Search, Users } from "lucide-react";
+import { Hakone103PowerDiagnostics } from "@/components/hakone-103-power-diagnostics";
 import type { Locale } from "@/lib/i18n";
 import type { Hakone103HighSchoolPipeline, Hakone103TeamEntry } from "@/lib/seo-hubs";
+import type { TeamSeasonRecord } from "@/lib/hakone-103-diagnostics";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
 
 type Props = {
@@ -14,6 +16,7 @@ type Props = {
   totalHighSchools: number;
   teams: Hakone103TeamEntry[];
   highSchoolPipelines: Hakone103HighSchoolPipeline[];
+  seasonContext?: Record<string, Partial<TeamSeasonRecord>>;
 };
 
 const COPY: Record<
@@ -24,6 +27,7 @@ const COPY: Record<
     subtitle: (teams: number, runners: number, schools: number) => string;
     tabPipeline: string;
     tabRoster: string;
+    tabDiagnostics: string;
     pipelineTitle: string;
     pipelineNote: string;
     runnersUnit: (n: number) => string;
@@ -46,6 +50,7 @@ const COPY: Record<
     subtitle: (t, r, s) => `公式チームエントリー全${t}校・${r}名（出身高校${s}校）の高校→大学系譜を完全収録。`,
     tabPipeline: "出身高校ランキング",
     tabRoster: "全21校エントリー一覧",
+    tabDiagnostics: "21校データ比較",
     pipelineTitle: "箱根103回 出身高校別エントリー人数 TOP25",
     pipelineNote: "高校をクリックすると、どの大学にどの選手が進学したか一覧で確認できます。",
     runnersUnit: (n) => `${n}名`,
@@ -67,6 +72,7 @@ const COPY: Record<
     subtitle: (t, r, s) => `收录公式团队报名 ${t} 校・${r} 名选手（来自 ${s} 所高中）的完整“高中 → 大学”系谱。`,
     tabPipeline: "出身高校输送榜",
     tabRoster: "全21校报名名单",
+    tabDiagnostics: "21校数据对比",
     pipelineTitle: "第103回箱根 出身高校输送人数 TOP 25",
     pipelineNote: "点击任意名门高中，即可展开查看本届所有入围箱根的毕业生及其所属大学。",
     runnersUnit: (n) => `${n}人`,
@@ -88,6 +94,7 @@ const COPY: Record<
     subtitle: (t, r, s) => `收錄官方團隊報名 ${t} 校・${r} 名選手（來自 ${s} 所高中）的完整「高中 → 大學」系譜。`,
     tabPipeline: "出身高校輸送榜",
     tabRoster: "全21校報名名單",
+    tabDiagnostics: "21校資料對比",
     pipelineTitle: "第103回箱根 出身高校輸送人數 TOP 25",
     pipelineNote: "點擊任意名門高中，即可展開查看本屆所有入圍箱根的畢業生與所屬大學。",
     runnersUnit: (n) => `${n}人`,
@@ -109,6 +116,7 @@ const COPY: Record<
     subtitle: (t, r, s) => `공식 엔트리 ${t}개 팀 ${r}명(${s}개 출신 고교)의 고교→대학 계보를 한눈에 확인하세요.`,
     tabPipeline: "출신 고교 랭킹",
     tabRoster: "21개교 엔트리",
+    tabDiagnostics: "21개교 데이터 비교",
     pipelineTitle: "제103회 하코네 출신 고교별 배출 인원 TOP 25",
     pipelineNote: "고교를 클릭하면 해당 고교 출신 엔트리 선수와 진학 대학을 바로 확인할 수 있습니다.",
     runnersUnit: (n) => `${n}명`,
@@ -130,6 +138,7 @@ const COPY: Record<
     subtitle: (t, r, s) => `Full High School → University genealogy across ${t} teams, ${r} entered runners, and ${s} feeder high schools.`,
     tabPipeline: "High School Pipeline",
     tabRoster: "21-Team Rosters",
+    tabDiagnostics: "21-Team Data",
     pipelineTitle: "Top 25 Feeder High Schools — 103rd Hakone Ekiden",
     pipelineNote: "Click any high school to expand all entered alumni and their destination universities.",
     runnersUnit: (n) => `${n}`,
@@ -163,9 +172,10 @@ export function Hakone103RosterSection({
   totalHighSchools,
   teams,
   highSchoolPipelines,
+  seasonContext,
 }: Props) {
   const c = COPY[locale];
-  const [activeTab, setActiveTab] = useState<"roster" | "pipeline">("roster");
+  const [activeTab, setActiveTab] = useState<"roster" | "pipeline" | "diagnostics">("roster");
   const [selectedTeamSlug, setSelectedTeamSlug] = useState<string>(teams[0]?.slug ?? "");
   const [expandedHsSlug, setExpandedHsSlug] = useState<string | null>(highSchoolPipelines[0]?.slug ?? null);
   const [query, setQuery] = useState("");
@@ -209,7 +219,7 @@ export function Hakone103RosterSection({
           <p className="mt-1.5 text-sm text-slate-600">{c.subtitle(totalTeams, totalRunners, totalHighSchools)}</p>
         </div>
 
-        <div className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-slate-100/90 p-1">
+        <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-slate-200 bg-slate-100/90 p-1 sm:inline-flex sm:shrink-0 sm:rounded-full">
           <button
             type="button"
             onClick={() => setActiveTab("roster")}
@@ -243,10 +253,35 @@ export function Hakone103RosterSection({
               TOP25
             </span>
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("diagnostics")}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition ${
+              activeTab === "diagnostics"
+                ? "bg-[#0c1117] text-white shadow-xs"
+                : "border border-amber-200 bg-amber-50/90 text-amber-900 hover:border-amber-300 hover:bg-amber-100/80"
+            }`}
+          >
+            <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{c.tabDiagnostics}</span>
+            <span
+              className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-extrabold leading-none ${
+                activeTab === "diagnostics"
+                  ? "bg-amber-400 text-[#0c1117]"
+                  : "bg-amber-600 text-white"
+              }`}
+            >
+              DATA
+            </span>
+          </button>
         </div>
       </div>
 
-      {activeTab === "pipeline" ? (
+      {activeTab === "diagnostics" ? (
+        <div className="mt-6">
+          <Hakone103PowerDiagnostics locale={locale} teams={teams} seasonContext={seasonContext} />
+        </div>
+      ) : activeTab === "pipeline" ? (
         <div className="mt-6 space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-sm font-bold text-[#0c1117]">{c.pipelineTitle}</h3>
