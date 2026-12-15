@@ -329,18 +329,21 @@ export function NewYear71RosterSection({
     const q = query.trim();
     if (!q) return selectedTeam.runners;
     return selectedTeam.runners.filter((r) =>
-      matchesMultilingualQueryClient(q, [
-        r.nameJa,
-        r.nameZh,
-        r.nameEn,
-        r.displayNameKana,
-        r.university?.nameJa,
-        r.university?.nameZh,
-        r.university?.nameEn,
-        r.highSchool?.nameJa,
-        r.highSchool?.nameZh,
-        r.highSchool?.nameEn,
-      ]),
+      matchesMultilingualQueryClient(
+        [
+          r.nameJa,
+          r.nameZh,
+          r.nameEn,
+          r.displayNameKana,
+          r.university?.nameJa,
+          r.university?.nameZh,
+          r.university?.nameEn,
+          r.highSchool?.nameJa,
+          r.highSchool?.nameZh,
+          r.highSchool?.nameEn,
+        ],
+        q,
+      ),
     );
   }, [selectedTeam, query]);
 
