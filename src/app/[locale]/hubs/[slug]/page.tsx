@@ -232,6 +232,22 @@ export default async function SeoHubPage({ params }: Props) {
               : `第103回箱根駅伝は2027年1月2日・3日に開催されます。前回（第102回）優勝の${lastChampName}を含む上位10校がシード権を獲得し、第103回予選会通過校とともに本戦へ挑みます。最新の出雲・全日本成績と歴代区間記録をあわせて確認できます。`;
 
     const compareOrgMap = new Map(data.compareOrgs.map((org) => [org.slug, org]));
+    const seasonContext: Record<
+      string,
+      { izumoRank?: number | null; allJapanRank?: number | null; lastHakoneRank?: number | null; qualifierRank?: number | null }
+    > = {};
+    const mergeRank = (
+      orgSlug: string,
+      field: "izumoRank" | "allJapanRank" | "lastHakoneRank" | "qualifierRank",
+      rank: number | null,
+    ) => {
+      if (!seasonContext[orgSlug]) seasonContext[orgSlug] = {};
+      seasonContext[orgSlug][field] = rank;
+    };
+    for (const r of data.izumo38?.teamCompetitionResults ?? []) mergeRank(r.organization.slug, "izumoRank", r.finalRank);
+    for (const r of data.allJapan58?.teamCompetitionResults ?? []) mergeRank(r.organization.slug, "allJapanRank", r.finalRank);
+    for (const r of data.latestHakone?.teamCompetitionResults ?? []) mergeRank(r.organization.slug, "lastHakoneRank", r.finalRank);
+    for (const r of data.qualifier103?.teamCompetitionResults ?? []) mergeRank(r.organization.slug, "qualifierRank", r.finalRank);
 
     return (
       <PageShell locale={locale} path={`/hubs/${slug}`} jsonLd={breadcrumbJsonLd}>
@@ -272,6 +288,7 @@ export default async function SeoHubPage({ params }: Props) {
             totalHighSchools={entry103.totalHighSchools}
             teams={entry103.teams}
             highSchoolPipelines={entry103.highSchoolPipelines}
+            seasonContext={seasonContext}
           />
 
           <div className="grid gap-6 lg:grid-cols-2">
