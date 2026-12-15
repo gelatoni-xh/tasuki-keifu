@@ -1,27 +1,27 @@
 import { NextResponse } from "next/server";
+import { buildPersonSearchWhere } from "@/lib/multilingual-search";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const q = (searchParams.get("q") ?? "").trim();
-  if (q.length < 1) {
+  const searchWhere = buildPersonSearchWhere(q);
+  if (!searchWhere) {
     return NextResponse.json({ results: [] });
   }
 
-  const compact = q.replace(/[\s　]+/g, "");
   // Strictly scoped to the 333 official 103rd Hakone Ekiden team entry athletes!
   const people = await prisma.person.findMany({
     where: {
-      raceResults: {
-        some: {
-          race: { slug: "hakone-ekiden-103-team-entry" },
+      AND: [
+        {
+          raceResults: {
+            some: {
+              race: { slug: "hakone-ekiden-103-team-entry" },
+            },
+          },
         },
-      },
-      OR: [
-        { displayNameJa: { contains: q, mode: "insensitive" } },
-        { displayNameJaSearch: { contains: compact, mode: "insensitive" } },
-        { displayNameKana: { contains: q, mode: "insensitive" } },
-        { displayNameRoman: { contains: q, mode: "insensitive" } },
+        searchWhere,
       ],
     },
     select: {

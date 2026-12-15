@@ -13,6 +13,7 @@ import { JAPAN_PREFECTURES, isJapanPrefecture } from "@/lib/japan-prefectures";
 import { publicOrganizationTypes } from "@/lib/public-organizations";
 import { buildLocalizedUrl } from "@/lib/site";
 import { buildDirectoryMetadata, getDirectoryPage } from "@/lib/directory-metadata";
+import { buildPersonSearchWhere } from "@/lib/multilingual-search";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
 import {
   getCurrentMembership,
@@ -89,10 +90,6 @@ export async function generateMetadata({ params, searchParams }: Pick<PlayersPag
 const allowedStatuses: DataStatus[] = ["verified", "pending", "conflicting", "missing"];
 const pageSize = 10;
 
-function normalizeJaSearchQuery(value: string) {
-  return value.replace(/　/g, " ").replace(/\s+/g, "");
-}
-
 function buildPlayersPath(locale: string, params: Record<string, string | number | undefined>) {
   const searchParams = new URLSearchParams();
 
@@ -140,7 +137,6 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
   const locale = localeParam;
   const dictionary = getDictionary(locale);
   const query = queryParams.q?.trim() ?? "";
-  const normalizedJaQuery = normalizeJaSearchQuery(query);
   const requestedOrganizationType = publicOrganizationTypes.includes(queryParams.organizationType as OrganizationType)
     ? (queryParams.organizationType as OrganizationType)
     : "";
@@ -180,31 +176,9 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
   });
 
   const playerWhereFilters: Prisma.PersonWhereInput[] = [];
-  if (query) {
-    playerWhereFilters.push({
-      OR: [
-        { displayNameJa: { contains: query, mode: "insensitive" } },
-        ...(normalizedJaQuery
-          ? [{ displayNameJaSearch: { contains: normalizedJaQuery, mode: "insensitive" as const } }]
-          : []),
-        { displayNameKana: { contains: query, mode: "insensitive" } },
-        { displayNameRoman: { contains: query, mode: "insensitive" } },
-        { displayNameZh: { contains: query, mode: "insensitive" } },
-        { displayNameEn: { contains: query, mode: "insensitive" } },
-        {
-          nameVariants: {
-            some: {
-              OR: [
-                { value: { contains: query, mode: "insensitive" } },
-                ...(normalizedJaQuery && normalizedJaQuery !== query
-                  ? [{ value: { contains: normalizedJaQuery, mode: "insensitive" as const } }]
-                  : []),
-              ],
-            },
-          },
-        },
-      ],
-    });
+  const searchWhere = buildPersonSearchWhere(query);
+  if (searchWhere) {
+    playerWhereFilters.push(searchWhere);
   }
   if (organizationSlug || organizationType) {
     playerWhereFilters.push({

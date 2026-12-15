@@ -780,12 +780,27 @@ export function TasukiGridGame({
                         }`}
                       >
                         <div>
-                          <div className="text-sm font-bold text-[#0c1117]">{cand.displayNameJa}</div>
-                          {cand.displayNameKana || cand.displayNameRoman ? (
-                            <div className="text-[11px] text-slate-400">
-                              {[cand.displayNameKana, cand.displayNameRoman].filter(Boolean).join(" / ")}
-                            </div>
-                          ) : null}
+                          {locale === "en" || locale === "ko" ? (
+                            <>
+                              <div className="text-sm font-bold text-[#0c1117]">
+                                {cand.displayNameRoman || cand.displayNameJa}
+                              </div>
+                              <div className="text-[11px] text-slate-400">
+                                {[cand.displayNameRoman ? cand.displayNameJa : null, cand.displayNameKana]
+                                  .filter(Boolean)
+                                  .join(" / ")}
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              <div className="text-sm font-bold text-[#0c1117]">{cand.displayNameJa}</div>
+                              {cand.displayNameKana || cand.displayNameRoman ? (
+                                <div className="text-[11px] text-slate-400">
+                                  {[cand.displayNameKana, cand.displayNameRoman].filter(Boolean).join(" / ")}
+                                </div>
+                              ) : null}
+                            </>
+                          )}
                         </div>
                         <span className="rounded-full border border-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
                           {used ? "✓" : "Select"}

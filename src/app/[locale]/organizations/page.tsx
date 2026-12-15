@@ -12,6 +12,8 @@ import { JAPAN_PREFECTURES, isJapanPrefecture } from "@/lib/japan-prefectures";
 import { publicOrganizationTypes } from "@/lib/public-organizations";
 import { buildLocalizedUrl } from "@/lib/site";
 import { buildDirectoryMetadata, getDirectoryPage } from "@/lib/directory-metadata";
+import { localizeOrganizationName } from "@/lib/entity-localization";
+import { matchesMultilingualQuery } from "@/lib/multilingual-search";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
 
 type OrganizationsPageProps = {
@@ -81,14 +83,6 @@ export async function generateMetadata({ params, searchParams }: Pick<Organizati
 const allowedStatuses: DataStatus[] = ["verified", "pending", "conflicting", "missing"];
 const pageSize = 10;
 
-function normalizeSearchText(value: string | null | undefined) {
-  return (value ?? "").replace(/\s+/g, "").toLocaleLowerCase();
-}
-
-function includesNormalized(value: string | null | undefined, query: string) {
-  return normalizeSearchText(value).includes(query);
-}
-
 function getStatusPriority(status: DataStatus) {
   switch (status) {
     case "verified":
@@ -150,7 +144,6 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
   const locale = localeParam;
   const dictionary = getDictionary(locale);
   const query = queryParams.q?.trim() ?? "";
-  const normalizedQuery = normalizeSearchText(query);
   const organizationType = publicOrganizationTypes.includes(queryParams.type as OrganizationType)
     ? (queryParams.type as OrganizationType)
     : "";
@@ -174,17 +167,24 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
       },
     },
   });
-  const filteredOrganizations = normalizedQuery
+  const filteredOrganizations = query
     ? organizations.filter((organization) =>
-        [
-          organization.nameJa,
-          organization.nameKana,
-          organization.nameRoman,
-          organization.nameZh,
-          organization.nameEn,
-          organization.shortName,
-          ...organization.nameVariants.map((variant) => variant.value),
-        ].some((value) => includesNormalized(value, normalizedQuery)),
+        matchesMultilingualQuery(
+          [
+            organization.nameJa,
+            organization.nameKana,
+            organization.nameRoman,
+            organization.nameZh,
+            organization.nameEn,
+            organization.shortName,
+            organization.slug,
+            localizeOrganizationName(organization, "zh"),
+            localizeOrganizationName(organization, "en"),
+            localizeOrganizationName(organization, "ko"),
+            ...organization.nameVariants.map((variant) => variant.value),
+          ],
+          query,
+        ),
       )
     : organizations;
   filteredOrganizations.sort((left, right) => {

@@ -7,6 +7,7 @@ import { Hakone103PowerDiagnostics } from "@/components/hakone-103-power-diagnos
 import type { Locale } from "@/lib/i18n";
 import type { Hakone103HighSchoolPipeline, Hakone103TeamEntry } from "@/lib/seo-hubs";
 import type { TeamSeasonRecord } from "@/lib/hakone-103-diagnostics";
+import { matchesMultilingualQueryClient } from "@/lib/multilingual-search-client";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
 
 type Props = {
@@ -189,21 +190,26 @@ export function Hakone103RosterSection({
 
   const filteredRunners = useMemo(() => {
     if (!selectedTeam) return [];
-    const q = query.trim().toLowerCase();
+    const q = query.trim();
     if (!q) return selectedTeam.runners;
-    return selectedTeam.runners.filter((r) => {
-      const hay = [
-        r.nameJa,
-        r.nameZh ?? "",
-        r.nameEn ?? "",
-        r.displayNameKana ?? "",
-        r.highSchool?.nameJa ?? "",
-        r.realUniversity?.nameJa ?? "",
-      ]
-        .join(" ")
-        .toLowerCase();
-      return hay.includes(q);
-    });
+    return selectedTeam.runners.filter((r) =>
+      matchesMultilingualQueryClient(
+        [
+          r.nameJa,
+          r.nameZh,
+          r.nameEn,
+          r.displayNameKana,
+          r.slug,
+          r.highSchool?.nameJa,
+          r.highSchool?.nameZh,
+          r.highSchool?.nameEn,
+          r.realUniversity?.nameJa,
+          r.realUniversity?.nameZh,
+          r.realUniversity?.nameEn,
+        ],
+        q,
+      ),
+    );
   }, [selectedTeam, query]);
 
   if (teams.length === 0) return null;
