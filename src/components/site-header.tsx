@@ -1,5 +1,4 @@
 import Link from "@/components/app-link";
-import { cookies } from "next/headers";
 import { Search } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { LocaleSwitcher } from "@/components/locale-switcher";
@@ -7,7 +6,6 @@ import { MobileSiteNav } from "@/components/mobile-site-nav";
 import type { Locale } from "@/lib/i18n";
 import { getDictionary, locales } from "@/lib/i18n";
 import { ENABLE_SUPPORT_PAGE, getStaticPageCopy } from "@/lib/static-pages";
-import { OBSERVABILITY_COOKIE, verifySessionToken } from "@/lib/observability-auth";
 
 type SiteHeaderProps = {
   locale: Locale;
@@ -32,10 +30,8 @@ function isActivePath(path: string, href: string) {
   return path === href || path.startsWith(`${href}/`) || path.startsWith(`${href}?`);
 }
 
-export async function SiteHeader({ locale, path }: SiteHeaderProps) {
+export function SiteHeader({ locale, path }: SiteHeaderProps) {
   const dictionary = getDictionary(locale);
-  const cookieStore = await cookies();
-  const isSignedIn = verifySessionToken(cookieStore.get(OBSERVABILITY_COOKIE)?.value);
   const staticPageCopy = getStaticPageCopy(locale);
   const normalizedPath = normalizeLanguageSwitchPath(path);
   const localeOptions = locales.map((targetLocale) => ({
@@ -217,7 +213,6 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
         ]
       : []),
     { href: "/observability", label: dictionary.nav.observability },
-    ...(!isSignedIn ? [{ href: `/login?next=/${locale}/observability`, label: dictionary.nav.login }] : []),
   ];
 
   return (
