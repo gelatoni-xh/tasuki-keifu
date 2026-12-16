@@ -7,7 +7,7 @@ import { LocaleSwitcher } from "@/components/locale-switcher";
 import { MobileSiteNav } from "@/components/mobile-site-nav";
 import type { Locale } from "@/lib/i18n";
 import { getDictionary, locales } from "@/lib/i18n";
-import { getStaticPageCopy } from "@/lib/static-pages";
+import { ENABLE_SUPPORT_PAGE, getStaticPageCopy } from "@/lib/static-pages";
 import { OBSERVABILITY_COOKIE, verifySessionToken } from "@/lib/observability-auth";
 
 type SiteHeaderProps = {
@@ -192,10 +192,14 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
     },
   ];
   const secondaryNavigationItems = [
-    {
-      href: "/support",
-      label: staticPageCopy.labels.support,
-    },
+    ...(ENABLE_SUPPORT_PAGE
+      ? [
+          {
+            href: "/support",
+            label: staticPageCopy.labels.support,
+          },
+        ]
+      : []),
     { href: "/observability", label: dictionary.nav.observability },
     ...(!isSignedIn ? [{ href: `/login?next=/${locale}/observability`, label: dictionary.nav.login }] : []),
   ];

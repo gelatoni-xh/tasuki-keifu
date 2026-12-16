@@ -1,5 +1,7 @@
 import type { Locale } from "@/lib/i18n";
 
+export const ENABLE_SUPPORT_PAGE = false;
+
 type StaticPageLabels = {
   support: string;
 };

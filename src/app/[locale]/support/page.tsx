@@ -4,13 +4,15 @@ import { notFound } from "next/navigation";
 import { PageShell } from "@/components/page-shell";
 import { isLocale } from "@/lib/i18n";
 import { buildPageMetadata } from "@/lib/site";
-import { getStaticPageCopy } from "@/lib/static-pages";
+import { ENABLE_SUPPORT_PAGE, getStaticPageCopy } from "@/lib/static-pages";
 
 type SupportPageProps = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: SupportPageProps): Promise<Metadata> {
   const { locale: localeParam } = await params;
-  if (!isLocale(localeParam)) return {};
+  if (!isLocale(localeParam) || !ENABLE_SUPPORT_PAGE) {
+    return { robots: { index: false, follow: false } };
+  }
   const copy = getStaticPageCopy(localeParam);
   return buildPageMetadata({
     title: copy.support.title,
@@ -40,7 +42,7 @@ function SupportSectionList({ sections }: { sections: ReadonlyArray<{ title: str
 
 export default async function SupportPage({ params }: SupportPageProps) {
   const { locale: localeParam } = await params;
-  if (!isLocale(localeParam)) notFound();
+  if (!isLocale(localeParam) || !ENABLE_SUPPORT_PAGE) notFound();
 
   const copy = getStaticPageCopy(localeParam);
   const paypalUrl = process.env.NEXT_PUBLIC_SUPPORT_PAYPAL_URL;

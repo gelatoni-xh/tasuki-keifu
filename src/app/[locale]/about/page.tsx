@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { isLocale } from "@/lib/i18n";
+import { ENABLE_SUPPORT_PAGE } from "@/lib/static-pages";
 
 type AboutPageProps = {
   params: Promise<{
@@ -11,8 +12,8 @@ type AboutPageProps = {
 export async function generateMetadata({ params }: AboutPageProps): Promise<Metadata> {
   const { locale: localeParam } = await params;
 
-  if (!isLocale(localeParam)) {
-    return {};
+  if (!isLocale(localeParam) || !ENABLE_SUPPORT_PAGE) {
+    return { robots: { index: false, follow: false } };
   }
 
   return {};
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: AboutPageProps): Promise<Meta
 export default async function AboutPage({ params }: AboutPageProps) {
   const { locale: localeParam } = await params;
 
-  if (!isLocale(localeParam)) {
+  if (!isLocale(localeParam) || !ENABLE_SUPPORT_PAGE) {
     notFound();
   }
 
