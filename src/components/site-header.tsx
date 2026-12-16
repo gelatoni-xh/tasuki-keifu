@@ -2,7 +2,6 @@ import Link from "@/components/app-link";
 import { cookies } from "next/headers";
 import { Search } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
-import { HeaderNavMenu, type HeaderDropdownItem } from "@/components/header-nav-menu";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { MobileSiteNav } from "@/components/mobile-site-nav";
 import type { Locale } from "@/lib/i18n";
@@ -85,7 +84,24 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
     },
   ];
 
-  const exploreItems: HeaderDropdownItem[] = [
+  const featuredBarLabel =
+    locale === "zh"
+      ? "2027 专题"
+      : locale === "zh-Hant"
+        ? "2027 專題"
+        : locale === "ko"
+          ? "2027 특집"
+          : locale === "en"
+            ? "2027 FEATURED"
+            : "2027 特集";
+
+  const exploreItems: Array<{
+    href: string;
+    label: string;
+    shortLabel: string;
+    badge?: string;
+    tone: "hakone" | "newyear" | "grid" | "neutral";
+  }> = [
     {
       href: "/hubs/hakone-2027",
       label:
@@ -98,16 +114,18 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
               : locale === "en"
                 ? "103rd Hakone Ekiden 2027"
                 : "第103回箱根駅伝 2027",
-      description:
+      shortLabel:
         locale === "zh"
-          ? "21校完整名单・出身高校输送榜"
+          ? "箱根驿传 2027"
           : locale === "zh-Hant"
-            ? "21校完整名單・出身高校輸送榜"
+            ? "箱根驛傳 2027"
             : locale === "ko"
-              ? "21개 대학 엔트리・출신 고교 순위"
+              ? "하코네 2027"
               : locale === "en"
-                ? "21-team rosters & high school pipeline"
-                : "21校エントリー・出身高校ランキング",
+                ? "Hakone 2027"
+                : "箱根駅伝 2027",
+      badge: locale === "en" ? "JAN 2–3" : "1/2–3",
+      tone: "hakone",
     },
     {
       href: "/hubs/new-year-ekiden-2027",
@@ -121,17 +139,25 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
               : locale === "en"
                 ? "71st New Year Ekiden 2027"
                 : "第71回ニューイヤー駅伝 2027",
-      description:
+      shortLabel:
         locale === "zh"
-          ? "37支实业团名单・出身大学输送榜"
+          ? "新年驿传 2027"
           : locale === "zh-Hant"
-            ? "37支實業團名單・出身大學輸送榜"
+            ? "新年驛傳 2027"
             : locale === "ko"
-              ? "37개 실업팀 엔트리・출신 대학 랭킹"
+              ? "뉴이어 2027"
               : locale === "en"
-                ? "37 corporate teams & university pipeline"
-                : "37チームエントリー・出身大学ランキング",
-      badge: "1/1",
+                ? "New Year 2027"
+                : "ニューイヤー 2027",
+      badge:
+        locale === "zh" || locale === "zh-Hant"
+          ? "元旦"
+          : locale === "ko"
+            ? "1월 1일"
+            : locale === "en"
+              ? "JAN 1"
+              : "元日",
+      tone: "newyear",
     },
     {
       href: "/play/grid",
@@ -141,31 +167,20 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
           : locale === "ko"
             ? "타스키 그리드"
             : "襷グリッド",
-      description:
-        locale === "zh"
-          ? "每日3×3箱根驿传猜人挑战"
-          : locale === "zh-Hant"
-            ? "每日3×3箱根驛傳猜人挑戰"
-            : locale === "ko"
-              ? "매일 3×3 하코네 역전 퀴즈"
-              : locale === "en"
-                ? "Daily 3×3 Hakone Ekiden trivia grid"
-                : "毎日更新・箱根駅伝3×3クイズ",
+      shortLabel:
+        locale === "en"
+          ? "Tasuki Grid"
+          : locale === "ko"
+            ? "타스키 그리드"
+            : "襷グリッド",
       badge: "3×3",
+      tone: "grid",
     },
     {
       href: "/relations-lab",
       label: dictionary.relationsLab.title,
-      description:
-        locale === "zh"
-          ? "探索高中・大学・实业团选手关系网络"
-          : locale === "zh-Hant"
-            ? "探索高中・大學・實業團選手關係網絡"
-            : locale === "ko"
-              ? "고교·대학·실업단 선수 연결망 탐색"
-              : locale === "en"
-                ? "Explore school & corporate team connections"
-                : "高校・大学・実業団のつながりを可視化",
+      shortLabel: dictionary.relationsLab.title,
+      tone: "neutral",
     },
     {
       href: "/compare/aoyama-gakuin-university-vs-komazawa-university",
@@ -179,16 +194,17 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
               : locale === "en"
                 ? "Head-to-Head Compare"
                 : "強校 1対1 比較",
-      description:
+      shortLabel:
         locale === "zh"
-          ? "青山学院 vs 驹泽等历届箱根战绩对比"
+          ? "强校 1v1"
           : locale === "zh-Hant"
-            ? "青山學院 vs 駒澤等歷屆箱根戰績對比"
+            ? "強校 1v1"
             : locale === "ko"
-              ? "아오야마 가쿠인 vs 고마자와 등 전적 비교"
+              ? "1대1 비교"
               : locale === "en"
-                ? "Compare Hakone Ekiden records head-to-head"
-                : "青山学院 vs 駒澤など歴代成績を比較",
+                ? "1v1 Compare"
+                : "強校 1対1",
+      tone: "neutral",
     },
   ];
   const secondaryNavigationItems = [
@@ -218,6 +234,53 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
         exploreItems={exploreItems.map(({ href, label }) => ({ href, label }))}
         secondaryItems={secondaryNavigationItems}
       />
+
+      {/* Mobile featured quick-access strip for SEO landing visitors */}
+      <nav
+        aria-label={featuredBarLabel}
+        className="border-b border-slate-200/80 bg-slate-50/95 px-4 py-2 lg:hidden"
+      >
+        <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+          <span className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+            {featuredBarLabel}
+          </span>
+          {exploreItems.slice(0, 3).map((item) => {
+            const active = isActivePath(normalizedPath, item.href);
+            const pillClass =
+              item.tone === "hakone"
+                ? active
+                  ? "border-emerald-900 bg-emerald-900 text-white"
+                  : "border-emerald-200/90 bg-emerald-50/90 text-emerald-950"
+                : item.tone === "newyear"
+                  ? active
+                    ? "border-rose-900 bg-rose-900 text-white"
+                    : "border-rose-200/90 bg-rose-50/90 text-rose-950"
+                  : "border-[#0c1117] bg-[#0c1117] text-white";
+            return (
+              <Link
+                key={item.href}
+                href={`/${locale}${item.href}`}
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-bold transition ${pillClass}`}
+              >
+                <span>{item.shortLabel}</span>
+                {item.badge ? (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none ${
+                      item.tone === "grid" || active
+                        ? "bg-white/15 text-emerald-300"
+                        : item.tone === "hakone"
+                          ? "bg-emerald-900/10 text-emerald-800"
+                          : "bg-rose-900/10 text-rose-800"
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                ) : null}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
 
       <header className="sticky top-0 z-40 hidden border-b border-slate-200/80 bg-white/92 text-[#0c1117] backdrop-blur-md lg:block">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-6 py-3">
@@ -252,12 +315,6 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
                   </Link>
                 );
               })}
-              <HeaderNavMenu
-                locale={locale}
-                label={exploreMenuLabel}
-                currentPath={normalizedPath}
-                items={exploreItems}
-              />
             </nav>
           </div>
 
@@ -304,6 +361,75 @@ export async function SiteHeader({ locale, path }: SiteHeaderProps) {
               variant="topbar"
             />
           </div>
+        </div>
+
+        {/* Desktop 2nd-row featured sub-bar visible on every page (incl. SEO landing pages) */}
+        <div className="border-t border-slate-200/70 bg-slate-50/90">
+          <nav
+            aria-label={featuredBarLabel}
+            className="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto px-6 py-2"
+          >
+            <span className="mr-1 shrink-0 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+              {featuredBarLabel}
+            </span>
+            {exploreItems.map((item) => {
+              const active = isActivePath(normalizedPath, item.href);
+              const pillClass =
+                item.tone === "hakone"
+                  ? active
+                    ? "border-emerald-900 bg-emerald-900 text-white shadow-xs"
+                    : "border-emerald-200/90 bg-emerald-50/80 text-emerald-950 hover:border-emerald-400 hover:bg-emerald-50"
+                  : item.tone === "newyear"
+                    ? active
+                      ? "border-rose-900 bg-rose-900 text-white shadow-xs"
+                      : "border-rose-200/90 bg-rose-50/80 text-rose-950 hover:border-rose-400 hover:bg-rose-50"
+                    : item.tone === "grid"
+                      ? active
+                        ? "border-[#0c1117] bg-[#0c1117] text-white shadow-xs ring-2 ring-emerald-400/50"
+                        : "border-[#0c1117] bg-[#0c1117] text-white hover:bg-slate-800"
+                      : active
+                        ? "border-[#0c1117] bg-[#0c1117] text-white shadow-xs"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-400 hover:text-[#0c1117]";
+
+              const dotClass =
+                item.tone === "hakone"
+                  ? active
+                    ? "bg-emerald-300"
+                    : "bg-emerald-600"
+                  : item.tone === "newyear"
+                    ? active
+                      ? "bg-rose-300"
+                      : "bg-rose-600"
+                    : null;
+
+              const badgeClass =
+                item.tone === "grid"
+                  ? "bg-emerald-400/20 text-emerald-300"
+                  : active
+                    ? "bg-white/15 text-white"
+                    : item.tone === "hakone"
+                      ? "bg-emerald-900/10 text-emerald-800"
+                      : item.tone === "newyear"
+                        ? "bg-rose-900/10 text-rose-800"
+                        : "bg-slate-100 text-slate-600";
+
+              return (
+                <Link
+                  key={item.href}
+                  href={`/${locale}${item.href}`}
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold transition ${pillClass}`}
+                >
+                  {dotClass ? <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} aria-hidden="true" /> : null}
+                  <span>{item.label}</span>
+                  {item.badge ? (
+                    <span className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none ${badgeClass}`}>
+                      {item.badge}
+                    </span>
+                  ) : null}
+                </Link>
+              );
+            })}
+          </nav>
         </div>
       </header>
     </>

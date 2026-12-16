@@ -210,6 +210,66 @@ export default async function HomePage({ params }: HomePageProps) {
           </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Link
+              href={`/${locale}/hubs/hakone-2027`}
+              className="group flex items-center justify-between gap-3 rounded-xl border border-emerald-950 bg-gradient-to-br from-[#0e3629] to-[#08221a] p-4 text-white transition hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <div>
+                <p className="stat-num font-mono text-[0.7rem] font-bold text-emerald-300">
+                  {locale === "zh"
+                    ? "2027/01/02–03 · 21校"
+                    : locale === "zh-Hant"
+                      ? "2027/01/02–03 · 21校"
+                      : locale === "ko"
+                        ? "2027/01/02–03 · 21팀"
+                        : locale === "en"
+                          ? "2027/01/02–03 · 21 TEAMS"
+                          : "2027/01/02–03 · 21校"}
+                </p>
+                <p className="mt-1 text-sm font-extrabold text-white">
+                  {locale === "zh"
+                    ? "第103届箱根驿传 2027 专题"
+                    : locale === "zh-Hant"
+                      ? "第103屆箱根驛傳 2027 專題"
+                      : locale === "ko"
+                        ? "제103회 하코네 역전 2027 특집"
+                        : locale === "en"
+                          ? "103rd Hakone Ekiden 2027 Hub"
+                          : "第103回箱根駅伝 2027 特集"}
+                </p>
+              </div>
+              <ArrowRight className="h-4 w-4 shrink-0 text-emerald-300 transition group-hover:translate-x-0.5" aria-hidden="true" />
+            </Link>
+            <Link
+              href={`/${locale}/hubs/new-year-ekiden-2027`}
+              className="group flex items-center justify-between gap-3 rounded-xl border border-rose-950 bg-gradient-to-br from-[#4d1221] to-[#320a15] p-4 text-white transition hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <div>
+                <p className="stat-num font-mono text-[0.7rem] font-bold text-rose-300">
+                  {locale === "zh"
+                    ? "2027/01/01 元旦 · 37队"
+                    : locale === "zh-Hant"
+                      ? "2027/01/01 元旦 · 37隊"
+                      : locale === "ko"
+                        ? "2027/01/01 · 37팀"
+                        : locale === "en"
+                          ? "2027/01/01 · 37 TEAMS"
+                          : "2027/01/01 元日 · 37チーム"}
+                </p>
+                <p className="mt-1 text-sm font-extrabold text-white">
+                  {locale === "zh"
+                    ? "第71届新年驿传 2027 专题"
+                    : locale === "zh-Hant"
+                      ? "第71屆新年驛傳 2027 專題"
+                      : locale === "ko"
+                        ? "제71회 뉴이어 역전 2027 특집"
+                        : locale === "en"
+                          ? "71st New Year Ekiden 2027 Hub"
+                          : "第71回ニューイヤー駅伝 2027 特集"}
+                </p>
+              </div>
+              <ArrowRight className="h-4 w-4 shrink-0 text-rose-300 transition group-hover:translate-x-0.5" aria-hidden="true" />
+            </Link>
+            <Link
               href={`/${locale}/play/grid`}
               className="group flex items-center justify-between gap-3 rounded-xl border border-[#0c1117] bg-[#0c1117] p-4 text-white transition hover:-translate-y-0.5 hover:bg-slate-900 hover:shadow-md"
             >
@@ -230,26 +290,6 @@ export default async function HomePage({ params }: HomePageProps) {
               <ArrowRight className="h-4 w-4 shrink-0 text-emerald-400 transition group-hover:translate-x-0.5" aria-hidden="true" />
             </Link>
             <Link
-              href={`/${locale}/hubs/hakone-2027`}
-              className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:-translate-y-0.5 hover:border-[#0c1117] hover:bg-white hover:shadow-xs"
-            >
-              <div>
-                <p className="stat-num font-mono text-[0.7rem] font-bold text-slate-500">2027/01/02–03</p>
-                <p className="mt-1 text-sm font-extrabold text-[#0c1117]">
-                  {locale === "zh"
-                    ? "第103届箱根驿传 2027 专题"
-                    : locale === "zh-Hant"
-                      ? "第103屆箱根驛傳 2027 專題"
-                      : locale === "ko"
-                        ? "제103회 하코네 역전 2027 특집"
-                        : locale === "en"
-                          ? "103rd Hakone Ekiden 2027 Hub"
-                          : "第103回箱根駅伝 2027 特集"}
-                </p>
-              </div>
-              <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#0c1117]" aria-hidden="true" />
-            </Link>
-            <Link
               href={`/${locale}/rankings`}
               className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:-translate-y-0.5 hover:border-[#0c1117] hover:bg-white hover:shadow-xs"
             >
@@ -265,26 +305,6 @@ export default async function HomePage({ params }: HomePageProps) {
                         : locale === "en"
                           ? "All-Time Rankings Index"
                           : "歴代記録ランキング一覧"}
-                </p>
-              </div>
-              <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#0c1117]" aria-hidden="true" />
-            </Link>
-            <Link
-              href={`/${locale}/compare/aoyama-gakuin-university-vs-komazawa-university`}
-              className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:-translate-y-0.5 hover:border-[#0c1117] hover:bg-white hover:shadow-xs"
-            >
-              <div>
-                <p className="font-mono text-[0.7rem] font-bold text-slate-500">HEAD-TO-HEAD</p>
-                <p className="mt-1 text-sm font-extrabold text-[#0c1117]">
-                  {locale === "zh"
-                    ? "青山学院 vs 驹泽 强校对比"
-                    : locale === "zh-Hant"
-                      ? "青山學院 vs 駒澤 強校對比"
-                      : locale === "ko"
-                        ? "아오야마 가쿠인 vs 고마자와 비교"
-                        : locale === "en"
-                          ? "Aoyama Gakuin vs Komazawa"
-                          : "青山学院 vs 駒澤 直接対決比較"}
                 </p>
               </div>
               <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#0c1117]" aria-hidden="true" />
