@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound, redirect } from "next/navigation";
-import type { DataStatus, OrganizationType, Prisma } from "@prisma/client";
+import type { DataStatus, Prisma } from "@prisma/client";
 import { Search, X } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { PaginationBar } from "@/components/pagination-bar";
@@ -11,6 +11,10 @@ import { formatDiscipline, formatOrganizationType, formatPersonType } from "@/li
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
 import { JAPAN_PREFECTURES, isJapanPrefecture } from "@/lib/japan-prefectures";
 import { publicOrganizationTypes } from "@/lib/public-organizations";
+import {
+  getOrganizationFilterOptions,
+  isAllowedPlayerOrganizationType,
+} from "@/lib/organization-options";
 import { buildLocalizedUrl } from "@/lib/site";
 import { buildDirectoryMetadata, getDirectoryPage } from "@/lib/directory-metadata";
 import { buildPersonSearchWhere } from "@/lib/multilingual-search";
@@ -137,8 +141,8 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
   const locale = localeParam;
   const dictionary = getDictionary(locale);
   const query = queryParams.q?.trim() ?? "";
-  const requestedOrganizationType = publicOrganizationTypes.includes(queryParams.organizationType as OrganizationType)
-    ? (queryParams.organizationType as OrganizationType)
+  const requestedOrganizationType = isAllowedPlayerOrganizationType(queryParams.organizationType)
+    ? queryParams.organizationType
     : "";
   const organizationSlug = queryParams.organization?.trim() ?? "";
   const selectedOrganization = organizationSlug
@@ -166,14 +170,6 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
       hometown,
     }).filter(([, value]) => value),
   ).toString()}` : ""}`;
-
-  const organizationOptions = await prisma.organization.findMany({
-    where: {
-      type: organizationType || { in: publicOrganizationTypes },
-      OR: [{ memberships: { some: {} } }, { raceResults: { some: { organizationId: { not: null } } } }],
-    },
-    orderBy: [{ type: "asc" }, { nameJa: "asc" }],
-  });
 
   const playerWhereFilters: Prisma.PersonWhereInput[] = [];
   const searchWhere = buildPersonSearchWhere(query);
@@ -214,9 +210,12 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
     ...(playerWhereFilters.length > 0 ? { AND: playerWhereFilters } : {}),
   };
 
-  const totalPlayers = await prisma.person.count({
-    where: playerWhere,
-  });
+  const [organizationOptions, totalPlayers] = await Promise.all([
+    organizationType ? getOrganizationFilterOptions(organizationType) : Promise.resolve([]),
+    prisma.person.count({
+      where: playerWhere,
+    }),
+  ]);
   const totalPages = Math.max(1, Math.ceil(totalPlayers / pageSize));
   const currentPage = Number.isFinite(requestedPage) ? Math.min(Math.max(requestedPage, 1), totalPages) : 1;
   if (queryParams.page !== undefined && (queryParams.page !== String(currentPage) || currentPage === 1)) {
@@ -314,12 +313,7 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
               <CascadingOrganizationFilters
                 allLabel={dictionary.common.all}
                 organizationLabel={dictionary.players.organizationFilter}
-                organizationOptions={organizationOptions.map((organization) => ({
-                  id: organization.id,
-                  label: organization.shortName ?? organization.nameJa,
-                  slug: organization.slug,
-                  type: organization.type,
-                }))}
+                organizationOptions={organizationOptions}
                 organizationTypeLabel={dictionary.players.organizationTypeFilter}
                 organizationTypes={publicOrganizationTypes.map((type) => ({
                   label: formatOrganizationType(type, locale),
