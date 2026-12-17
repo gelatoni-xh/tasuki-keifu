@@ -14,6 +14,8 @@ const COMMON_DISALLOW = [
   "/*?*status=",
   "/*?*tab=",
   "/*?*raceUnit=",
+  "/*/players/*/head-to-head/",
+  "/*/players/*/relations",
 ];
 
 const AI_SEARCH_BOTS = [
