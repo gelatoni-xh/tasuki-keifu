@@ -102,7 +102,10 @@ export async function getHakone2027HubData() {
   return getCachedValue(`seo-hub:hakone-2027:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
     const [hakoneEditions, qualifier103, izumo38, allJapan58] = await Promise.all([
       prisma.competitionEdition.findMany({
-        where: { isListed: true, slug: { startsWith: "hakone-ekiden-" } },
+        where: {
+          isListed: true,
+          competition: { is: { slug: "hakone-ekiden" } },
+        },
         include: {
           competition: true,
           teamCompetitionResults: {
@@ -128,7 +131,7 @@ export async function getHakone2027HubData() {
         },
       }),
       prisma.competitionEdition.findFirst({
-        where: { slug: { startsWith: "izumo-ekiden-" } },
+        where: { competition: { is: { slug: "izumo-ekiden" } } },
         include: {
           competition: true,
           teamCompetitionResults: {
@@ -141,7 +144,9 @@ export async function getHakone2027HubData() {
         orderBy: [{ year: "desc" }, { editionNumber: "desc" }],
       }),
       prisma.competitionEdition.findFirst({
-        where: { slug: { startsWith: "all-japan-university-ekiden-" } },
+        where: {
+          competition: { is: { slug: "all-japan-university-ekiden" } },
+        },
         include: {
           competition: true,
           teamCompetitionResults: {
