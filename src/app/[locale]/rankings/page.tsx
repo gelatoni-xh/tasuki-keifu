@@ -5,7 +5,7 @@ import { ArrowRight, Trophy } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { RankBadge } from "@/components/rank-badge";
 import { ShareBar } from "@/components/share-bar";
-import { isLocale, type Locale } from "@/lib/i18n";
+import { getDictionary, interpolate, isLocale, type Locale } from "@/lib/i18n";
 import {
   localizeCompetitionEditionName,
   localizeOrganizationName,
@@ -26,7 +26,7 @@ function getRankingsIndexCopy(locale: Locale) {
         metaTitle: "历代纪录排行榜汇总 | 日本男子 PB TOP 50 · 箱根驿传 1–10 区区间纪录",
         metaDescription:
           "襷の系譜官方核验历代纪录总入口：汇总日本男子 5000米 / 10000米 / 半程马拉松历代 TOP 50，以及箱根驿传 1区至10区历代最快区间纪录 TOP 10。",
-        eyebrow: "OFFICIAL VERIFIED ARCHIVE",
+        eyebrow: "官方核验纪录库",
         h1: "历代纪录排行榜",
         subtitle:
           "全部榜单均对照日本田协（JAAF）与关东学生陆连（KGRR）官方纪录逐条核验。点击任意项目可查看完整榜单与选手履历。",
@@ -45,14 +45,16 @@ function getRankingsIndexCopy(locale: Locale) {
           half_marathon: "半程马拉松",
         },
         ctaHakone: "第103届箱根驿传 2027 专题",
-        ctaGrid: "挑战「襷グリッド」每日九宫格",
+        ctaGrid: "挑战「襷九宫格」每日九宫格",
+        dailyQuizEyebrow: "每日 3×3 挑战",
+        home: "首页",
       };
     case "zh-Hant":
       return {
         metaTitle: "歷代紀錄排行榜彙整 | 日本男子 PB TOP 50 · 箱根驛傳 1–10 區區間紀錄",
         metaDescription:
           "襷の系譜官方核驗歷代紀錄總入口：彙整日本男子 5000公尺 / 10000公尺 / 半程馬拉松歷代 TOP 50，以及箱根驛傳 1區至10區歷代最快區間紀錄 TOP 10。",
-        eyebrow: "OFFICIAL VERIFIED ARCHIVE",
+        eyebrow: "官方核驗紀錄庫",
         h1: "歷代紀錄排行榜",
         subtitle:
           "全部榜單均對照日本田協（JAAF）與關東學生陸連（KGRR）官方紀錄逐條核驗。點擊任意項目可查看完整榜單與選手履歷。",
@@ -71,14 +73,16 @@ function getRankingsIndexCopy(locale: Locale) {
           half_marathon: "半程馬拉松",
         },
         ctaHakone: "第103屆箱根驛傳 2027 專題",
-        ctaGrid: "挑戰「襷グリッド」每日九宮格",
+        ctaGrid: "挑戰「襷九宮格」每日九宮格",
+        dailyQuizEyebrow: "每日 3×3 挑戰",
+        home: "首頁",
       };
     case "ko":
       return {
         metaTitle: "역대 기록 랭킹 모음 | 일본 남자 PB TOP 50 · 하코네 역전 1–10구 기록",
         metaDescription:
           "공식 기록 기반으로 검증된 일본 남자 5000m·10000m·하프 마라톤 역대 PB TOP 50 및 하코네 역전 1구~10구 역대 구간 기록 TOP 10을 한눈에 확인하세요.",
-        eyebrow: "OFFICIAL VERIFIED ARCHIVE",
+        eyebrow: "공식 검증 기록 아카이브",
         h1: "역대 기록 랭킹",
         subtitle:
           "모든 순위는 일본육상연맹(JAAF) 및 관동학생육상연맹(KGRR) 공식 기록을 기준으로 검증되었습니다.",
@@ -98,6 +102,8 @@ function getRankingsIndexCopy(locale: Locale) {
         },
         ctaHakone: "제103회 하코네 역전 2027 특집",
         ctaGrid: "타스키 그리드 3×3 퀴즈 도전",
+        dailyQuizEyebrow: "데일리 3×3 퀴즈",
+        home: "홈",
       };
     case "en":
       return {
@@ -124,13 +130,15 @@ function getRankingsIndexCopy(locale: Locale) {
         },
         ctaHakone: "103rd Hakone Ekiden 2027 Hub",
         ctaGrid: "Play Tasuki Grid 3×3",
+        dailyQuizEyebrow: "DAILY 3×3 QUIZ",
+        home: "Home",
       };
     default:
       return {
         metaTitle: "歴代記録ランキング一覧 | 日本男子PB TOP50・箱根駅伝1〜10区歴代記録",
         metaDescription:
           "日本男子5000m・10000m・ハーフマラソン歴代自己ベスト（PB）TOP50、および箱根駅伝1区〜10区公式歴代区間記録TOP10の総合入口ページ。",
-        eyebrow: "OFFICIAL VERIFIED ARCHIVE",
+        eyebrow: "公式検証アーカイブ",
         h1: "歴代記録ランキング",
         subtitle:
           "日本陸連（JAAF）・関東学連（KGRR）の公式記録に基づき検証した歴代ランキング一覧です。各種目・各区から詳細テーブルへ進めます。",
@@ -150,6 +158,8 @@ function getRankingsIndexCopy(locale: Locale) {
         },
         ctaHakone: "第103回箱根駅伝 2027 特集へ",
         ctaGrid: "襷グリッド（毎日3×3クイズ）で遊ぶ",
+        dailyQuizEyebrow: "毎日 3×3 クイズ",
+        home: "ホーム",
       };
   }
 }
@@ -182,7 +192,7 @@ export default async function RankingsIndexPage({ params }: Props) {
       {
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: buildLocalizedUrl(locale) },
+          { "@type": "ListItem", position: 1, name: copy.home, item: buildLocalizedUrl(locale) },
           { "@type": "ListItem", position: 2, name: copy.h1, item: buildLocalizedUrl(locale, "/rankings") },
         ],
       },
@@ -234,7 +244,7 @@ export default async function RankingsIndexPage({ params }: Props) {
                     <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
                       <h3 className="text-lg font-extrabold text-[#0c1117]">{discTitle}</h3>
                       <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-bold text-slate-600">
-                        TOP {item.totalCount}
+                        {interpolate(getDictionary(locale).common.topCount, { count: item.totalCount })}
                       </span>
                     </div>
 
@@ -376,7 +386,7 @@ export default async function RankingsIndexPage({ params }: Props) {
           >
             <div>
               <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                DAILY 3×3 QUIZ
+                {copy.dailyQuizEyebrow}
               </p>
               <p className="mt-0.5 text-sm font-extrabold text-white">{copy.ctaGrid}</p>
             </div>

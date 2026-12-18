@@ -10,7 +10,7 @@ import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
 import { publicCompetitionTypes } from "@/lib/public-competitions";
 import { buildLocalizedUrl } from "@/lib/site";
 import { buildDirectoryMetadata, getDirectoryPage } from "@/lib/directory-metadata";
-import { localizeCompetitionEditionName } from "@/lib/entity-localization";
+import { localizeCompetitionEditionName, localizeCompetitionName } from "@/lib/entity-localization";
 import { matchesMultilingualQuery } from "@/lib/multilingual-search";
 
 type CompetitionsPageProps = {
@@ -76,19 +76,6 @@ export async function generateMetadata({ params, searchParams }: Pick<Competitio
 }
 
 const pageSize = 10;
-
-function formatCompetitionEditionDisplayName(edition: {
-  competition: { nameJa: string };
-  officialName: string;
-  shortName: string | null;
-  editionNumber: number | null;
-}) {
-  if (edition.editionNumber !== null) {
-    return `第${edition.editionNumber}回 ${edition.competition.nameJa}`;
-  }
-
-  return edition.shortName ?? edition.officialName;
-}
 
 function buildCompetitionsPath(locale: string, params: Record<string, string | number | undefined>) {
   const searchParams = new URLSearchParams();
@@ -199,14 +186,14 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
   const competitionsListJsonLd = {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    name: "駅伝大会一覧",
+    name: dictionary.competitions.listTitle,
     itemListOrder: "https://schema.org/ItemListOrderAscending",
     numberOfItems: paginatedEditions.length,
     itemListElement: paginatedEditions.map((edition, index) => ({
       "@type": "ListItem",
       position: (currentPage - 1) * pageSize + index + 1,
       url: buildLocalizedUrl(locale, `/competitions/${edition.slug}`),
-      name: formatCompetitionEditionDisplayName(edition),
+      name: localizeCompetitionEditionName(edition, locale),
     })),
   };
 
@@ -219,7 +206,17 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
     >
           <header className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
             <div>
-              <p className="page-kicker">COMPETITIONS ARCHIVE</p>
+              <p className="page-kicker">
+                {locale === "ja"
+                  ? "大会アーカイブ"
+                  : locale === "zh"
+                    ? "赛事档案库"
+                    : locale === "zh-Hant"
+                      ? "賽事檔案庫"
+                      : locale === "ko"
+                        ? "대회 아카이브"
+                        : "COMPETITIONS ARCHIVE"}
+              </p>
               <h1 className="page-title">{dictionary.competitions.listTitle}</h1>
               <p className="page-description">{dictionary.competitions.listDescription}</p>
             </div>
@@ -250,7 +247,7 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
                   <option value="">{dictionary.common.all}</option>
                   {competitionOptions.map((competition) => (
                     <option key={competition.id} value={competition.slug}>
-                      {competition.nameJa}
+                      {localizeCompetitionName(competition, locale)}
                     </option>
                   ))}
                 </select>
@@ -278,7 +275,7 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
             <div className="grid gap-4 md:grid-cols-2">
               {paginatedEditions.map((edition) => {
                 const resultCount = edition.races.reduce((sum, race) => sum + race._count.raceResults, 0);
-                const displayName = formatCompetitionEditionDisplayName(edition);
+                const displayName = localizeCompetitionEditionName(edition, locale);
 
                 return (
                   <Link
@@ -289,7 +286,7 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
                     <div>
                       <div className="flex items-center justify-between gap-2">
                         <span className="rounded-full bg-slate-100 px-2.5 py-1 font-mono text-[0.68rem] font-bold text-slate-700">
-                          {edition.competition.nameJa}
+                          {localizeCompetitionName(edition.competition, locale)}
                         </span>
                         <span className="stat-num font-mono text-xs text-slate-500">
                           {formatCompetitionDate(edition.startsOn) || dictionary.common.emptyDash}

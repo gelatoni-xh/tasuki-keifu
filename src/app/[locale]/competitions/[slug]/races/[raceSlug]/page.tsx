@@ -1,3 +1,4 @@
+import { localizeCompetitionEditionName, localizeRaceName } from "@/lib/entity-localization";
 import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
@@ -55,24 +56,26 @@ export default async function CompetitionRacePage({ params }: Props) {
   if (!race || !race.competitionEdition.isListed) notFound();
   const edition = race.competitionEdition;
   const dictionary = getDictionary(locale);
+  const editionName = localizeCompetitionEditionName(edition, locale);
+  const raceName = localizeRaceName(race.name, locale);
   const path = buildCompetitionRacePath(slug, raceSlug);
   const source = race.source ?? edition.source;
   const breadcrumbs = {
     "@context": "https://schema.org", "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: dictionary.competitions.listTitle, item: buildLocalizedUrl(locale, "/competitions") },
-      { "@type": "ListItem", position: 2, name: edition.officialName, item: buildLocalizedUrl(locale, `/competitions/${slug}`) },
-      { "@type": "ListItem", position: 3, name: race.name, item: buildLocalizedUrl(locale, path) },
+      { "@type": "ListItem", position: 2, name: editionName, item: buildLocalizedUrl(locale, `/competitions/${slug}`) },
+      { "@type": "ListItem", position: 3, name: raceName, item: buildLocalizedUrl(locale, path) },
     ],
   };
   return (
     <PageShell locale={locale} path={path} jsonLd={breadcrumbs} mainClassName="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:py-10">
         <Link className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-[#0c1117] shadow-2xs transition hover:border-[#0c1117]" href={`/${locale}/competitions/${slug}`}>
-          ← {edition.officialName}
+          ← {editionName}
         </Link>
         <article className="panel">
           <h1 className="text-2xl font-extrabold tracking-tight text-[#0c1117] sm:text-3xl">
-            {edition.shortName ?? edition.officialName} {race.name}
+            {editionName} {raceName}
           </h1>
           <p className="stat-num mt-2 text-sm text-slate-500">
             {formatDiscipline(race.discipline, locale)} / {formatCompetitionDate(race.startsAt ?? edition.startsOn)} / {dictionary.competitions.resultCountLabel}: {race.raceResults.length}

@@ -1,3 +1,4 @@
+import { localizeCompetitionEditionName, localizePersonName, localizeRaceName } from "@/lib/entity-localization";
 import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
@@ -95,7 +96,7 @@ export async function generateMetadata({ params }: HeadToHeadPageProps): Promise
     },
     select: {
       slug: true,
-      displayNameJa: true,
+      displayNameJa: true, displayNameKana: true, displayNameRoman: true, displayNameZh: true, displayNameEn: true,
     },
   });
 
@@ -110,9 +111,11 @@ export async function generateMetadata({ params }: HeadToHeadPageProps): Promise
     return {};
   }
 
+  const copy = getDictionary(localeParam).players;
+  const names = { left: localizePersonName(left, localeParam), right: localizePersonName(right, localeParam) };
   const metadata = buildPageMetadata({
-    title: `${left.displayNameJa} vs ${right.displayNameJa}`,
-    description: `${left.displayNameJa} と ${right.displayNameJa} の対決履歴ページです。`,
+    title: interpolate(copy.headToHeadTitle, names),
+    description: interpolate(copy.headToHeadDescription, names),
     path: `/players/${slug}/head-to-head/${rightSlug}`,
     locale: localeParam,
   });
@@ -145,7 +148,7 @@ export default async function HeadToHeadPage({ params }: HeadToHeadPageProps) {
     select: {
       id: true,
       slug: true,
-      displayNameJa: true,
+      displayNameJa: true, displayNameKana: true, displayNameRoman: true, displayNameZh: true, displayNameEn: true,
       memberships: {
         include: {
           organization: true,
@@ -171,11 +174,13 @@ export default async function HeadToHeadPage({ params }: HeadToHeadPageProps) {
     notFound();
   }
 
+  const leftName = localizePersonName(leftPlayer, locale);
+  const rightName = localizePersonName(rightPlayer, locale);
   const contextTags = formatContextTags(dictionary, payload.context);
   const summaryStats = [
     { label: interpolate(dictionary.players.headToHeadSummary, { count: payload.summary.matchupCount }), value: payload.summary.matchupCount },
-    { label: leftPlayer.displayNameJa, value: payload.summary.leftAheadCount },
-    { label: rightPlayer.displayNameJa, value: payload.summary.rightAheadCount },
+    { label: leftName, value: payload.summary.leftAheadCount },
+    { label: rightName, value: payload.summary.rightAheadCount },
     { label: dictionary.players.headToHeadEkidenCount, value: payload.summary.ekidenMatchupCount },
   ];
 
@@ -190,8 +195,8 @@ export default async function HeadToHeadPage({ params }: HeadToHeadPageProps) {
         <p className="page-kicker">{dictionary.players.headToHeadOverview}</p>
         <h1 className="page-title">
           {interpolate(dictionary.players.headToHeadTitle, {
-            left: leftPlayer.displayNameJa,
-            right: rightPlayer.displayNameJa,
+            left: leftName,
+            right: rightName,
           })}
         </h1>
         <p className="mt-2 text-base font-semibold text-slate-600">
@@ -232,11 +237,11 @@ export default async function HeadToHeadPage({ params }: HeadToHeadPageProps) {
               const markDiff = formatMarkDiff(match.comparison.markDiffMillis);
               const sides = [
                 {
-                  title: interpolate(dictionary.players.headToHeadLeftResult, { name: leftPlayer.displayNameJa }),
+                  title: interpolate(dictionary.players.headToHeadLeftResult, { name: leftName }),
                   entry: match.left,
                 },
                 {
-                  title: interpolate(dictionary.players.headToHeadRightResult, { name: rightPlayer.displayNameJa }),
+                  title: interpolate(dictionary.players.headToHeadRightResult, { name: rightName }),
                   entry: match.right,
                 },
               ];
@@ -248,14 +253,14 @@ export default async function HeadToHeadPage({ params }: HeadToHeadPageProps) {
                       <p className="font-mono text-xs font-medium text-slate-400">
                         {formatDate(match.raceDate ? new Date(match.raceDate) : null) || dictionary.common.emptyDash}
                       </p>
-                      <h3 className="mt-1 font-bold text-[#0c1117]">{match.competitionName}</h3>
+                      <h3 className="mt-1 font-bold text-[#0c1117]">{match.competitionEdition ? localizeCompetitionEditionName(match.competitionEdition, locale) : match.competitionName}</h3>
                       <p className="mt-1 text-sm text-slate-600">
-                        {match.raceName}
+                        {localizeRaceName(match.raceName, locale)}
                         {match.stage ? ` / ${formatStageLabel(dictionary, match.stage)}` : ""}
                       </p>
                     </div>
                     <span className="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-[#0c1117]">
-                      {formatComparisonLabel(dictionary, match, leftPlayer.displayNameJa, rightPlayer.displayNameJa)}
+                      {formatComparisonLabel(dictionary, match, leftName, rightName)}
                     </span>
                   </div>
 

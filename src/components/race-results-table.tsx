@@ -1,3 +1,4 @@
+import { localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
 import Link from "@/components/app-link";
 import { RankBadge } from "@/components/rank-badge";
 import { formatRaceMark, formatRaceResultNotes, formatRankWithNotes } from "@/lib/format";
@@ -36,11 +37,11 @@ export function RaceResultsTable({ results, locale }: { results: RaceResultRow[]
               </td>
               <td className="px-3.5 py-3">
                 <Link className="font-bold text-[#0c1117] underline-offset-4 hover:underline" data-analytics-event="player_profile_view" data-analytics-link-type="competition_result_player" href={`/${locale}/players/${result.person.slug}`}>
-                  {result.person.displayNameJa}
+                  {localizePersonName(result.person, locale)}
                 </Link>
               </td>
               <td className="px-3.5 py-3 text-slate-600">
-                {result.organization ? <Link className="hover:text-[#0c1117] hover:underline" data-analytics-event="player_to_organization_click" data-analytics-link-type="competition_result_organization" href={`/${locale}/organizations/${result.organization.slug}`}>{result.organization.nameJa}</Link> : result.organizationNameSnapshot ?? dictionary.common.emptyDash}
+                {result.organization ? <Link className="hover:text-[#0c1117] hover:underline" data-analytics-event="player_to_organization_click" data-analytics-link-type="competition_result_organization" href={`/${locale}/organizations/${result.organization.slug}`}>{localizeOrganizationName(result.organization, locale)}</Link> : result.organizationNameSnapshot ? localizeOrganizationName({ nameJa: result.organizationNameSnapshot }, locale) : dictionary.common.emptyDash}
               </td>
               <td className="stat-num whitespace-nowrap px-3.5 py-3 font-mono text-xs font-bold text-[#0c1117]">
                 {result.mark ? formatRaceMark(result.mark, locale) : dictionary.common.notEntered}

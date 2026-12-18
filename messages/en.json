@@ -47,6 +47,31 @@
     "empty": "No matching organizations or athletes.",
     "noConnections": "No matching connections."
   },
+  "social": {
+    "siteName": "Tasuki Keifu",
+    "archive": "Ekiden Genealogy Archive",
+    "officialArchive": "Official Data Archive",
+    "competitionResults": "Competition Results",
+    "teamArchive": "Team Archive",
+    "athleteProfile": "Athlete Profile",
+    "verifiedRecords": "Verified Official Records",
+    "allTime": "All-Time Rankings",
+    "gridDescription": "Fill the grid using schools, teams and personal bests",
+    "gridDaily": "Daily #{count}",
+    "gridQuiz": "Daily 3×3 Ekiden Quiz",
+    "hakoneTag": "#HakoneEkiden",
+    "teamA": "Team A",
+    "teamB": "Team B"
+  },
+  "login": {
+    "title": "Admin sign in",
+    "description": "Sign in to open the administration page.",
+    "error": "The username or password is incorrect.",
+    "username": "Username",
+    "password": "Password",
+    "submit": "Sign in",
+    "back": "Back to the archive"
+  },
   "site": {
     "name": "襷の系譜",
     "label": "Tasuki Keifu",
@@ -71,6 +96,9 @@
     "login": "Sign in"
   },
   "common": {
+    "gridName": "Tasuki Grid",
+    "topCount": "Top {count}",
+    "home": "Home",
     "search": "Search",
     "searchPlaceholder": "Search by person name",
     "homeSearchPlaceholder": "Search people by name",
@@ -85,7 +113,7 @@
     "emptyDash": "-",
     "notEntered": "Record not entered",
     "present": "present",
-    "furusatoSystemLabel": "ふるさと制度 ({code} / {origin})",
+    "furusatoSystemLabel": "Hometown System ({code} / {origin})",
     "furusatoSystemDescription": "Represents the prefecture of the athlete's school of origin"
   },
   "home": {
@@ -116,6 +144,17 @@
     }
   },
   "players": {
+    "archiveKicker": "Athletes Directory",
+    "profileIntro": "Explore {name}’s athlete profile.",
+    "profileAffiliation": "Current affiliation: {organization}.",
+    "profileUniversity": "University: {organization}.",
+    "profileHighSchool": "High school: {organization}.",
+    "profilePBs": "Personal bests listed: {count}.",
+    "profileResults": "Race results listed: {count}.",
+    "profileCompetitions": "Featured competitions include {competitions}.",
+    "recentResultsCount": "Showing the latest {count} of {total} results.",
+    "relatedCountLabel": "Related athletes",
+    "headToHeadDescription": "Browse results from races featuring {left} and {right}.",
     "listTitle": "People",
     "backToList": "Back to people",
     "listDescription": "V0.1 starts with sample data for Aoyama Gakuin University, Kokugakuin University, and Chuo University.",
@@ -208,6 +247,10 @@
     "status": "Status"
   },
   "competitions": {
+    "editionIntro": "Browse the official archive for the {edition}.",
+    "editionCoverage": "Race units: {races}. Results: {results}.",
+    "editionTeamResults": "Team results listed: {count}.",
+    "editionTopTeams": "Leading teams include {teams}.",
     "listTitle": "Competitions",
     "listDescription": "Browse recorded competition editions and results.",
     "resultCount": "{count} editions",
@@ -249,6 +292,8 @@
     "emptyResults": "No results have been recorded for this race unit yet."
   },
   "organizations": {
+    "archiveKicker": "Organizations & Teams",
+    "featuredCompetitions": "Featured competitions",
     "listTitle": "Organizations",
     "listDescription": "Browse schools, universities, corporate teams, and their related people.",
     "resultCount": "{count} organizations",

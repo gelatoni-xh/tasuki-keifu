@@ -54,7 +54,7 @@ export function MobileSiteNav({
         </Link>
         <div className="flex shrink-0 items-center gap-2">
           <LocaleSwitcher
-            ariaLabel="Language"
+            ariaLabel={locale === "ja" ? "言語切替" : locale === "zh" ? "切换语言" : locale === "zh-Hant" ? "切換語言" : locale === "ko" ? "언어 선택" : "Language"}
             className="shrink-0"
             currentLocale={locale}
             options={localeOptions}
@@ -64,7 +64,27 @@ export function MobileSiteNav({
             type="button"
             aria-expanded={isOpen}
             aria-controls="mobile-site-navigation"
-            aria-label={isOpen ? "Close navigation" : "Open navigation"}
+            aria-label={
+              isOpen
+                ? locale === "ja"
+                  ? "ナビゲーションを閉じる"
+                  : locale === "zh"
+                    ? "关闭导航"
+                    : locale === "zh-Hant"
+                      ? "關閉導覽"
+                      : locale === "ko"
+                        ? "메뉴 닫기"
+                        : "Close navigation"
+                : locale === "ja"
+                  ? "ナビゲーションを開く"
+                  : locale === "zh"
+                    ? "打开导航"
+                    : locale === "zh-Hant"
+                      ? "開啟導覽"
+                      : locale === "ko"
+                        ? "메뉴 열기"
+                        : "Open navigation"
+            }
             onClick={() => setIsOpen((open) => !open)}
             className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-[#0c1117] transition hover:bg-slate-100"
           >
@@ -92,7 +112,10 @@ export function MobileSiteNav({
             />
           </form>
 
-          <nav className="grid grid-cols-2 gap-2 text-sm font-semibold" aria-label="Primary">
+          <nav
+            className="grid grid-cols-2 gap-2 text-sm font-semibold"
+            aria-label={locale === "ja" ? "メインナビゲーション" : locale === "zh" ? "主导航" : locale === "zh-Hant" ? "主導覽" : locale === "ko" ? "주 메뉴" : "Primary"}
+          >
             {primaryItems.map((item) => {
               const active = isActivePath(currentPath, item.href);
 
@@ -141,7 +164,10 @@ export function MobileSiteNav({
             </div>
           ) : null}
 
-          <nav className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3 text-xs" aria-label="Secondary">
+          <nav
+            className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3 text-xs"
+            aria-label={locale === "ja" ? "補助ナビゲーション" : locale === "zh" ? "辅助导航" : locale === "zh-Hant" ? "輔助導覽" : locale === "ko" ? "보조 메뉴" : "Secondary"}
+          >
             {secondaryItems.map((item) => {
               const active = isActivePath(currentPath, item.href);
 

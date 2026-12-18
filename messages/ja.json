@@ -47,6 +47,31 @@
     "empty": "条件に合う組織・選手がありません。",
     "noConnections": "条件に合うつながりがありません。"
   },
+  "social": {
+    "siteName": "襷の系譜",
+    "archive": "駅伝の系譜アーカイブ",
+    "officialArchive": "公式データアーカイブ",
+    "competitionResults": "大会結果",
+    "teamArchive": "チームアーカイブ",
+    "athleteProfile": "選手プロフィール",
+    "verifiedRecords": "公式確認済み記録",
+    "allTime": "歴代ランキング",
+    "gridDescription": "高校・大学・実業団・持ちタイムから9マスを埋めよう",
+    "gridDaily": "デイリー #{count}",
+    "gridQuiz": "毎日3×3駅伝クイズ",
+    "hakoneTag": "#箱根駅伝",
+    "teamA": "チームA",
+    "teamB": "チームB"
+  },
+  "login": {
+    "title": "管理者ログイン",
+    "description": "管理画面を開くにはログインしてください。",
+    "error": "ユーザー名またはパスワードが違います。",
+    "username": "ユーザー名",
+    "password": "パスワード",
+    "submit": "ログイン",
+    "back": "サイトに戻る"
+  },
   "site": {
     "name": "襷の系譜",
     "label": "Tasuki Keifu",
@@ -71,6 +96,9 @@
     "login": "ログイン"
   },
   "common": {
+    "gridName": "襷グリッド",
+    "topCount": "上位{count}件",
+    "home": "ホーム",
     "search": "検索",
     "searchPlaceholder": "人物名で検索",
     "homeSearchPlaceholder": "人物名で人物を検索",
@@ -116,6 +144,17 @@
     }
   },
   "players": {
+    "archiveKicker": "選手名鑑",
+    "profileIntro": "{name}の人物データページです。",
+    "profileAffiliation": "現在の所属は{organization}です。",
+    "profileUniversity": "大学は{organization}。",
+    "profileHighSchool": "高校は{organization}。",
+    "profilePBs": "主要PBの掲載件数は{count}件です。",
+    "profileResults": "大会成績を{count}件掲載しています。",
+    "profileCompetitions": "主な大会は{competitions}などです。",
+    "recentResultsCount": "全{total}件から最新の{count}件を表示しています。",
+    "relatedCountLabel": "関連選手",
+    "headToHeadDescription": "{left}と{right}の対戦履歴です。",
     "listTitle": "人物一覧",
     "backToList": "人物一覧へ",
     "listDescription": "V0.1 は青山学院大学、國學院大學、中央大学のサンプルデータから開始しています。",
@@ -208,6 +247,10 @@
     "status": "状態"
   },
   "competitions": {
+    "editionIntro": "{edition}の大会記録です。",
+    "editionCoverage": "{races}件の競技単位と{results}件の結果を収録しています。",
+    "editionTeamResults": "{count}チームの成績を掲載しています。",
+    "editionTopTeams": "主な上位チームは{teams}などです。",
     "listTitle": "大会一覧",
     "listDescription": "収録済みの大会届次と結果を確認できます。",
     "resultCount": "{count}件",
@@ -249,6 +292,8 @@
     "emptyResults": "この競技単位の結果はまだ収録されていません。"
   },
   "organizations": {
+    "archiveKicker": "組織・チーム名鑑",
+    "featuredCompetitions": "注目大会",
     "listTitle": "組織一覧",
     "listDescription": "高校、大学、実業団などの組織と関連人物を確認できます。",
     "resultCount": "{count}件",

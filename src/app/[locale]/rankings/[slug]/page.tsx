@@ -34,7 +34,7 @@ function buildRankingMeta(slug: string, locale: Locale) {
       case "zh":
         return {
           title: `箱根驿传 第${leg}区 历代区间纪录排行榜 TOP 10`,
-          description: `箱根驿传第${leg}区公式历代前10最快区间成绩排行榜，汇总历届选手用时、所属大学与届次记录。`,
+          description: `箱根驿传第${leg}区官方历代前10最快区间成绩排行榜，汇总历届选手用时、所属大学与届次记录。`,
           h1: `箱根驿传 第${leg}区 历代区间纪录 TOP 10`,
           keywords: [`箱根驿传 第${leg}区`, `箱根驿传${leg}区纪录`, "箱根驿传区间赏"],
         };
@@ -156,7 +156,12 @@ export default async function RankingPage({ params }: Props) {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: buildLocalizedUrl(locale) },
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: locale === "ja" ? "ホーム" : locale === "zh" ? "首页" : locale === "zh-Hant" ? "首頁" : locale === "ko" ? "홈" : "Home",
+        item: buildLocalizedUrl(locale),
+      },
       { "@type": "ListItem", position: 2, name: rankingsIndexLabel, item: buildLocalizedUrl(locale, "/rankings") },
       { "@type": "ListItem", position: 3, name: meta.h1, item: buildLocalizedUrl(locale, `/rankings/${slug}`) },
     ],
@@ -184,7 +189,15 @@ export default async function RankingPage({ params }: Props) {
           <section className="panel">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
-                Hakone Ekiden All-Time Records
+                {locale === "ja"
+                  ? "箱根駅伝 歴代区間記録"
+                  : locale === "zh"
+                    ? "箱根驿传 历代区间纪录"
+                    : locale === "zh-Hant"
+                      ? "箱根驛傳 歷代區間紀錄"
+                      : locale === "ko"
+                        ? "하코네 역전 역대 구간 기록"
+                        : "Hakone Ekiden All-Time Records"}
               </div>
               <Link
                 href={`/${locale}/rankings`}
@@ -213,7 +226,7 @@ export default async function RankingPage({ params }: Props) {
                       : "border border-slate-200 bg-white text-slate-700 hover:border-[#0c1117] hover:text-[#0c1117]"
                   }`}
                 >
-                  {locale === "en" ? `Leg ${idx + 1}` : locale === "ko" ? `${idx + 1}구` : `${idx + 1}区`}
+                  {locale === "en" ? `Leg ${idx + 1}` : locale === "ko" ? `${idx + 1}구` : locale === "zh-Hant" ? `${idx + 1}區` : `${idx + 1}区`}
                 </Link>
               ))}
             </div>
@@ -285,7 +298,15 @@ export default async function RankingPage({ params }: Props) {
         <section className="panel">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
-              Personal Best Rankings
+              {locale === "ja"
+                ? "自己ベスト（PB）歴代ランキング"
+                : locale === "zh"
+                  ? "个人最好成绩（PB）历代榜单"
+                  : locale === "zh-Hant"
+                    ? "個人最佳成績（PB）歷代榜單"
+                    : locale === "ko"
+                      ? "개인 최고 기록(PB) 역대 랭킹"
+                      : "Personal Best Rankings"}
             </div>
             <Link
               href={`/${locale}/rankings`}
@@ -297,19 +318,43 @@ export default async function RankingPage({ params }: Props) {
           <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-[#0c1117] sm:text-3xl">{meta.h1}</h1>
           <p className="mt-2 text-sm text-slate-600">{meta.description}</p>
           <div className="mt-5 flex flex-wrap gap-2">
-            {PB_RANKING_SLUGS.map((pbSlug) => (
-              <Link
-                key={pbSlug}
-                href={`/${locale}/rankings/${pbSlug}`}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                  pbSlug === slug
-                    ? "bg-[#0c1117] text-white"
-                    : "border border-slate-200 bg-white text-slate-700 hover:border-[#0c1117] hover:text-[#0c1117]"
-                }`}
-              >
-                {pbSlug.replace("pb-", "").toUpperCase()}
-              </Link>
-            ))}
+            {PB_RANKING_SLUGS.map((pbSlug) => {
+              const tabLabel =
+                pbSlug === "pb-5000m"
+                  ? locale === "zh"
+                    ? "5000米"
+                    : locale === "zh-Hant"
+                      ? "5000公尺"
+                      : "5000m"
+                  : pbSlug === "pb-10000m"
+                    ? locale === "zh"
+                      ? "10000米"
+                      : locale === "zh-Hant"
+                        ? "10000公尺"
+                        : "10000m"
+                    : locale === "ja"
+                      ? "ハーフマラソン"
+                      : locale === "zh"
+                        ? "半程马拉松"
+                        : locale === "zh-Hant"
+                          ? "半程馬拉松"
+                          : locale === "ko"
+                            ? "하프 마라톤"
+                            : "Half Marathon";
+              return (
+                <Link
+                  key={pbSlug}
+                  href={`/${locale}/rankings/${pbSlug}`}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    pbSlug === slug
+                      ? "bg-[#0c1117] text-white"
+                      : "border border-slate-200 bg-white text-slate-700 hover:border-[#0c1117] hover:text-[#0c1117]"
+                  }`}
+                >
+                  {tabLabel}
+                </Link>
+              );
+            })}
           </div>
         </section>
 

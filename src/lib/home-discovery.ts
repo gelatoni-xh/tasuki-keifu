@@ -8,6 +8,10 @@ import { getCachedValue } from "@/lib/server-cache";
 const ekidenTypes: CompetitionType[] = ["university_ekiden", "high_school_ekiden", "corporate_ekiden", "mixed_ekiden"];
 const HOME_DISCOVERY_CACHE_TTL_MS = 1000 * 60 * 60;
 
+const competitionName = { select: { nameJa: true, nameKana: true, nameRoman: true, nameZh: true, nameEn: true, type: true } } as const;
+const organizationName = { select: { slug: true, nameJa: true, nameKana: true, nameRoman: true, nameZh: true, nameEn: true } } as const;
+const personName = { select: { slug: true, displayNameJa: true, displayNameKana: true, displayNameRoman: true, displayNameZh: true, displayNameEn: true } } as const;
+
 export async function getHomeDiscovery() {
   const [competitionScopeVersion, playerScopeVersion] = await Promise.all([
     getScopeVersion("competition-detail"),
@@ -15,7 +19,7 @@ export async function getHomeDiscovery() {
   ]);
 
   return getCachedValue(
-    `home-discovery:v2:${competitionScopeVersion}:${playerScopeVersion}`,
+    `home-discovery:v3:${competitionScopeVersion}:${playerScopeVersion}`,
     HOME_DISCOVERY_CACHE_TTL_MS,
     async () => {
   const now = new Date();
@@ -32,7 +36,7 @@ export async function getHomeDiscovery() {
       },
       orderBy: [{ startsOn: "desc" }, { slug: "asc" }],
       take: 5,
-      select: { slug: true, officialName: true, startsOn: true, competition: { select: { type: true } } },
+      select: { slug: true, officialName: true, shortName: true, editionNumber: true, year: true, startsOn: true, competition: competitionName },
     }),
     (async () => {
       let skip = 0;
@@ -53,6 +57,10 @@ export async function getHomeDiscovery() {
           select: {
             slug: true,
             officialName: true,
+            shortName: true,
+            editionNumber: true,
+            year: true,
+            competition: competitionName,
             races: {
               where: { leg: { gt: 0 } },
               orderBy: [{ leg: "asc" }, { slug: "asc" }],
@@ -61,7 +69,7 @@ export async function getHomeDiscovery() {
                 raceResults: {
                   where: { markMillis: { gt: 0 }, status: { notIn: ["conflicting", "missing"] }, notes: { contains: "区間" } },
                   orderBy: [{ rank: "asc" }, { id: "asc" }],
-                  select: { id: true, mark: true, notes: true, person: { select: { slug: true, displayNameJa: true } }, organization: { select: { slug: true, nameJa: true } } },
+                  select: { id: true, mark: true, notes: true, person: personName, organization: organizationName },
                 },
               },
             },
@@ -73,7 +81,12 @@ export async function getHomeDiscovery() {
             name: race.name,
             results: race.raceResults.map((result) => ({ ...result, awards: getEkidenAwards(result.notes) })).filter((result) => result.awards.length > 0),
           })).filter((leg) => leg.results.length > 0);
-          if (legs.length) return { slug: edition.slug, officialName: edition.officialName, legs };
+          if (legs.length) {
+            return {
+              slug: edition.slug, officialName: edition.officialName, shortName: edition.shortName,
+              editionNumber: edition.editionNumber, year: edition.year, competition: edition.competition, legs,
+            };
+          }
         }
         if (editions.length < 10) return null;
         skip += editions.length;
@@ -92,7 +105,7 @@ export async function getHomeDiscovery() {
           slug: true, officialName: true,
           teamCompetitionResults: {
             where: { finalRank: { gte: 1, lte: 5 }, status: { notIn: ["conflicting", "missing"] } },
-            select: { finalRank: true, notes: true, organization: { select: { slug: true, nameJa: true } } },
+            select: { finalRank: true, notes: true, organization: organizationName },
           },
         },
       });

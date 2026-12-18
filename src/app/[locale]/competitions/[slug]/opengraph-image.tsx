@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { isLocale } from "@/lib/i18n";
+import { getDictionary, isLocale } from "@/lib/i18n";
 import { localizeCompetitionEditionName, localizeOrganizationName } from "@/lib/entity-localization";
 import { buildOgOptions, getOgBrandSubtitle, loadOgFonts, OG_CONTENT_TYPE, OG_SIZE } from "@/lib/og-image";
 import { prisma } from "@/lib/prisma";
@@ -67,7 +67,7 @@ export default async function CompetitionOgImage({
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div style={{ width: 10, height: 28, backgroundColor: "#0c1117", transform: "skewX(-12deg)" }} />
-            <span style={{ fontSize: 26, fontWeight: 700 }}>襷の系譜</span>
+            <span style={{ fontSize: 26, fontWeight: 700 }}>{getDictionary(locale).social.siteName}</span>
           </div>
           {yearLabel ? (
             <div
@@ -127,7 +127,7 @@ export default async function CompetitionOgImage({
           }}
         >
           <span>{subtitle}</span>
-          <span>COMPETITION RESULTS</span>
+          <span>{getDictionary(locale).social.competitionResults}</span>
         </div>
       </div>
     ),

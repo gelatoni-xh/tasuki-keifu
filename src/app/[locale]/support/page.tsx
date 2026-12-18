@@ -19,7 +19,16 @@ export async function generateMetadata({ params }: SupportPageProps): Promise<Me
     description: copy.support.intro,
     path: "/support",
     locale: localeParam,
-    keywords: ["駅伝サイト支援", "PayPal", "Tasuki Keifu"],
+    keywords:
+      localeParam === "ja"
+        ? ["駅伝サイト支援", "PayPal", "襷の系譜"]
+        : localeParam === "zh"
+          ? ["驿传站点支持", "PayPal", "Tasuki Keifu"]
+          : localeParam === "zh-Hant"
+            ? ["驛傳站點支持", "PayPal", "Tasuki Keifu"]
+            : localeParam === "ko"
+              ? ["역전 사이트 후원", "PayPal", "Tasuki Keifu"]
+              : ["Ekiden database support", "PayPal", "Tasuki Keifu"],
   });
 }
 

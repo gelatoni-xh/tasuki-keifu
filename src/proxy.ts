@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { isLocale } from "@/lib/i18n";
+
 export function observabilityLocale(value: string) {
-  if (value === "zh" || value.toLowerCase() === "zh-hant") return "zh";
-  if (value === "ja") return "ja";
-  return "en";
+  const lower = value.toLowerCase();
+  const locale = lower === "zh-hant" ? "zh-Hant" : lower;
+  return isLocale(locale) ? locale : "en";
 }
 
 export function proxy(request: NextRequest) {
@@ -16,14 +18,14 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(login);
   }
   const localizedObservability = path.match(/^\/([a-z-]+)\/observability(?:\/|$)/i);
-  if (localizedObservability && !["en", "zh", "ja"].includes(localizedObservability[1])) {
+  if (localizedObservability && !isLocale(localizedObservability[1])) {
     const fallback = new URL(`/${observabilityLocale(localizedObservability[1])}/observability`, request.url);
     fallback.search = request.nextUrl.search;
     return NextResponse.redirect(fallback);
   }
   const requestHeaders = new Headers(request.headers);
   const firstSegment = path.split("/")[1];
-  if (firstSegment && ["ja", "zh", "zh-Hant", "en", "ko"].includes(firstSegment)) {
+  if (firstSegment && isLocale(firstSegment)) {
     requestHeaders.set("x-tasuki-locale", firstSegment);
   }
   return NextResponse.next({ request: { headers: requestHeaders } });

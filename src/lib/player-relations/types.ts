@@ -1,3 +1,4 @@
+import type { localizeCompetitionEditionName } from "@/lib/entity-localization";
 import type { CompetitionType, EventDiscipline, OrganizationType } from "@prisma/client";
 
 export type RelationStageKey = "junior_high_school" | "high_school" | "university" | "corporate_team";
@@ -136,6 +137,7 @@ export type HeadToHeadMatch = {
   raceDate: string | null;
   competitionEditionId: string | null;
   competitionName: string;
+  competitionEdition?: Parameters<typeof localizeCompetitionEditionName>[0];
   raceName: string;
   stage: RelationStageKey | null;
   discipline: EventDiscipline | null;

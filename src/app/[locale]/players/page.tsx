@@ -1,3 +1,4 @@
+import { localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
 import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound, redirect } from "next/navigation";
@@ -9,7 +10,7 @@ import { CascadingOrganizationFilters } from "@/components/cascading-organizatio
 import { prisma } from "@/lib/prisma";
 import { formatDiscipline, formatOrganizationType, formatPersonType } from "@/lib/format";
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
-import { JAPAN_PREFECTURES, isJapanPrefecture } from "@/lib/japan-prefectures";
+import { JAPAN_PREFECTURES, isJapanPrefecture, localizeJapanPrefecture } from "@/lib/japan-prefectures";
 import { publicOrganizationTypes } from "@/lib/public-organizations";
 import {
   getOrganizationFilterOptions,
@@ -211,7 +212,7 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
   };
 
   const [organizationOptions, totalPlayers] = await Promise.all([
-    organizationType ? getOrganizationFilterOptions(organizationType) : Promise.resolve([]),
+    organizationType ? getOrganizationFilterOptions(organizationType, locale) : Promise.resolve([]),
     prisma.person.count({
       where: playerWhere,
     }),
@@ -273,7 +274,7 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
       "@type": "ListItem",
       position: (currentPage - 1) * pageSize + index + 1,
       url: buildLocalizedUrl(locale, `/players/${player.slug}`),
-      name: player.displayNameJa,
+      name: localizePersonName(player, locale),
     })),
   };
 
@@ -281,7 +282,7 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
     <PageShell locale={locale} path={pagePathWithQuery} jsonLd={playersListJsonLd} mainClassName="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:py-10">
           <header className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
             <div>
-              <p className="page-kicker">ATHLETES DIRECTORY</p>
+              <p className="page-kicker">{dictionary.players.archiveKicker}</p>
               <h1 className="page-title">{dictionary.players.listTitle}</h1>
             </div>
             <p className="stat-num inline-flex items-center rounded-full border border-slate-200 bg-white px-4 py-1.5 font-mono text-xs font-bold text-[#0c1117] shadow-2xs">
@@ -311,6 +312,7 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
               </label>
 
               <CascadingOrganizationFilters
+                locale={locale}
                 allLabel={dictionary.common.all}
                 organizationLabel={dictionary.players.organizationFilter}
                 organizationOptions={organizationOptions}
@@ -329,7 +331,7 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
                   <option value="">{dictionary.common.all}</option>
                   {JAPAN_PREFECTURES.map((hometownOption) => (
                     <option key={hometownOption} value={hometownOption}>
-                      {hometownOption}
+                      {localizeJapanPrefecture(hometownOption, locale)}
                     </option>
                   ))}
                 </select>
@@ -389,7 +391,7 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
                       />
                       <span className="col-span-2 md:col-span-1">
                         <strong className="mr-2 inline text-base font-extrabold text-[#0c1117] md:mr-0 md:block">
-                          {player.displayNameJa}
+                          {localizePersonName(player, locale)}
                         </strong>
                         {player.displayNameRoman ? (
                           <span className="hidden font-mono text-xs text-slate-400 md:inline">
@@ -404,15 +406,15 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
                         <span className="mr-1 text-[0.68rem] font-medium text-slate-400 md:mb-0.5 md:mr-0 md:block md:text-[0.7rem]">
                           {dictionary.players.currentAffiliation}
                         </span>
-                        {displayedOrganization?.nameJa ?? dictionary.common.emptyDash}
+                        {displayedOrganization ? localizeOrganizationName(displayedOrganization, locale) : dictionary.common.emptyDash}
                       </span>
                       <span className="col-span-2 min-w-0 text-xs text-slate-600 md:col-span-1">
                         <span className="mr-1 text-[0.68rem] font-medium text-slate-400 md:mb-0.5 md:mr-0 md:block md:text-[0.7rem]">
                           {dictionary.players.schoolHistory}
                         </span>
-                        <span className="md:block">{university?.organization.nameJa ?? dictionary.common.emptyDash}</span>
+                        <span className="md:block">{university ? localizeOrganizationName(university.organization, locale) : dictionary.common.emptyDash}</span>
                         <span className="mx-1 text-slate-300 md:hidden">/</span>
-                        <span className="text-slate-500 md:block">{highSchool?.organization.nameJa ?? dictionary.common.emptyDash}</span>
+                        <span className="text-slate-500 md:block">{highSchool ? localizeOrganizationName(highSchool.organization, locale) : dictionary.common.emptyDash}</span>
                       </span>
                       <span className="stat-num min-w-0 font-mono text-xs font-medium text-slate-700">
                         <span className="mr-1 font-sans text-[0.68rem] font-medium text-slate-400 md:mb-0.5 md:mr-0 md:block md:text-[0.7rem]">

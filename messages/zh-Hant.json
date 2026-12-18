@@ -47,6 +47,31 @@
     "empty": "暫無符合條件的組織與選手。",
     "noConnections": "暫無符合條件的連接。"
   },
+  "social": {
+    "siteName": "襷の系譜",
+    "archive": "驛傳系譜檔案",
+    "officialArchive": "官方資料檔案",
+    "competitionResults": "賽事結果",
+    "teamArchive": "隊伍檔案",
+    "athleteProfile": "選手資料",
+    "verifiedRecords": "經核驗的官方紀錄",
+    "allTime": "歷代排行榜",
+    "gridDescription": "依高中、大學、實業團與個人最佳成績填滿九格",
+    "gridDaily": "每日挑戰 #{count}",
+    "gridQuiz": "每日驛傳 3×3 猜謎",
+    "hakoneTag": "#箱根驛傳",
+    "teamA": "隊伍 A",
+    "teamB": "隊伍 B"
+  },
+  "login": {
+    "title": "管理員登入",
+    "description": "登入後進入管理頁面。",
+    "error": "帳號或密碼不正確。",
+    "username": "帳號",
+    "password": "密碼",
+    "submit": "登入",
+    "back": "返回資料站"
+  },
   "site": {
     "name": "襷の系譜",
     "label": "Tasuki Keifu",
@@ -71,6 +96,9 @@
     "login": "登入"
   },
   "common": {
+    "gridName": "襷九宮格",
+    "topCount": "前 {count} 名",
+    "home": "首頁",
     "search": "搜尋",
     "searchPlaceholder": "按人物名搜尋",
     "homeSearchPlaceholder": "依人物名搜尋人物",
@@ -85,7 +113,7 @@
     "emptyDash": "-",
     "notEntered": "紀錄未輸入",
     "present": "至今",
-    "furusatoSystemLabel": "ふるさと制度（{code}・{origin}）",
+    "furusatoSystemLabel": "故鄉選手制度（{code}・{origin}）",
     "furusatoSystemDescription": "按出身學校所在地都道府縣代表出場"
   },
   "home": {
@@ -116,6 +144,17 @@
     }
   },
   "players": {
+    "archiveKicker": "選手名錄",
+    "profileIntro": "這裡彙整了 {name} 的選手資料。",
+    "profileAffiliation": "目前效力於{organization}。",
+    "profileUniversity": "大學為{organization}。",
+    "profileHighSchool": "高中為{organization}。",
+    "profilePBs": "收錄個人最佳成績 {count} 項。",
+    "profileResults": "收錄賽事成績 {count} 筆。",
+    "profileCompetitions": "主要賽事包括{competitions}等。",
+    "recentResultsCount": "共 {total} 筆成績，依時間倒序顯示最近 {count} 筆。",
+    "relatedCountLabel": "關聯選手",
+    "headToHeadDescription": "查看 {left} 與 {right} 的歷次交鋒。",
     "listTitle": "人物一覽",
     "backToList": "返回人物一覽",
     "listDescription": "V0.1 從青山學院大學、國學院大學、中央大學的樣例資料開始。",
@@ -208,6 +247,10 @@
     "status": "狀態"
   },
   "competitions": {
+    "editionIntro": "這裡彙整了{edition}的成績。",
+    "editionCoverage": "收錄 {races} 個競賽單元、{results} 筆成績。",
+    "editionTeamResults": "收錄 {count} 支隊伍的成績。",
+    "editionTopTeams": "排名靠前的隊伍包括{teams}等。",
     "listTitle": "賽事一覽",
     "listDescription": "查看已收錄的賽事屆次和比賽結果。",
     "resultCount": "{count}項",
@@ -249,6 +292,8 @@
     "emptyResults": "這個比賽單元還沒有收錄結果。"
   },
   "organizations": {
+    "archiveKicker": "組織與隊伍名錄",
+    "featuredCompetitions": "重點賽事",
     "listTitle": "組織一覽",
     "listDescription": "查看高中、大學、實業團等組織及其相關人物。",
     "resultCount": "{count}項",

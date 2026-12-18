@@ -1,10 +1,13 @@
 "use client";
 
+import { localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
+
 import { useMemo, useState } from "react";
 import Link from "@/components/app-link";
 import { Activity, ChevronDown, ChevronUp, GraduationCap, Search, Users } from "lucide-react";
 import { Hakone103PowerDiagnostics } from "@/components/hakone-103-power-diagnostics";
-import type { Locale } from "@/lib/i18n";
+import { getDictionary, type Locale } from "@/lib/i18n";
+import { localizeJapanPrefecture } from "@/lib/japan-prefectures";
 import type { Hakone103HighSchoolPipeline, Hakone103TeamEntry } from "@/lib/seo-hubs";
 import type { TeamSeasonRecord } from "@/lib/hakone-103-diagnostics";
 import { matchesMultilingualQueryClient } from "@/lib/multilingual-search-client";
@@ -46,7 +49,7 @@ const COPY: Record<
   }
 > = {
   ja: {
-    badge: "103RD HAKONE EKIDEN 2027 · ENTRY & PIPELINE",
+    badge: "第103回箱根駅伝 2027 · エントリー＆出身高校系譜",
     title: "第103回箱根駅伝 全21校エントリー＆出身高校ランキング",
     subtitle: (t, r, s) => `公式チームエントリー全${t}校・${r}名（出身高校${s}校）の高校→大学系譜を完全収録。`,
     tabPipeline: "出身高校ランキング",
@@ -68,20 +71,20 @@ const COPY: Record<
     hideRunners: "閉じる",
   },
   zh: {
-    badge: "103RD HAKONE EKIDEN 2027 · ENTRY & PIPELINE",
-    title: "第103回箱根驿传 全21校官方名单 ＆ 出身高校输送榜",
-    subtitle: (t, r, s) => `收录公式团队报名 ${t} 校・${r} 名选手（来自 ${s} 所高中）的完整“高中 → 大学”系谱。`,
-    tabPipeline: "出身高校输送榜",
+    badge: "第103届箱根驿传 2027 · 报名名单与高中输送",
+    title: "第103届箱根驿传 全21校官方名单 ＆ 出身高中输送榜",
+    subtitle: (t, r, s) => `收录官方团队报名 ${t} 校・${r} 名选手（来自 ${s} 所高中）的完整“高中 → 大学”系谱。`,
+    tabPipeline: "出身高中输送榜",
     tabRoster: "全21校报名名单",
     tabDiagnostics: "21校数据对比",
-    pipelineTitle: "第103回箱根 出身高校输送人数 TOP 25",
+    pipelineTitle: "第103届箱根 出身高中输送人数前25",
     pipelineNote: "点击任意名门高中，即可展开查看本届所有入围箱根的毕业生及其所属大学。",
     runnersUnit: (n) => `${n}人`,
     gradeLabel: (g) => `大${g}`,
-    searchPlaceholder: "按选手名或出身高校筛选...",
+    searchPlaceholder: "按选手名或出身高中筛选...",
     colAthlete: "选手",
     colGrade: "年级",
-    colHighSchool: "出身高校",
+    colHighSchool: "出身高中",
     col10000: "10000m PB",
     col5000: "5000m PB",
     colHalf: "半马 PB",
@@ -90,20 +93,20 @@ const COPY: Record<
     hideRunners: "收起",
   },
   "zh-Hant": {
-    badge: "103RD HAKONE EKIDEN 2027 · ENTRY & PIPELINE",
-    title: "第103回箱根驛傳 全21校官方名單 ＆ 出身高校輸送榜",
+    badge: "第103屆箱根驛傳 2027 · 報名名單與高中輸送",
+    title: "第103屆箱根驛傳 全21校官方名單 ＆ 出身高中輸送榜",
     subtitle: (t, r, s) => `收錄官方團隊報名 ${t} 校・${r} 名選手（來自 ${s} 所高中）的完整「高中 → 大學」系譜。`,
-    tabPipeline: "出身高校輸送榜",
+    tabPipeline: "出身高中輸送榜",
     tabRoster: "全21校報名名單",
     tabDiagnostics: "21校資料對比",
-    pipelineTitle: "第103回箱根 出身高校輸送人數 TOP 25",
+    pipelineTitle: "第103屆箱根 出身高中輸送人數前25",
     pipelineNote: "點擊任意名門高中，即可展開查看本屆所有入圍箱根的畢業生與所屬大學。",
     runnersUnit: (n) => `${n}人`,
     gradeLabel: (g) => `大${g}`,
-    searchPlaceholder: "依選手名或出身高校篩選...",
+    searchPlaceholder: "依選手名或出身高中篩選...",
     colAthlete: "選手",
     colGrade: "年級",
-    colHighSchool: "出身高校",
+    colHighSchool: "出身高中",
     col10000: "10000m PB",
     col5000: "5000m PB",
     colHalf: "半馬 PB",
@@ -112,7 +115,7 @@ const COPY: Record<
     hideRunners: "收起",
   },
   ko: {
-    badge: "103RD HAKONE EKIDEN 2027 · ENTRY & PIPELINE",
+    badge: "제103회 하코네 역전 2027 · 엔트리 & 출신 고교 계보",
     title: "제103회 하코네 역전 21개교 공식 엔트리 & 출신 고교 랭킹",
     subtitle: (t, r, s) => `공식 엔트리 ${t}개 팀 ${r}명(${s}개 출신 고교)의 고교→대학 계보를 한눈에 확인하세요.`,
     tabPipeline: "출신 고교 랭킹",
@@ -157,13 +160,16 @@ const COPY: Record<
   },
 };
 
-function pickName(
-  item: { nameJa: string; nameZh?: string | null; nameEn?: string | null },
+function localizeRunnerName(
+  runner: { nameJa: string; nameZh?: string | null; nameEn?: string | null; displayNameKana?: string | null },
   locale: Locale,
-): string {
-  if (locale === "en") return item.nameEn || item.nameJa;
-  if (locale === "zh") return item.nameZh || item.nameJa;
-  return item.nameJa;
+) {
+  return localizePersonName({
+    displayNameJa: runner.nameJa,
+    displayNameKana: runner.displayNameKana,
+    displayNameZh: runner.nameZh,
+    displayNameRoman: runner.nameEn,
+  }, locale);
 }
 
 export function Hakone103RosterSection({
@@ -256,7 +262,7 @@ export function Hakone103RosterSection({
                   : "bg-emerald-600 text-white"
               }`}
             >
-              TOP25
+              {getDictionary(locale).common.topCount.replace("{count}", "25")}
             </span>
           </button>
           <button
@@ -277,7 +283,7 @@ export function Hakone103RosterSection({
                   : "bg-amber-600 text-white"
               }`}
             >
-              DATA
+              {locale === "ja" ? "データ" : locale === "zh" ? "数据" : locale === "zh-Hant" ? "資料" : locale === "ko" ? "데이터" : "DATA"}
             </span>
           </button>
         </div>
@@ -322,11 +328,11 @@ export function Hakone103RosterSection({
                             href={`/${locale}/organizations/${hs.slug}`}
                             className="font-bold text-[#0c1117] hover:underline"
                           >
-                            {pickName(hs, locale)}
+                            {localizeOrganizationName(hs, locale)}
                           </Link>
                           {hs.prefecture ? (
                             <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-500">
-                              {hs.prefecture}
+                              {localizeJapanPrefecture(hs.prefecture, locale)}
                             </span>
                           ) : null}
                         </div>
@@ -358,7 +364,7 @@ export function Hakone103RosterSection({
                               style={{ backgroundColor: tTheme.primary }}
                               aria-hidden="true"
                             />
-                            {pickName({ nameJa: d.teamNameJa, nameZh: d.teamNameZh, nameEn: d.teamNameEn }, locale)}
+                            {localizeOrganizationName({ nameJa: d.teamNameJa, nameKana: d.teamNameKana, nameRoman: d.teamNameRoman, nameZh: d.teamNameZh, nameEn: d.teamNameEn }, locale)}
                             {d.count > 1 ? ` ×${d.count}` : ""}
                           </span>
                         );
@@ -396,13 +402,13 @@ export function Hakone103RosterSection({
                                     className="h-2 w-2 shrink-0 rounded-full"
                                     style={{ backgroundColor: uTheme.primary }}
                                   />
-                                  <span className="truncate">{pickName(r, locale)}</span>
+                                  <span className="truncate">{localizeRunnerName(r, locale)}</span>
                                   {r.grade ? (
                                     <span className="shrink-0 font-normal text-slate-400">{c.gradeLabel(r.grade)}</span>
                                   ) : null}
                                 </div>
                                 <div className="mt-0.5 truncate text-[11px] text-slate-500">
-                                  {pickName({ nameJa: r.teamNameJa, nameZh: r.teamNameZh, nameEn: r.teamNameEn }, locale)}
+                                  {localizeOrganizationName({ nameJa: r.teamNameJa, nameKana: r.teamNameKana, nameRoman: r.teamNameRoman, nameZh: r.teamNameZh, nameEn: r.teamNameEn }, locale)}
                                 </div>
                               </div>
                               {r.pb10000 ? (
@@ -447,7 +453,7 @@ export function Hakone103RosterSection({
                     style={{ backgroundColor: active ? "#ffffff" : tTheme.primary }}
                     aria-hidden="true"
                   />
-                  <span>{pickName(team, locale)}</span>
+                  <span>{localizeOrganizationName(team, locale)}</span>
                 </button>
               );
             })}
@@ -464,7 +470,7 @@ export function Hakone103RosterSection({
                     href={`/${locale}/organizations/${selectedTeam.slug}`}
                     className="text-base font-extrabold text-[#0c1117] hover:underline"
                   >
-                    {pickName(selectedTeam, locale)}
+                    {localizeOrganizationName(selectedTeam, locale)}
                   </Link>
                   <span className="rounded-full bg-[#0c1117] px-2.5 py-0.5 font-mono text-[11px] font-bold text-white">
                     {c.runnersUnit(selectedTeam.runners.length)}
@@ -504,7 +510,7 @@ export function Hakone103RosterSection({
                               href={`/${locale}/players/${r.slug}`}
                               className="font-semibold text-[#0c1117] hover:underline"
                             >
-                              {pickName(r, locale)}
+                              {localizeRunnerName(r, locale)}
                             </Link>
                             {r.isCaptain ? (
                               <span className="rounded bg-[#0c1117] px-1.5 py-0.5 text-[10px] font-bold text-white">
@@ -513,7 +519,7 @@ export function Hakone103RosterSection({
                             ) : null}
                             {r.realUniversity ? (
                               <span className="text-xs text-slate-500">
-                                ({pickName(r.realUniversity, locale)})
+                                ({localizeOrganizationName(r.realUniversity, locale)})
                               </span>
                             ) : null}
                           </div>
@@ -527,7 +533,7 @@ export function Hakone103RosterSection({
                               href={`/${locale}/organizations/${r.highSchool.slug}`}
                               className="text-slate-700 hover:text-[#0c1117] hover:underline"
                             >
-                              {pickName(r.highSchool, locale)}
+                              {localizeOrganizationName(r.highSchool, locale)}
                             </Link>
                           ) : (
                             <span className="text-slate-400">—</span>

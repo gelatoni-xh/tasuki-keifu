@@ -4,11 +4,13 @@ import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { ShareBar } from "@/components/share-bar";
+import { formatRank } from "@/lib/format";
 import { isLocale, type Locale } from "@/lib/i18n";
 import {
   localizeCompetitionEditionName,
   localizeOrganizationName,
 } from "@/lib/entity-localization";
+import { prisma } from "@/lib/prisma";
 import {
   FEATURED_COMPARE_PAIRS,
   getOrganizationCompareData,
@@ -81,6 +83,65 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
+const COMPARE_UI: Record<
+  Locale,
+  {
+    home: string;
+    kicker: string;
+    h2hWins: string;
+    athletes: string;
+    resultsTitle: (count: number) => string;
+    competitionCol: string;
+    moreComparisons: string;
+  }
+> = {
+  ja: {
+    home: "ホーム",
+    kicker: "直接対決アーカイブ",
+    h2hWins: "直接対決勝利",
+    athletes: "収録選手数",
+    resultsTitle: (n) => `直接対決 駅伝成績（${n}大会）`,
+    competitionCol: "大会",
+    moreComparisons: "その他の強校比較",
+  },
+  zh: {
+    home: "首页",
+    kicker: "直接交锋档案",
+    h2hWins: "直接交锋胜场",
+    athletes: "收录选手数",
+    resultsTitle: (n) => `直接交锋驿传成绩（${n} 场）`,
+    competitionCol: "赛事",
+    moreComparisons: "更多强校对比",
+  },
+  "zh-Hant": {
+    home: "首頁",
+    kicker: "直接交鋒檔案",
+    h2hWins: "直接交鋒勝場",
+    athletes: "收錄選手數",
+    resultsTitle: (n) => `直接交鋒驛傳成績（${n} 場）`,
+    competitionCol: "賽事",
+    moreComparisons: "更多強校對比",
+  },
+  ko: {
+    home: "홈",
+    kicker: "직접 맞대결 아카이브",
+    h2hWins: "맞대결 승수",
+    athletes: "수록 선수",
+    resultsTitle: (n) => `직접 맞대결 역전 성적 (${n}대회)`,
+    competitionCol: "대회",
+    moreComparisons: "다른 강호 맞대결 보기",
+  },
+  en: {
+    home: "Home",
+    kicker: "HEAD-TO-HEAD ARCHIVE",
+    h2hWins: "H2H Wins",
+    athletes: "Athletes",
+    resultsTitle: (n) => `Head-to-Head Ekiden Results (${n})`,
+    competitionCol: "Competition",
+    moreComparisons: "More Comparisons",
+  },
+};
+
 export default async function OrganizationComparePage({ params }: Props) {
   const { locale, pair } = await params;
   if (!isLocale(locale)) notFound();
@@ -89,6 +150,24 @@ export default async function OrganizationComparePage({ params }: Props) {
 
   const data = await getOrganizationCompareData(parsed.leftSlug, parsed.rightSlug);
   if (!data) notFound();
+
+  const ui = COMPARE_UI[locale];
+  const otherPairs = FEATURED_COMPARE_PAIRS.filter((p) => p !== pair).slice(0, 6);
+  const otherSlugs = Array.from(
+    new Set(
+      otherPairs.flatMap((p) => {
+        const res = parseComparePair(p);
+        return res ? [res.leftSlug, res.rightSlug] : [];
+      }),
+    ),
+  );
+  const otherOrgs = otherSlugs.length
+    ? await prisma.organization.findMany({
+        where: { slug: { in: otherSlugs } },
+        select: { slug: true, nameJa: true, nameKana: true, nameRoman: true, nameZh: true, nameEn: true },
+      })
+    : [];
+  const otherOrgMap = new Map(otherOrgs.map((o) => [o.slug, localizeOrganizationName(o, locale)]));
 
   const leftName = localizeOrganizationName(data.left, locale);
   const rightName = localizeOrganizationName(data.right, locale);
@@ -111,7 +190,7 @@ export default async function OrganizationComparePage({ params }: Props) {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: buildLocalizedUrl(locale) },
+      { "@type": "ListItem", position: 1, name: ui.home, item: buildLocalizedUrl(locale) },
       { "@type": "ListItem", position: 2, name: meta.h1, item: buildLocalizedUrl(locale, `/compare/${pair}`) },
     ],
   };
@@ -127,7 +206,7 @@ export default async function OrganizationComparePage({ params }: Props) {
             }}
           />
           <div className="p-6 sm:p-8">
-            <p className="page-kicker">HEAD-TO-HEAD ARCHIVE</p>
+            <p className="page-kicker">{ui.kicker}</p>
             <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#0c1117] sm:text-4xl">{meta.h1}</h1>
             <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4 text-sm leading-7 text-slate-600">
               {summary}
@@ -150,10 +229,10 @@ export default async function OrganizationComparePage({ params }: Props) {
                 <p className="text-lg font-extrabold text-[#0c1117] group-hover:underline">{leftName}</p>
                 <div className="mt-3 flex items-baseline gap-5 text-xs text-slate-500">
                   <span>
-                    H2H Wins <strong className="stat-num ml-1 font-mono text-xl font-extrabold text-[#0c1117]">{data.leftWins}</strong>
+                    {ui.h2hWins} <strong className="stat-num ml-1 font-mono text-xl font-extrabold text-[#0c1117]">{data.leftWins}</strong>
                   </span>
                   <span>
-                    Athletes <strong className="stat-num ml-1 font-mono text-sm font-bold text-slate-700">{data.left._count.memberships}</strong>
+                    {ui.athletes} <strong className="stat-num ml-1 font-mono text-sm font-bold text-slate-700">{data.left._count.memberships}</strong>
                   </span>
                 </div>
               </Link>
@@ -166,10 +245,10 @@ export default async function OrganizationComparePage({ params }: Props) {
                 <p className="text-lg font-extrabold text-[#0c1117] group-hover:underline">{rightName}</p>
                 <div className="mt-3 flex items-baseline gap-5 text-xs text-slate-500">
                   <span>
-                    H2H Wins <strong className="stat-num ml-1 font-mono text-xl font-extrabold text-[#0c1117]">{data.rightWins}</strong>
+                    {ui.h2hWins} <strong className="stat-num ml-1 font-mono text-xl font-extrabold text-[#0c1117]">{data.rightWins}</strong>
                   </span>
                   <span>
-                    Athletes <strong className="stat-num ml-1 font-mono text-sm font-bold text-slate-700">{data.right._count.memberships}</strong>
+                    {ui.athletes} <strong className="stat-num ml-1 font-mono text-sm font-bold text-slate-700">{data.right._count.memberships}</strong>
                   </span>
                 </div>
               </Link>
@@ -179,12 +258,12 @@ export default async function OrganizationComparePage({ params }: Props) {
 
         <section className="panel overflow-x-auto">
           <h2 className="text-lg font-extrabold text-[#0c1117]">
-            Head-to-Head Ekiden Results ({data.sharedMeetings.length})
+            {ui.resultsTitle(data.sharedMeetings.length)}
           </h2>
           <table className="mt-4 w-full min-w-[540px] text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-bold uppercase tracking-[0.05em] text-slate-500">
-                <th className="px-3 py-2.5">Competition</th>
+                <th className="px-3 py-2.5">{ui.competitionCol}</th>
                 <th className="px-3 py-2.5">{leftName}</th>
                 <th className="px-3 py-2.5">{rightName}</th>
               </tr>
@@ -206,7 +285,7 @@ export default async function OrganizationComparePage({ params }: Props) {
                         style={{ backgroundColor: leftWon ? leftTheme.primary : "transparent" }}
                         aria-hidden="true"
                       />
-                      #{m.leftResult.finalRank} {m.leftResult.finalMark ? `(${m.leftResult.finalMark})` : ""}
+                      {formatRank(m.leftResult.finalRank, locale)} {m.leftResult.finalMark ? `(${m.leftResult.finalMark})` : ""}
                     </td>
                     <td className={`stat-num px-3 py-3 font-mono text-xs ${rightWon ? "font-extrabold text-[#0c1117]" : "text-slate-500"}`}>
                       <span
@@ -214,7 +293,7 @@ export default async function OrganizationComparePage({ params }: Props) {
                         style={{ backgroundColor: rightWon ? rightTheme.primary : "transparent" }}
                         aria-hidden="true"
                       />
-                      #{m.rightResult.finalRank} {m.rightResult.finalMark ? `(${m.rightResult.finalMark})` : ""}
+                      {formatRank(m.rightResult.finalRank, locale)} {m.rightResult.finalMark ? `(${m.rightResult.finalMark})` : ""}
                     </td>
                   </tr>
                 );
@@ -224,20 +303,24 @@ export default async function OrganizationComparePage({ params }: Props) {
         </section>
 
         <section className="panel">
-          <h2 className="text-base font-extrabold text-[#0c1117]">More Comparisons</h2>
+          <h2 className="text-base font-extrabold text-[#0c1117]">{ui.moreComparisons}</h2>
           <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURED_COMPARE_PAIRS.filter((p) => p !== pair)
-              .slice(0, 6)
-              .map((other) => (
+            {otherPairs.map((other) => {
+              const p = parseComparePair(other);
+              const label = p
+                ? `${otherOrgMap.get(p.leftSlug) ?? p.leftSlug} vs ${otherOrgMap.get(p.rightSlug) ?? p.rightSlug}`
+                : other;
+              return (
                 <Link
                   key={other}
                   href={`/${locale}/compare/${other}`}
                   className="group flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-[#0c1117] hover:bg-white hover:text-[#0c1117]"
                 >
-                  <span className="truncate">{other.replace(/-university|-high-school/g, "").replace("-vs-", " vs ")}</span>
+                  <span className="truncate">{label}</span>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#0c1117]" />
                 </Link>
-              ))}
+              );
+            })}
           </div>
         </section>
     </PageShell>

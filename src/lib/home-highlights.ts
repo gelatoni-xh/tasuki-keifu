@@ -8,27 +8,27 @@ export function getEkidenAwards(notes: string | null) {
   return awards;
 }
 
-type RankedEdition = {
+type RankedEdition<Organization extends { slug: string; nameJa: string }> = {
   teamCompetitionResults: Array<{
     finalRank: number | null;
     notes: string | null;
-    organization: { slug: string; nameJa: string };
+    organization: Organization;
   }>;
 };
 
-export function rankFeaturedTeams(editions: RankedEdition[]) {
-  const teams = new Map<string, { slug: string; nameJa: string; points: number; ranks: number[] }>();
+export function rankFeaturedTeams<Organization extends { slug: string; nameJa: string }>(editions: RankedEdition<Organization>[]) {
+  const teams = new Map<string, { organization: Organization; points: number; ranks: number[] }>();
   editions.forEach((edition, index) => {
     edition.teamCompetitionResults.forEach(({ finalRank, notes, organization }) => {
       if (!finalRank || finalRank < 1 || finalRank > 5 || notes?.split("/").some((token) => token.trim() === "OP")) return;
       const team = teams.get(organization.slug) ?? {
-        ...organization,
+        organization,
         points: 0,
         ranks: Array<number>(editions.length).fill(Infinity),
       };
       team.points += (5 - index) * (6 - finalRank);
       team.ranks[index] = finalRank;
-      teams.set(team.slug, team);
+      teams.set(organization.slug, team);
     });
   });
   return [...teams.values()].sort((left, right) => {
@@ -36,6 +36,6 @@ export function rankFeaturedTeams(editions: RankedEdition[]) {
     for (let index = 0; index < editions.length; index++) {
       if (left.ranks[index] !== right.ranks[index]) return left.ranks[index] - right.ranks[index];
     }
-    return left.slug.localeCompare(right.slug);
-  }).slice(0, 5).map(({ slug, nameJa, points }) => ({ slug, nameJa, points }));
+    return left.organization.slug.localeCompare(right.organization.slug);
+  }).slice(0, 5).map(({ organization, points }) => ({ ...organization, points }));
 }

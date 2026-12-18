@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import Link from "@/components/app-link";
 import { Check, Copy, Eye, RefreshCw, Search, Share2, Sparkles, Trophy, X } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
+import { localizePersonName } from "@/lib/entity-localization";
 import type { GridCriterion, TasukiGridPuzzle } from "@/lib/tasuki-grid";
 
 type SolvedCell = {
   personId: string;
   slug: string;
   displayNameJa: string;
+  displayNameKana?: string | null;
   displayNameRoman: string | null;
   primaryColor: string;
   pb10000Mark: string | null;
@@ -28,6 +30,7 @@ type AnswerItem = {
   id: string;
   slug: string;
   displayNameJa: string;
+  displayNameKana?: string | null;
   displayNameRoman: string | null;
   pb10000Mark: string | null;
 };
@@ -105,17 +108,17 @@ const COPY: Record<
     },
   },
   zh: {
-    title: "襷グリッド · 第103回箱根驿传特别版",
+    title: "襷九宫格 · 第103届箱根驿传特别版",
     dailyBadge: (n, d) => `每日挑战 #${n} · ${d}`,
     practiceBadge: "练习模式",
-    subtitle: "仅限第103回箱根驿传官方报名选手！填入同时满足行与列条件的选手，9 次机会挑战全清（不可重复）。",
+    subtitle: "仅限第103届箱根驿传官方报名选手！填入同时满足行与列条件的选手，9 次机会挑战全清（不可重复）。",
     guessesLeft: (n) => `剩余 ${n} 次`,
     scoreLabel: (n) => `已解 ${n} / 9`,
     candidatesHint: (n) => `符合 ${n} 人`,
-    modalTitle: "从第103回箱根名单中搜索",
+    modalTitle: "从第103届箱根名单中搜索",
     searchPlaceholder: "输入汉字、假名或罗马音（如：黒田然 / 野中恒亨）",
     searching: "搜索中...",
-    noResults: "第103回箱根名单内未找到匹配选手",
+    noResults: "第103届箱根名单内未找到匹配选手",
     alreadyUsed: "该选手已在其他格子中使用过",
     wrongGuess: (name) => `答错了：${name} 不满足当前行列条件`,
     giveUp: "放弃并查看答案",
@@ -124,12 +127,12 @@ const COPY: Record<
     copied: "已复制",
     practiceNext: "随机再来一局",
     backToDaily: "返回今日每日题",
-    answersHeading: "各格正确答案（第103回箱根名单）",
+    answersHeading: "各格正确答案（第103届箱根名单）",
     perfectClear: "完美通关！9/9 全对！",
     gameFinished: (s) => `通关 ${s} / 9！复制方格去晒战绩吧`,
     howToPlay: "点击任意空格输入选手姓名",
-    poolBadge: (n) => `限定池：第103回箱根报名 ${n} 人`,
-    hubLinkLabel: "查看全21校名单与高校榜 →",
+    poolBadge: (n) => `限定池：第103届箱根报名 ${n} 人`,
+    hubLinkLabel: "查看全21校名单与高中榜 →",
     kindLabels: {
       university: "大学",
       grade: "年级",
@@ -138,17 +141,17 @@ const COPY: Record<
     },
   },
   "zh-Hant": {
-    title: "襷グリッド · 第103回箱根驛傳特別版",
+    title: "襷九宮格 · 第103屆箱根驛傳特別版",
     dailyBadge: (n, d) => `每日挑戰 #${n} · ${d}`,
     practiceBadge: "練習模式",
-    subtitle: "僅限第103回箱根驛傳官方報名選手！填入同時滿足行與列條件的選手，9 次機會挑戰全清（不可重複）。",
+    subtitle: "僅限第103屆箱根驛傳官方報名選手！填入同時滿足行與列條件的選手，9 次機會挑戰全清（不可重複）。",
     guessesLeft: (n) => `剩餘 ${n} 次`,
     scoreLabel: (n) => `已解 ${n} / 9`,
     candidatesHint: (n) => `符合 ${n} 人`,
-    modalTitle: "從第103回箱根名單中搜尋",
+    modalTitle: "從第103屆箱根名單中搜尋",
     searchPlaceholder: "輸入漢字、假名或羅馬音（如：黒田然）",
     searching: "搜尋中...",
-    noResults: "第103回箱根名單內找不到符合選手",
+    noResults: "第103屆箱根名單內找不到符合選手",
     alreadyUsed: "該選手已在其他格子使用過",
     wrongGuess: (name) => `答錯了：${name} 不滿足目前條件`,
     giveUp: "放棄並查看答案",
@@ -395,6 +398,7 @@ export function TasukiGridGame({
           id: string;
           slug: string;
           displayNameJa: string;
+          displayNameKana?: string | null;
           displayNameRoman: string | null;
           primaryColor: string;
           pb10000Mark: string | null;
@@ -412,6 +416,7 @@ export function TasukiGridGame({
                   personId: data.person.id,
                   slug: data.person.slug,
                   displayNameJa: data.person.displayNameJa,
+                  displayNameKana: data.person.displayNameKana,
                   displayNameRoman: data.person.displayNameRoman,
                   primaryColor: data.person.primaryColor,
                   pb10000Mark: data.person.pb10000Mark,
@@ -428,7 +433,7 @@ export function TasukiGridGame({
           setFinished(true);
         }
       } else {
-        setFeedback(c.wrongGuess(data.person.displayNameJa));
+        setFeedback(c.wrongGuess(localizePersonName(data.person, locale)));
         if (nextGuesses === 0) {
           setFinished(true);
           setActiveCell(null);
@@ -447,12 +452,33 @@ export function TasukiGridGame({
       puzzle.isDaily && puzzle.puzzleNumber
         ? locale === "en"
           ? `Tasuki Grid #${puzzle.puzzleNumber} (${puzzle.dateLabel}) — ${solvedCount}/9`
-          : `襷グリッド #${puzzle.puzzleNumber} (${puzzle.dateLabel}) ${solvedCount}/9 クリア！`
+          : locale === "zh"
+            ? `襷九宫格 #${puzzle.puzzleNumber} (${puzzle.dateLabel}) ${solvedCount}/9 通关！`
+            : locale === "zh-Hant"
+              ? `襷九宮格 #${puzzle.puzzleNumber} (${puzzle.dateLabel}) ${solvedCount}/9 通關！`
+              : locale === "ko"
+                ? `타스키 그리드 #${puzzle.puzzleNumber} (${puzzle.dateLabel}) ${solvedCount}/9 클리어!`
+                : `襷グリッド #${puzzle.puzzleNumber} (${puzzle.dateLabel}) ${solvedCount}/9 クリア！`
         : locale === "en"
           ? `Tasuki Grid Practice — ${solvedCount}/9`
-          : `襷グリッド 練習モード ${solvedCount}/9 クリア！`;
+          : locale === "zh"
+            ? `襷九宫格 练习模式 ${solvedCount}/9 通关！`
+            : locale === "zh-Hant"
+              ? `襷九宮格 練習模式 ${solvedCount}/9 通關！`
+              : locale === "ko"
+                ? `타스키 그리드 연습 모드 ${solvedCount}/9 클리어!`
+                : `襷グリッド 練習モード ${solvedCount}/9 クリア！`;
 
-    const tags = locale === "en" ? "#TasukiGrid #HakoneEkiden" : "#襷グリッド #箱根駅伝 #大学駅伝";
+    const tags =
+      locale === "en"
+        ? "#TasukiGrid #HakoneEkiden"
+        : locale === "zh"
+          ? "#襷九宫格 #箱根驿传 #大学驿传"
+          : locale === "zh-Hant"
+            ? "#襷九宮格 #箱根驛傳 #大學驛傳"
+            : locale === "ko"
+              ? "#타스키그리드 #하코네역전 #대학역전"
+              : "#襷グリッド #箱根駅伝 #大学駅伝";
     return `${header}\n\n${emojiGrid}\n\n${tags}\n${shareUrl}`;
   }
 
@@ -585,7 +611,7 @@ export function TasukiGridGame({
                           <Check className="h-3 w-3" />
                         </span>
                         <span className="mt-1.5 text-xs font-extrabold text-[#0c1117] group-hover:underline sm:text-sm">
-                          {locale === "en" ? solved.displayNameRoman || solved.displayNameJa : solved.displayNameJa}
+                          {localizePersonName(solved, locale)}
                         </span>
                         {solved.pb10000Mark ? (
                           <span className="mt-0.5 font-mono text-[10px] font-semibold text-emerald-800">
@@ -698,7 +724,7 @@ export function TasukiGridGame({
                         href={`/${locale}/players/${ans.slug}`}
                         className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#0c1117] transition hover:border-[#0c1117]"
                       >
-                        {locale === "en" ? ans.displayNameRoman || ans.displayNameJa : ans.displayNameJa}
+                        {localizePersonName(ans, locale)}
                       </Link>
                     ))}
                   </div>
@@ -783,7 +809,7 @@ export function TasukiGridGame({
                           {locale === "en" || locale === "ko" ? (
                             <>
                               <div className="text-sm font-bold text-[#0c1117]">
-                                {cand.displayNameRoman || cand.displayNameJa}
+                                {localizePersonName(cand, locale)}
                               </div>
                               <div className="text-[11px] text-slate-400">
                                 {[cand.displayNameRoman ? cand.displayNameJa : null, cand.displayNameKana]
@@ -793,7 +819,7 @@ export function TasukiGridGame({
                             </>
                           ) : (
                             <>
-                              <div className="text-sm font-bold text-[#0c1117]">{cand.displayNameJa}</div>
+                              <div className="text-sm font-bold text-[#0c1117]">{localizePersonName(cand, locale)}</div>
                               {cand.displayNameKana || cand.displayNameRoman ? (
                                 <div className="text-[11px] text-slate-400">
                                   {[cand.displayNameKana, cand.displayNameRoman].filter(Boolean).join(" / ")}
@@ -803,7 +829,17 @@ export function TasukiGridGame({
                           )}
                         </div>
                         <span className="rounded-full border border-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
-                          {used ? "✓" : "Select"}
+                          {used
+                            ? "✓"
+                            : locale === "ja"
+                              ? "選択"
+                              : locale === "zh"
+                                ? "选择"
+                                : locale === "zh-Hant"
+                                  ? "選擇"
+                                  : locale === "ko"
+                                    ? "선택"
+                                    : "Select"}
                         </span>
                       </button>
                     );

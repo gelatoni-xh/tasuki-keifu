@@ -47,6 +47,30 @@ export function buildLocalizedPlayerSeo({
   const univName = universityOrg ? localizeOrganizationName(universityOrg, locale) : null;
   const hsName = highSchoolOrg ? localizeOrganizationName(highSchoolOrg, locale) : null;
 
+  const nameWithJa = (open: string, close: string) =>
+    name === player.displayNameJa ? name : `${name}${open}${player.displayNameJa}${close}`;
+
+  if (locale === "ja") {
+    const facts = [
+      currentName ? `所属 ${currentName}` : null,
+      univName && univName !== currentName ? `大学 ${univName}` : null,
+      hsName ? `出身高校 ${hsName}` : null,
+    ].filter(Boolean);
+    const title = facts.length > 0 ? `${name} | ${facts.join("・")} | PB・駅伝成績` : `${name} | 所属・PB・駅伝成績`;
+    const description = [
+      `${name}の人物データページ。`,
+      currentName ? `現在の所属：${currentName}。` : null,
+      univName ? `大学：${univName}。` : null,
+      hsName ? `高校：${hsName}。` : null,
+      pbCount > 0 ? `主要PBを${pbCount}件掲載。` : null,
+      resultCount > 0 ? `大会成績を${resultCount}件掲載。` : null,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const keywords = [name, currentName, univName, hsName, `${name} PB`, `${name} 箱根駅伝`].filter(Boolean) as string[];
+    return { title, description, keywords };
+  }
+
   if (locale === "zh") {
     const facts = [
       currentName ? `现属 ${currentName}` : null,
@@ -55,7 +79,7 @@ export function buildLocalizedPlayerSeo({
     ].filter(Boolean);
     const title = facts.length > 0 ? `${name} | ${facts.join("・")} | PB与箱根驿传战绩` : `${name} | 所属队伍・PB・驿传战绩`;
     const description = [
-      `${name}（${player.displayNameJa}）的日本驿传与长跑选手档案。`,
+      `${nameWithJa("（", "）")}的日本驿传与长跑选手档案。`,
       currentName ? `现所属：${currentName}。` : null,
       univName ? `大学：${univName}。` : null,
       hsName ? `出身高中：${hsName}。` : null,
@@ -76,7 +100,7 @@ export function buildLocalizedPlayerSeo({
     ].filter(Boolean);
     const title = facts.length > 0 ? `${name} | ${facts.join("・")} | PB與箱根驛傳戰績` : `${name} | 所屬隊伍・PB・驛傳戰績`;
     const description = [
-      `${name}（${player.displayNameJa}）的日本驛傳與長跑選手檔案。`,
+      `${nameWithJa("（", "）")}的日本驛傳與長跑選手檔案。`,
       currentName ? `現所屬：${currentName}。` : null,
       univName ? `大學：${univName}。` : null,
       hsName ? `出身高中：${hsName}。` : null,
@@ -97,7 +121,7 @@ export function buildLocalizedPlayerSeo({
     ].filter(Boolean);
     const title = facts.length > 0 ? `${name} | ${facts.join("・")} | PB・하코네 역전 성적` : `${name} | 소속・PB・역전 성적`;
     const description = [
-      `${name}(${player.displayNameJa}) 일본 역전・장거리 육상 선수 프로필.`,
+      `${nameWithJa("(", ")")} 일본 역전・장거리 육상 선수 프로필.`,
       currentName ? `현재 소속: ${currentName}.` : null,
       univName ? `대학: ${univName}.` : null,
       hsName ? `출신 고교: ${hsName}.` : null,
@@ -114,7 +138,7 @@ export function buildLocalizedPlayerSeo({
   const facts = [currentName, univName && univName !== currentName ? univName : null, hsName].filter(Boolean);
   const title = facts.length > 0 ? `${name} (${facts.join(" / ")}) | Ekiden Results & PBs` : `${name} | Japanese Ekiden Runner Profile & Results`;
   const description = [
-    `${name} (${player.displayNameJa}) Japanese distance running and Ekiden profile.`,
+    `${nameWithJa(" (", ")")} Japanese distance running and Ekiden profile.`,
     currentName ? `Current team: ${currentName}.` : null,
     univName ? `University: ${univName}.` : null,
     hsName ? `High school: ${hsName}.` : null,
@@ -141,11 +165,26 @@ export function buildLocalizedOrganizationSeo({
   teamResultCount: number;
 }) {
   const name = localizeOrganizationName(organization, locale);
+  const orgHeading = (sep: string, open: string, close: string) =>
+    name === organization.nameJa ? `${name}${open}${typeLabel}${close}` : `${name}${open}${organization.nameJa}${sep}${typeLabel}${close}`;
+
+  if (locale === "ja") {
+    const title = `${name} | 所属選手・出身校・駅伝成績`;
+    const description = [
+      `${name}（${typeLabel}）の駅伝・陸上長距離アーカイブページ。`,
+      memberCount > 0 ? `所属・出身選手${memberCount}名を収録。` : null,
+      teamResultCount > 0 ? `駅伝チーム成績${teamResultCount}件を収録。` : null,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const keywords = [name, `${name} 駅伝`, `${name} 箱根駅伝`, `${name} 選手`];
+    return { title, description, keywords };
+  }
 
   if (locale === "zh") {
     const title = `${name} | 所属选手・长跑田径・箱根驿传历届战绩`;
     const description = [
-      `${name}（${organization.nameJa}，${typeLabel}）的驿传与长跑档案页。`,
+      `${orgHeading("，", "（", "）")}的驿传与长跑档案页。`,
       memberCount > 0 ? `收录 ${memberCount} 名所属及毕业选手。` : null,
       teamResultCount > 0 ? `收录 ${teamResultCount} 条驿传团体战绩。` : null,
     ]
@@ -158,7 +197,7 @@ export function buildLocalizedOrganizationSeo({
   if (locale === "zh-Hant") {
     const title = `${name} | 所屬選手・長跑田徑・箱根驛傳歷屆戰績`;
     const description = [
-      `${name}（${organization.nameJa}，${typeLabel}）的驛傳與長跑檔案頁。`,
+      `${orgHeading("，", "（", "）")}的驛傳與長跑檔案頁。`,
       memberCount > 0 ? `收錄 ${memberCount} 名所屬及畢業選手。` : null,
       teamResultCount > 0 ? `收錄 ${teamResultCount} 筆驛傳團體戰績。` : null,
     ]
@@ -171,7 +210,7 @@ export function buildLocalizedOrganizationSeo({
   if (locale === "ko") {
     const title = `${name} | 소속 선수・장거리 육상・하코네 역전 성적`;
     const description = [
-      `${name}(${organization.nameJa}, ${typeLabel}) 역전 마라톤 및 장거리 육상 팀 프로필.`,
+      `${orgHeading(", ", "(", ")")} 역전 마라톤 및 장거리 육상 팀 프로필.`,
       memberCount > 0 ? `소속 및 출신 선수 ${memberCount}명 수록.` : null,
       teamResultCount > 0 ? `역전 팀 성적 ${teamResultCount}건 수록.` : null,
     ]
@@ -184,7 +223,7 @@ export function buildLocalizedOrganizationSeo({
   // en
   const title = `${name} | Ekiden Roster, Alumni & Team Results`;
   const description = [
-    `${name} (${organization.nameJa}, ${typeLabel}) Japanese Ekiden and distance running team profile.`,
+    `${orgHeading(", ", " (", ")")} Japanese Ekiden and distance running team profile.`,
     memberCount > 0 ? `${memberCount} athletes & alumni recorded.` : null,
     teamResultCount > 0 ? `${teamResultCount} official Ekiden team results.` : null,
   ]
@@ -224,6 +263,18 @@ export function buildLocalizedCompetitionSeo({
   const displayName = localizeCompetitionEditionName(edition, locale);
   const compName = localizeCompetitionName(edition.competition, locale);
   const { title } = buildCompetitionSeoTitle(displayName, edition.year, locale);
+
+  if (locale === "ja") {
+    const description = [
+      `${edition.year}年開催の${displayName}の大会成績・出場選手データページ。`,
+      dateLabel ? `開催日：${dateLabel}。` : null,
+      `${raceCount}件の競技単位、${resultCount}件の個人成績、${teamResultCount}チームの成績を収録しています。`,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const keywords = [displayName, compName, `${compName} ${edition.year}`, `${compName} 結果`];
+    return { title, description, keywords };
+  }
 
   if (locale === "zh") {
     const description = [
@@ -299,6 +350,13 @@ export function buildLocalizedRaceSeo({
   const editionName = localizeCompetitionEditionName(edition, locale);
   const localizedRace = localizeRaceName(raceName, locale);
 
+  if (locale === "ja") {
+    return {
+      title: `${editionName} ${localizedRace} | 結果・順位・区間記録`,
+      description: `${editionName} ${localizedRace}の結果一覧。出場選手${resultCount}名の順位・タイム・所属を確認できます。`,
+      keywords: [editionName, `${editionName} ${localizedRace}`, `${localizedRace} 結果`],
+    };
+  }
   if (locale === "zh") {
     return {
       title: `${editionName} ${localizedRace} | 成绩・排名・区间记录`,

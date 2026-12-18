@@ -105,8 +105,19 @@ function RelationsExplorer({ locale, organizations, people, organizationMinimum,
   const renderPeople = (list: Person[], orgIds?: string[]) => <div className="divide-y divide-slate-200">{list.map((p) => <div key={p.id} className="py-3"><Link className="font-medium text-[#0c1117] hover:text-[#0c1117]" href={`/${locale}/players/${p.slug}`}>{p.name}<ArrowRight className="ml-2 inline h-3 w-3" /></Link><div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">{p.memberships.filter((m) => !orgIds || orgIds.includes(m.org)).map((m, index) => <span key={`${m.org}-${index}`}>{orgMap.get(m.org)?.name} · {period(m)}</span>)}</div></div>)}</div>;
   const orgSelect = (value: string, onChange: (value: string) => void) => <select aria-label={t.selectOrganization} className="min-w-0 flex-1 rounded border border-slate-300 bg-white p-2 text-sm" value={value} onChange={(e) => onChange(e.target.value)}>{Object.keys(types).map((type) => <optgroup key={type} label={types[type]}>{organizations.filter((o) => o.type === type).map((o) => <option key={o.id} value={o.id}>{o.name} ({o.count})</option>)}</optgroup>)}</select>;
 
+  const kicker =
+    locale === "ja"
+      ? "つながりラボ"
+      : locale === "zh"
+        ? "关系实验室"
+        : locale === "zh-Hant"
+          ? "關係實驗室"
+          : locale === "ko"
+            ? "관계 실험실"
+            : "RELATIONS LAB";
+
   return <main className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
-    <header className="border-b border-slate-200 bg-white px-5 py-6"><div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-4"><div><p className="page-kicker">RELATIONS LAB</p><h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#0c1117] sm:text-3xl">{t.title}</h1><p className="mt-1.5 text-sm text-slate-500">{t.description}</p></div><div className="stat-num text-xs leading-6 text-slate-500 sm:text-right">{interpolate(t.summary, { people: people.length.toLocaleString(locale), organizations: organizations.length.toLocaleString(locale) })}<br />{t.relationshipNote}</div></div></header>
+    <header className="border-b border-slate-200 bg-white px-5 py-6"><div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-4"><div><p className="page-kicker">{kicker}</p><h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#0c1117] sm:text-3xl">{t.title}</h1><p className="mt-1.5 text-sm text-slate-500">{t.description}</p></div><div className="stat-num text-xs leading-6 text-slate-500 sm:text-right">{interpolate(t.summary, { people: people.length.toLocaleString(locale), organizations: organizations.length.toLocaleString(locale) })}<br />{t.relationshipNote}</div></div></header>
     <div className="mx-auto max-w-[1480px] px-4 py-6 sm:px-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500"><label className="flex items-center gap-2">{t.organizationMinimum}<select aria-label={t.organizationMinimum} value={organizationMinimum} onChange={(e) => setOrganizationMinimum(Number(e.target.value))} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-medium text-[#0c1117]">{[3, 5, 10, 20].map((n) => <option key={n} value={n}>{interpolate(t.atLeastPeople, { count: n })}</option>)}</select></label><span>{Object.entries(types).map(([type, name]) => `${name} ${organizations.filter((org) => org.type === type).length}`).join(" · ")}</span></div>
       <nav className="no-scrollbar mb-6 flex overflow-x-auto border-b border-slate-200" aria-label={t.views}><>{tabs.map(({ id, name, icon: Icon }) => <button key={id} aria-pressed={mode === id} onClick={() => { setMode(id); setSelected(null); }} className={`flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-xs transition sm:gap-2 sm:px-5 sm:py-3 sm:text-sm ${mode === id ? "border-[#0c1117] font-bold text-[#0c1117]" : "border-transparent text-slate-500 hover:text-[#0c1117]"}`}><Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />{t.tabs[name]}</button>)}</></nav>
@@ -126,9 +137,13 @@ function RelationsExplorer({ locale, organizations, people, organizationMinimum,
             <div className="rounded-xl border border-slate-200 bg-slate-100/80 px-3.5 py-2.5 text-xs text-slate-600">
               {locale === "ja"
                 ? "※ ネットワーク図はPC画面で操作できます。モバイルではつながりの強い組み合わせを一覧で表示しています。"
-                : locale === "zh" || locale === "zh-Hant"
+                : locale === "zh"
                   ? "※ 交互式关系图谱适合在桌面端浏览，移动端自动切换为强关联组合榜单，点击可直达共同选手。"
-                  : "Interactive network graph is available on desktop. Showing strongest connections below — tap any pair to inspect shared athletes."}
+                  : locale === "zh-Hant"
+                    ? "※ 互動式關係圖譜適合在桌面端瀏覽，行動端自動切換為強關聯組合榜單，點擊可直達共同選手。"
+                    : locale === "ko"
+                      ? "※ 인터랙티브 네트워크 그래프는 데스크톱에서 이용할 수 있습니다. 모바일에서는 연결이 강한 조합 목록을 표시하며, 탭하면 공통 선수를 확인할 수 있습니다."
+                      : "Interactive network graph is available on desktop. Showing strongest connections below — tap any pair to inspect shared athletes."}
             </div>
             <div className="panel p-0">
               <div className="border-b border-slate-100 px-4 py-3">

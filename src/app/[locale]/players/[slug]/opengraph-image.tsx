@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { isLocale } from "@/lib/i18n";
+import { getDictionary, isLocale } from "@/lib/i18n";
 import { localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
 import { getCurrentMembership, getHighSchoolMembership, getUniversityMembership } from "@/lib/membership";
 import { buildOgOptions, getOgBrandSubtitle, loadOgFonts, OG_CONTENT_TYPE, OG_SIZE } from "@/lib/og-image";
@@ -79,7 +79,7 @@ export default async function PlayerOgImage({
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div style={{ width: 10, height: 28, backgroundColor: theme.primary, transform: "skewX(-12deg)" }} />
-            <span style={{ fontSize: 26, fontWeight: 700 }}>襷の系譜</span>
+            <span style={{ fontSize: 26, fontWeight: 700 }}>{getDictionary(locale).social.siteName}</span>
           </div>
           {primaryOrg ? (
             <div
@@ -128,7 +128,7 @@ export default async function PlayerOgImage({
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid #e2e8f0", paddingTop: 20, color: "#64748b", fontSize: 19 }}>
           <span>{subtitle}</span>
-          <span>ATHLETE PROFILE</span>
+          <span>{getDictionary(locale).social.athleteProfile}</span>
         </div>
       </div>
     ),

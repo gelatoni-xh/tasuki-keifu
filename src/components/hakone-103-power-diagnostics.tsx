@@ -1,5 +1,7 @@
 "use client";
 
+import { localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
+
 import { useMemo, useState } from "react";
 import Link from "@/components/app-link";
 import { Sparkles } from "lucide-react";
@@ -197,10 +199,16 @@ const COPY: Record<
   },
 };
 
-function pickName(item: { nameJa: string; nameZh?: string | null; nameEn?: string | null }, locale: Locale): string {
-  if (locale === "en") return item.nameEn || item.nameJa;
-  if (locale === "zh") return item.nameZh || item.nameJa;
-  return item.nameJa;
+function localizeRunnerName(
+  runner: { nameJa: string; nameZh?: string | null; nameEn?: string | null; displayNameKana?: string | null },
+  locale: Locale,
+) {
+  return localizePersonName({
+    displayNameJa: runner.nameJa,
+    displayNameKana: runner.displayNameKana,
+    displayNameZh: runner.nameZh,
+    displayNameRoman: runner.nameEn,
+  }, locale);
 }
 
 function SeasonRankChip({ label, rank }: { label: string; rank: number | null }) {
@@ -314,7 +322,7 @@ export function Hakone103PowerDiagnostics({ locale, teams, seasonContext }: Prop
                     href={`/${locale}/organizations/${card.team.slug}`}
                     className="mt-1 block truncate text-xs font-bold text-slate-700 hover:text-[#0c1117] hover:underline"
                   >
-                    {pickName(card.team, locale)}
+                    {localizeOrganizationName(card.team, locale)}
                   </Link>
                 ) : null}
               </div>
@@ -389,7 +397,7 @@ export function Hakone103PowerDiagnostics({ locale, teams, seasonContext }: Prop
                         className="inline-flex items-center gap-2 font-bold text-[#0c1117] hover:underline"
                       >
                         <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: accent }} />
-                        <span>{pickName(team, locale)}</span>
+                        <span>{localizeOrganizationName(team, locale)}</span>
                       </Link>
                     </td>
                     <td className="py-2.5 pr-3">
@@ -409,7 +417,7 @@ export function Hakone103PowerDiagnostics({ locale, teams, seasonContext }: Prop
                       {formatMillisToMark(stat.top10AvgMs, activeMetric)}
                     </td>
                     <td className="stat-num py-2.5 pr-3 text-right font-mono text-xs text-slate-500">
-                      {formatDeltaSeconds(deltaMs)}
+                      {formatDeltaSeconds(deltaMs, locale)}
                     </td>
                     <td className="stat-num py-2.5 pr-3 text-right font-mono text-xs text-slate-600">
                       {formatMillisToMark(stat.top1Ms, activeMetric)} / {formatMillisToMark(stat.top10thMs, activeMetric)}
@@ -462,12 +470,12 @@ export function Hakone103PowerDiagnostics({ locale, teams, seasonContext }: Prop
                             href={`/${locale}/players/${runner.personSlug}`}
                             className="block truncate font-bold text-[#0c1117] hover:underline"
                           >
-                            {pickName(runner, locale)}
+                            {localizeRunnerName(runner, locale)}
                           </Link>
                           <div className="flex items-center gap-1 text-[11px] text-slate-500">
                             <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: accent }} />
                             <span className="truncate">
-                              {pickName(
+                              {localizeOrganizationName(
                                 {
                                   nameJa: runner.teamNameJa,
                                   nameZh: runner.teamNameZh,

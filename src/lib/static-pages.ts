@@ -39,11 +39,11 @@ const jaCopy: StaticPageCopy = {
     support: "応援する",
   },
   support: {
-    eyebrow: "Support",
+    eyebrow: "サポート",
     title: "このプロジェクトを応援する",
     intro:
       "襷の系譜の継続運営、データ整備、検索体験の改善のため、小額のご支援を受け付けています。",
-    projectEyebrow: "Project",
+    projectEyebrow: "プロジェクト",
     projectTitle: "襷の系譜について",
     projectIntro:
       "襷の系譜は、高校・大学・実業団をまたいで駅伝選手のつながりをたどれるようにするためのデータベースです。",
@@ -70,7 +70,7 @@ const jaCopy: StaticPageCopy = {
         ],
       },
     ],
-    supportEyebrow: "Support",
+    supportEyebrow: "支援",
     supportTitle: "ご支援について",
     supportIntro:
       "まずは日本ユーザー向けの小額サポート導線を試験的に整備しています。内容や導線は今後調整する可能性があります。",
@@ -104,11 +104,11 @@ const zhCopy: StaticPageCopy = {
     support: "支持本站",
   },
   support: {
-    eyebrow: "Support",
+    eyebrow: "支持",
     title: "支持这个项目",
     intro:
       "如果你愿意提供小额支持，这些资金会用于襷の系譜的持续运营、数据整理和搜索体验改进。",
-    projectEyebrow: "Project",
+    projectEyebrow: "项目",
     projectTitle: "关于襷の系譜",
     projectIntro:
       "襷の系譜是一个驿传数据库，目标是把高中、大学、实业团之间的选手脉络连接起来，让人物关系和比赛轨迹更容易查阅。",
@@ -135,7 +135,7 @@ const zhCopy: StaticPageCopy = {
         ],
       },
     ],
-    supportEyebrow: "Support",
+    supportEyebrow: "支持",
     supportTitle: "关于支持",
     supportIntro:
       "目前这是一条面向日本用户和海外用户的轻量支持入口，后续说明和支付方式仍可能继续调整。",
@@ -169,11 +169,11 @@ const zhHantCopy: StaticPageCopy = {
     support: "支持本站",
   },
   support: {
-    eyebrow: "Support",
+    eyebrow: "支持",
     title: "支持這個專案",
     intro:
       "若你願意提供小額支持，這些資金會用於襷の系譜的持續營運、資料整理與搜尋體驗改善。",
-    projectEyebrow: "Project",
+    projectEyebrow: "專案",
     projectTitle: "關於襷の系譜",
     projectIntro:
       "襷の系譜是一個驛傳資料站，目標是把高中、大學、實業團之間的選手脈絡串接起來，讓人物與比賽軌跡更容易查閱。",
@@ -182,7 +182,7 @@ const zhHantCopy: StaticPageCopy = {
         title: "這個專案想做什麼",
         body: [
           "它不只是整理單場比賽結果，而是希望把選手、所屬、出身校、個人最佳與比賽紀錄放進同一套可瀏覽的資料體系中。",
-          "專案會從箱根驛傳、全國高校驛傳等重要賽事出發，逐步整理日本長跑與驛傳的人物譜系。",
+          "專案會從箱根驛傳、全國高中驛傳等重要賽事出發，逐步整理日本長跑與驛傳的人物譜系。",
         ],
       },
       {
@@ -200,7 +200,7 @@ const zhHantCopy: StaticPageCopy = {
         ],
       },
     ],
-    supportEyebrow: "Support",
+    supportEyebrow: "支持",
     supportTitle: "關於支持",
     supportIntro:
       "目前這是一條面向日本與海外使用者的輕量支持入口，後續說明與支付方式仍可能持續調整。",
@@ -299,11 +299,11 @@ const koCopy: StaticPageCopy = {
     support: "프로젝트 응원",
   },
   support: {
-    eyebrow: "Support",
+    eyebrow: "후원",
     title: "이 프로젝트를 응원하기",
     intro:
       "작은 자발적 후원은 襷の系譜의 지속 운영, 데이터 정비, 검색 경험 개선에 도움이 됩니다.",
-    projectEyebrow: "Project",
+    projectEyebrow: "프로젝트",
     projectTitle: "襷の系譜 소개",
     projectIntro:
       "襷の系譜는 고교, 대학, 실업팀을 넘나드는 에키덴 선수들의 연결 관계를 더 쉽게 찾아볼 수 있도록 만드는 데이터베이스입니다.",
@@ -330,7 +330,7 @@ const koCopy: StaticPageCopy = {
         ],
       },
     ],
-    supportEyebrow: "Support",
+    supportEyebrow: "후원",
     supportTitle: "후원 안내",
     supportIntro:
       "현재 이 페이지는 일본 및 해외 사용자를 위한 가벼운 후원 동선을 시험적으로 정리한 버전입니다.",

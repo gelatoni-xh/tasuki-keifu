@@ -1,5 +1,6 @@
+import { localizeJapanPrefecture } from "@/lib/japan-prefectures";
 import { ImageResponse } from "next/og";
-import { isLocale } from "@/lib/i18n";
+import { getDictionary, isLocale } from "@/lib/i18n";
 import { localizeOrganizationName } from "@/lib/entity-localization";
 import { buildOgOptions, getOgBrandSubtitle, loadOgFonts, OG_CONTENT_TYPE, OG_SIZE } from "@/lib/og-image";
 import { getHakone2027HubData, getNewYearEkiden2027HubData, isSeoHubSlug } from "@/lib/seo-hubs";
@@ -50,7 +51,7 @@ export default async function HubOgImage({
     }));
   } else if (isSeoHubSlug(slug) && slug === "new-year-ekiden-2027") {
     const data = await getNewYearEkiden2027HubData();
-    dateBadge = "2027.01.01 · GUNMA";
+    dateBadge = `2027.01.01 · ${localizeJapanPrefecture("群馬県", locale)}`;
     title =
       locale === "zh"
         ? "第71届新年驿传 2027 专题"
@@ -100,7 +101,7 @@ export default async function HubOgImage({
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div style={{ width: 10, height: 30, backgroundColor: "#0c1117", transform: "skewX(-12deg)" }} />
-            <span style={{ fontSize: 28, fontWeight: 700 }}>襷の系譜</span>
+            <span style={{ fontSize: 28, fontWeight: 700 }}>{getDictionary(locale).social.siteName}</span>
           </div>
           <div
             style={{
@@ -145,7 +146,7 @@ export default async function HubOgImage({
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid #e2e8f0", paddingTop: 20, color: "#64748b", fontSize: 19 }}>
           <span>{subtitle}</span>
-          <span>OFFICIAL DATA ARCHIVE</span>
+          <span>{getDictionary(locale).social.officialArchive}</span>
         </div>
       </div>
     ),

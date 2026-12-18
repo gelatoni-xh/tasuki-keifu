@@ -2,6 +2,7 @@ import Link from "@/components/app-link";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import type { OrganizationType } from "@prisma/client";
 import type { Locale } from "@/lib/i18n";
+import { localizeOrganizationName } from "@/lib/entity-localization";
 import { formatOrganizationType } from "@/lib/format";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
 
@@ -10,12 +11,46 @@ export type LineageStep = {
   organization: {
     slug: string;
     nameJa: string;
+    nameKana?: string | null;
+    nameRoman?: string | null;
+    nameZh?: string | null;
+    nameEn?: string | null;
     shortName?: string | null;
     type: OrganizationType;
   };
   periodLabel: string;
   isCurrent?: boolean;
 };
+
+function formatStageCount(count: number, locale: Locale): string {
+  switch (locale) {
+    case "ja":
+      return `${count}段階`;
+    case "zh":
+      return `${count} 个阶段`;
+    case "zh-Hant":
+      return `${count} 個階段`;
+    case "ko":
+      return `${count}단계`;
+    default:
+      return count === 1 ? "1 STAGE" : `${count} STAGES`;
+  }
+}
+
+function formatCurrentBadge(locale: Locale): string {
+  switch (locale) {
+    case "ja":
+      return "現在";
+    case "zh":
+      return "现属";
+    case "zh-Hant":
+      return "現屬";
+    case "ko":
+      return "현재";
+    default:
+      return "CURRENT";
+  }
+}
 
 type CareerLineageBarProps = {
   locale: Locale;
@@ -36,7 +71,7 @@ export function CareerLineageBar({ locale, title, steps }: CareerLineageBarProps
           <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-[#0c1117]">{title}</h2>
         </div>
         <span className="font-mono text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-slate-400">
-          {steps.length} STAGES
+          {formatStageCount(steps.length, locale)}
         </span>
       </div>
 
@@ -65,12 +100,12 @@ export function CareerLineageBar({ locale, title, steps }: CareerLineageBarProps
                       className="rounded-full px-2 py-0.5 text-[0.62rem] font-bold"
                       style={{ backgroundColor: theme.primary, color: theme.onPrimary }}
                     >
-                      CURRENT
+                      {formatCurrentBadge(locale)}
                     </span>
                   ) : null}
                 </div>
                 <p className="mt-1.5 truncate text-base font-extrabold text-[#0c1117]">
-                  {step.organization.nameJa}
+                  {localizeOrganizationName(step.organization, locale)}
                 </p>
                 <p className="stat-num mt-1 font-mono text-xs text-slate-500">{step.periodLabel}</p>
               </Link>

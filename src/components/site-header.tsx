@@ -157,18 +157,8 @@ export function SiteHeader({ locale, path }: SiteHeaderProps) {
     },
     {
       href: "/play/grid",
-      label:
-        locale === "en"
-          ? "Tasuki Grid"
-          : locale === "ko"
-            ? "타스키 그리드"
-            : "襷グリッド",
-      shortLabel:
-        locale === "en"
-          ? "Tasuki Grid"
-          : locale === "ko"
-            ? "타스키 그리드"
-            : "襷グリッド",
+      label: dictionary.common.gridName,
+      shortLabel: dictionary.common.gridName,
       badge: "3×3",
       tone: "grid",
     },
@@ -292,7 +282,10 @@ export function SiteHeader({ locale, path }: SiteHeaderProps) {
               </div>
             </Link>
 
-            <nav className="flex items-center gap-1" aria-label="Primary">
+            <nav
+              className="flex items-center gap-1"
+              aria-label={locale === "ja" ? "メインナビゲーション" : locale === "zh" ? "主导航" : locale === "zh-Hant" ? "主導覽" : locale === "ko" ? "주 메뉴" : "Primary"}
+            >
               {navigationItems.map((item) => {
                 const active = isActivePath(normalizedPath, item.href);
 
@@ -328,7 +321,10 @@ export function SiteHeader({ locale, path }: SiteHeaderProps) {
               />
             </form>
 
-            <nav className="flex items-center gap-1 border-l border-slate-200 pl-2.5" aria-label="Secondary">
+            <nav
+              className="flex items-center gap-1 border-l border-slate-200 pl-2.5"
+              aria-label={locale === "ja" ? "補助ナビゲーション" : locale === "zh" ? "辅助导航" : locale === "zh-Hant" ? "輔助導覽" : locale === "ko" ? "보조 메뉴" : "Secondary"}
+            >
               {secondaryNavigationItems.map((item) => {
                 const active = isActivePath(normalizedPath, item.href);
 
@@ -349,7 +345,7 @@ export function SiteHeader({ locale, path }: SiteHeaderProps) {
             </nav>
 
             <LocaleSwitcher
-              ariaLabel="Language"
+              ariaLabel={locale === "ja" ? "言語切替" : locale === "zh" ? "切换语言" : locale === "zh-Hant" ? "切換語言" : locale === "ko" ? "언어 선택" : "Language"}
               className="shrink-0"
               currentLocale={locale}
               options={localeOptions}

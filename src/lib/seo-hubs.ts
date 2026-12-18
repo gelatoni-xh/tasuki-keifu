@@ -168,7 +168,7 @@ export async function getHakone2027HubData() {
     );
     const compareOrgs = await prisma.organization.findMany({
       where: { slug: { in: compareSlugs } },
-      select: { slug: true, nameJa: true, nameZh: true, nameEn: true, shortName: true, type: true },
+      select: { slug: true, nameJa: true, nameKana: true, nameRoman: true, nameZh: true, nameEn: true, shortName: true, type: true },
     });
 
     return {
@@ -373,17 +373,23 @@ export type Hakone103EntryRunner = {
   isCaptain: boolean;
   teamSlug: string;
   teamNameJa: string;
+  teamNameKana?: string | null;
+  teamNameRoman?: string | null;
   teamNameZh: string | null;
   teamNameEn: string | null;
   realUniversity: {
     slug: string;
     nameJa: string;
+    nameKana?: string | null;
+    nameRoman?: string | null;
     nameZh: string | null;
     nameEn: string | null;
   } | null;
   highSchool: {
     slug: string;
     nameJa: string;
+    nameKana?: string | null;
+    nameRoman?: string | null;
     nameZh: string | null;
     nameEn: string | null;
     prefecture: string | null;
@@ -396,6 +402,8 @@ export type Hakone103EntryRunner = {
 export type Hakone103TeamEntry = {
   slug: string;
   nameJa: string;
+  nameKana?: string | null;
+  nameRoman?: string | null;
   nameZh: string | null;
   nameEn: string | null;
   type: string;
@@ -406,6 +414,8 @@ export type Hakone103TeamEntry = {
 export type Hakone103HighSchoolPipeline = {
   slug: string;
   nameJa: string;
+  nameKana?: string | null;
+  nameRoman?: string | null;
   nameZh: string | null;
   nameEn: string | null;
   prefecture: string | null;
@@ -413,18 +423,23 @@ export type Hakone103HighSchoolPipeline = {
   destinations: Array<{
     teamSlug: string;
     teamNameJa: string;
+    teamNameKana?: string | null;
+    teamNameRoman?: string | null;
     teamNameZh: string | null;
     teamNameEn: string | null;
     count: number;
   }>;
   runners: Array<{
     personSlug: string;
+    displayNameKana?: string | null;
     nameJa: string;
     nameZh: string | null;
     nameEn: string | null;
     grade: number | null;
     teamSlug: string;
     teamNameJa: string;
+    teamNameKana?: string | null;
+    teamNameRoman?: string | null;
     teamNameZh: string | null;
     teamNameEn: string | null;
     pb10000: string | null;
@@ -433,7 +448,7 @@ export type Hakone103HighSchoolPipeline = {
 
 export async function getHakone103EntryData() {
   const scopeVersion = await getScopeVersion("competition-detail");
-  return getCachedValue(`seo-hub:hakone-103-entries:v1:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
+  return getCachedValue(`seo-hub:hakone-103-entries:v2:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
     const rows = await prisma.raceResult.findMany({
       where: {
         race: { slug: "hakone-ekiden-103-team-entry" },
@@ -460,11 +475,13 @@ export async function getHakone103EntryData() {
       {
         slug: string;
         nameJa: string;
+        nameKana?: string | null;
+        nameRoman?: string | null;
         nameZh: string | null;
         nameEn: string | null;
         prefecture: string | null;
         seenPersons: Set<string>;
-        destMap: Map<string, { teamSlug: string; teamNameJa: string; teamNameZh: string | null; teamNameEn: string | null; count: number }>;
+        destMap: Map<string, { teamSlug: string; teamNameJa: string; teamNameKana?: string | null; teamNameRoman?: string | null; teamNameZh: string | null; teamNameEn: string | null; count: number }>;
         runners: Hakone103HighSchoolPipeline["runners"];
       }
     >();
@@ -494,18 +511,22 @@ export async function getHakone103EntryData() {
         slug: row.person.slug,
         nameJa: row.person.displayNameJa,
         nameZh: row.person.displayNameZh,
-        nameEn: row.person.displayNameRoman,
+        nameEn: row.person.displayNameEn ?? row.person.displayNameRoman,
         displayNameKana: row.person.displayNameKana,
         grade,
         isCaptain,
         teamSlug: team.slug,
         teamNameJa: team.nameJa,
+        teamNameKana: team.nameKana,
+        teamNameRoman: team.nameRoman,
         teamNameZh: team.nameZh,
         teamNameEn: team.nameEn,
         realUniversity: realUniMembership
           ? {
               slug: realUniMembership.organization.slug,
               nameJa: realUniMembership.organization.nameJa,
+              nameKana: realUniMembership.organization.nameKana,
+              nameRoman: realUniMembership.organization.nameRoman,
               nameZh: realUniMembership.organization.nameZh,
               nameEn: realUniMembership.organization.nameEn,
             }
@@ -514,6 +535,8 @@ export async function getHakone103EntryData() {
           ? {
               slug: highSchoolMembership.organization.slug,
               nameJa: highSchoolMembership.organization.nameJa,
+              nameKana: highSchoolMembership.organization.nameKana,
+              nameRoman: highSchoolMembership.organization.nameRoman,
               nameZh: highSchoolMembership.organization.nameZh,
               nameEn: highSchoolMembership.organization.nameEn,
               prefecture: highSchoolMembership.organization.prefecture,
@@ -530,6 +553,8 @@ export async function getHakone103EntryData() {
         teamEntry = {
           slug: team.slug,
           nameJa: team.nameJa,
+          nameKana: team.nameKana,
+          nameRoman: team.nameRoman,
           nameZh: team.nameZh,
           nameEn: team.nameEn,
           type: team.type,
@@ -549,6 +574,8 @@ export async function getHakone103EntryData() {
           hsEntry = {
             slug: hs.slug,
             nameJa: hs.nameJa,
+            nameKana: hs.nameKana,
+            nameRoman: hs.nameRoman,
             nameZh: hs.nameZh,
             nameEn: hs.nameEn,
             prefecture: hs.prefecture,
@@ -567,6 +594,8 @@ export async function getHakone103EntryData() {
             hsEntry.destMap.set(team.slug, {
               teamSlug: team.slug,
               teamNameJa: team.nameJa,
+              teamNameKana: team.nameKana,
+              teamNameRoman: team.nameRoman,
               teamNameZh: team.nameZh,
               teamNameEn: team.nameEn,
               count: 1,
@@ -577,9 +606,12 @@ export async function getHakone103EntryData() {
             nameJa: runner.nameJa,
             nameZh: runner.nameZh,
             nameEn: runner.nameEn,
+            displayNameKana: runner.displayNameKana,
             grade: runner.grade,
             teamSlug: team.slug,
             teamNameJa: team.nameJa,
+            teamNameKana: team.nameKana,
+            teamNameRoman: team.nameRoman,
             teamNameZh: team.nameZh,
             teamNameEn: team.nameEn,
             pb10000: runner.pb10000,
@@ -603,6 +635,8 @@ export async function getHakone103EntryData() {
       .map((hs) => ({
         slug: hs.slug,
         nameJa: hs.nameJa,
+        nameKana: hs.nameKana,
+        nameRoman: hs.nameRoman,
         nameZh: hs.nameZh,
         nameEn: hs.nameEn,
         prefecture: hs.prefecture,
@@ -655,7 +689,7 @@ export async function getNewYearEkiden2027HubData() {
 
 export async function getNewYear71EntryData(lastYearRankBySlug: Record<string, number> = {}) {
   const scopeVersion = await getScopeVersion("competition-detail");
-  return getCachedValue(`seo-hub:new-year-71-entries:v1:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
+  return getCachedValue(`seo-hub:new-year-71-entries:v2:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
     const rows = await prisma.raceResult.findMany({
       where: {
         race: { slug: "new-year-ekiden-71-team-entry" },
@@ -682,10 +716,12 @@ export async function getNewYear71EntryData(lastYearRankBySlug: Record<string, n
       {
         slug: string;
         nameJa: string;
+        nameKana?: string | null;
+        nameRoman?: string | null;
         nameZh: string | null;
         nameEn: string | null;
         seenPersons: Set<string>;
-        destMap: Map<string, { teamSlug: string; teamNameJa: string; teamNameZh: string | null; teamNameEn: string | null; count: number }>;
+        destMap: Map<string, { teamSlug: string; teamNameJa: string; teamNameKana?: string | null; teamNameRoman?: string | null; teamNameZh: string | null; teamNameEn: string | null; count: number }>;
         runners: NewYear71UniversityPipeline["runners"];
       }
     >();
@@ -719,18 +755,22 @@ export async function getNewYear71EntryData(lastYearRankBySlug: Record<string, n
         slug: row.person.slug,
         nameJa: row.person.displayNameJa,
         nameZh: row.person.displayNameZh,
-        nameEn: row.person.displayNameEn,
+        nameEn: row.person.displayNameEn ?? row.person.displayNameRoman,
         displayNameKana: row.person.displayNameKana,
         isRookie,
         isCaptain,
         teamSlug: team.slug,
         teamNameJa: team.nameJa,
+        teamNameKana: team.nameKana,
+        teamNameRoman: team.nameRoman,
         teamNameZh: team.nameZh,
         teamNameEn: team.nameEn,
         university: univMembership
           ? {
               slug: univMembership.organization.slug,
               nameJa: univMembership.organization.nameJa,
+              nameKana: univMembership.organization.nameKana,
+              nameRoman: univMembership.organization.nameRoman,
               nameZh: univMembership.organization.nameZh,
               nameEn: univMembership.organization.nameEn,
             }
@@ -739,6 +779,8 @@ export async function getNewYear71EntryData(lastYearRankBySlug: Record<string, n
           ? {
               slug: hsMembership.organization.slug,
               nameJa: hsMembership.organization.nameJa,
+              nameKana: hsMembership.organization.nameKana,
+              nameRoman: hsMembership.organization.nameRoman,
               nameZh: hsMembership.organization.nameZh,
               nameEn: hsMembership.organization.nameEn,
             }
@@ -753,6 +795,8 @@ export async function getNewYear71EntryData(lastYearRankBySlug: Record<string, n
         teamEntry = {
           slug: team.slug,
           nameJa: team.nameJa,
+          nameKana: team.nameKana,
+          nameRoman: team.nameRoman,
           nameZh: team.nameZh,
           nameEn: team.nameEn,
           type: team.type,
@@ -773,6 +817,8 @@ export async function getNewYear71EntryData(lastYearRankBySlug: Record<string, n
           uEntry = {
             slug: u.slug,
             nameJa: u.nameJa,
+            nameKana: u.nameKana,
+            nameRoman: u.nameRoman,
             nameZh: u.nameZh,
             nameEn: u.nameEn,
             seenPersons: new Set<string>(),
@@ -790,6 +836,8 @@ export async function getNewYear71EntryData(lastYearRankBySlug: Record<string, n
             uEntry.destMap.set(team.slug, {
               teamSlug: team.slug,
               teamNameJa: team.nameJa,
+              teamNameKana: team.nameKana,
+              teamNameRoman: team.nameRoman,
               teamNameZh: team.nameZh,
               teamNameEn: team.nameEn,
               count: 1,
@@ -800,9 +848,12 @@ export async function getNewYear71EntryData(lastYearRankBySlug: Record<string, n
             nameJa: runner.nameJa,
             nameZh: runner.nameZh,
             nameEn: runner.nameEn,
+            displayNameKana: runner.displayNameKana,
             isRookie: runner.isRookie,
             teamSlug: team.slug,
             teamNameJa: team.nameJa,
+            teamNameKana: team.nameKana,
+            teamNameRoman: team.nameRoman,
             teamNameZh: team.nameZh,
             teamNameEn: team.nameEn,
             pb10000: runner.pb10000,
@@ -827,6 +878,8 @@ export async function getNewYear71EntryData(lastYearRankBySlug: Record<string, n
       .map((u) => ({
         slug: u.slug,
         nameJa: u.nameJa,
+        nameKana: u.nameKana,
+        nameRoman: u.nameRoman,
         nameZh: u.nameZh,
         nameEn: u.nameEn,
         runnerCount: u.seenPersons.size,
