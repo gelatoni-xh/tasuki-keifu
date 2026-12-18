@@ -91,17 +91,23 @@ export type NewYear71EntryRunner = {
   isCaptain: boolean;
   teamSlug: string;
   teamNameJa: string;
+  teamNameKana?: string | null;
+  teamNameRoman?: string | null;
   teamNameZh: string | null;
   teamNameEn: string | null;
   university: {
     slug: string;
     nameJa: string;
+    nameKana?: string | null;
+    nameRoman?: string | null;
     nameZh: string | null;
     nameEn: string | null;
   } | null;
   highSchool: {
     slug: string;
     nameJa: string;
+    nameKana?: string | null;
+    nameRoman?: string | null;
     nameZh: string | null;
     nameEn: string | null;
   } | null;
@@ -113,6 +119,8 @@ export type NewYear71EntryRunner = {
 export type NewYear71TeamEntry = {
   slug: string;
   nameJa: string;
+  nameKana?: string | null;
+  nameRoman?: string | null;
   nameZh: string | null;
   nameEn: string | null;
   type: string;
@@ -124,24 +132,31 @@ export type NewYear71TeamEntry = {
 export type NewYear71UniversityPipeline = {
   slug: string;
   nameJa: string;
+  nameKana?: string | null;
+  nameRoman?: string | null;
   nameZh: string | null;
   nameEn: string | null;
   runnerCount: number;
   destinations: Array<{
     teamSlug: string;
     teamNameJa: string;
+    teamNameKana?: string | null;
+    teamNameRoman?: string | null;
     teamNameZh: string | null;
     teamNameEn: string | null;
     count: number;
   }>;
   runners: Array<{
     personSlug: string;
+    displayNameKana?: string | null;
     nameJa: string;
     nameZh: string | null;
     nameEn: string | null;
     isRookie: boolean;
     teamSlug: string;
     teamNameJa: string;
+    teamNameKana?: string | null;
+    teamNameRoman?: string | null;
     teamNameZh: string | null;
     teamNameEn: string | null;
     pb10000: string | null;
@@ -159,6 +174,8 @@ export type NewYearTeamMetricStats = {
 export type NewYearTeamObjectiveProfile = {
   slug: string;
   nameJa: string;
+  nameKana?: string | null;
+  nameRoman?: string | null;
   nameZh: string | null;
   nameEn: string | null;
   region: NewYearRegionKey;
@@ -223,6 +240,8 @@ export function buildNewYear71Comparison(teams: NewYear71TeamEntry[]): NewYear71
     return {
       slug: team.slug,
       nameJa: team.nameJa,
+      nameKana: team.nameKana,
+      nameRoman: team.nameRoman,
       nameZh: team.nameZh,
       nameEn: team.nameEn,
       region: team.region,

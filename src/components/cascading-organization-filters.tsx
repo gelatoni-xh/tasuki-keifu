@@ -1,5 +1,7 @@
 "use client";
 
+import type { Locale } from "@/lib/i18n";
+
 import { useEffect, useRef, useState } from "react";
 
 type OrganizationOption = {
@@ -11,6 +13,7 @@ type OrganizationOption = {
 
 type CascadingOrganizationFiltersProps = {
   allLabel: string;
+  locale: Locale;
   organizationLabel: string;
   organizationOptions: OrganizationOption[];
   organizationTypeLabel: string;
@@ -24,6 +27,7 @@ type CascadingOrganizationFiltersProps = {
 
 export function CascadingOrganizationFilters({
   allLabel,
+  locale,
   organizationLabel,
   organizationOptions,
   organizationTypeLabel,
@@ -58,7 +62,7 @@ export function CascadingOrganizationFilters({
     setLoadingType(nextType);
 
     try {
-      const response = await fetch(`/api/organizations/options?type=${encodeURIComponent(nextType)}`, {
+      const response = await fetch(`/api/organizations/options?type=${encodeURIComponent(nextType)}&locale=${locale}`, {
         signal: controller.signal,
       });
 

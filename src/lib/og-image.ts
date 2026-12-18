@@ -1,4 +1,4 @@
-import type { Locale } from "@/lib/i18n";
+import { getDictionary, type Locale } from "@/lib/i18n";
 import { getCachedValue } from "@/lib/server-cache";
 
 export const OG_SIZE = { width: 1200, height: 630 };
@@ -23,8 +23,10 @@ export type OgFontOption = {
 
 export async function loadOgFonts(locale: Locale, text: string): Promise<OgFontOption[]> {
   const family = FONT_FAMILY_BY_LOCALE[locale];
+  const dictionary = getDictionary(locale);
+  const fixedCopy = Object.values(dictionary.social).join("") + dictionary.common.gridName;
   const uniqueChars = Array.from(
-    new Set(`${text}襷の系譜ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789:.-—/·|()#`.split("")),
+    new Set(`${text}${fixedCopy}襷の系譜ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789:.-—/·|()#`.split("")),
   )
     .sort()
     .join("");

@@ -8,13 +8,13 @@ import { PaginationBar } from "@/components/pagination-bar";
 import { prisma } from "@/lib/prisma";
 import { formatOrganizationType } from "@/lib/format";
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
-import { JAPAN_PREFECTURES, isJapanPrefecture } from "@/lib/japan-prefectures";
+import { JAPAN_PREFECTURES, isJapanPrefecture, localizeJapanPrefecture } from "@/lib/japan-prefectures";
 import { publicOrganizationTypes } from "@/lib/public-organizations";
 import { buildLocalizedUrl } from "@/lib/site";
 import { buildDirectoryMetadata, getDirectoryPage } from "@/lib/directory-metadata";
 import { localizeOrganizationName } from "@/lib/entity-localization";
 import { matchesMultilingualQuery } from "@/lib/multilingual-search";
-import { getTasukiTheme } from "@/lib/tasuki-colors";
+import { getTasukiTheme, localizeTasukiMotif } from "@/lib/tasuki-colors";
 
 type OrganizationsPageProps = {
   params: Promise<{
@@ -225,14 +225,14 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
   const organizationsListJsonLd = {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    name: "組織一覧",
+    name: dictionary.organizations.listTitle,
     itemListOrder: "https://schema.org/ItemListOrderAscending",
     numberOfItems: paginatedOrganizations.length,
     itemListElement: paginatedOrganizations.map((organization, index) => ({
       "@type": "ListItem",
       position: (currentPage - 1) * pageSize + index + 1,
       url: buildLocalizedUrl(locale, `/organizations/${organization.slug}`),
-      name: organization.nameJa,
+      name: localizeOrganizationName(organization, locale),
     })),
   };
 
@@ -245,7 +245,7 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
     >
           <header className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
             <div>
-              <p className="page-kicker">ORGANIZATIONS &amp; TEAMS</p>
+              <p className="page-kicker">{dictionary.organizations.archiveKicker}</p>
               <h1 className="page-title">{dictionary.organizations.listTitle}</h1>
               <p className="page-description">{dictionary.organizations.listDescription}</p>
             </div>
@@ -288,7 +288,7 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
                   <option value="">{dictionary.common.all}</option>
                   {JAPAN_PREFECTURES.map((prefectureOption) => (
                     <option key={prefectureOption} value={prefectureOption}>
-                      {prefectureOption}
+                      {localizeJapanPrefecture(prefectureOption, locale)}
                     </option>
                   ))}
                 </select>
@@ -345,15 +345,15 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
                           {formatOrganizationType(organization.type, locale)}
                         </span>
                         <span className="text-xs font-medium text-slate-400">
-                          {organization.prefecture ?? dictionary.common.emptyDash}
+                          {localizeJapanPrefecture(organization.prefecture, locale) || dictionary.common.emptyDash}
                         </span>
                       </div>
 
                       <h2 className="mt-3 text-xl font-extrabold tracking-tight text-[#0c1117]">
-                        {organization.nameJa}
+                        {localizeOrganizationName(organization, locale)}
                       </h2>
                       {theme.motif ? (
-                        <p className="mt-1 text-xs text-slate-500">{theme.motif}</p>
+                        <p className="mt-1 text-xs text-slate-500">{localizeTasukiMotif(theme.motif, locale)}</p>
                       ) : null}
                     </div>
 

@@ -1,4 +1,51 @@
 import type { OrganizationType } from "@prisma/client";
+import type { Locale } from "@/lib/i18n";
+
+const MOTIF_LABELS: Record<string, Record<Exclude<Locale, "ja">, string>> = {
+  フレッシュグリーン: { en: "Fresh Green", zh: "清新绿", "zh-Hant": "清新綠", ko: "프레시 그린" },
+  藤紫: { en: "Wisteria Purple", zh: "藤紫", "zh-Hant": "藤紫", ko: "등나무 보라" },
+  臙脂: { en: "Crimson", zh: "胭脂红", "zh-Hant": "臙脂紅", ko: "연지색" },
+  鉄紺: { en: "Iron Navy", zh: "铁绀", "zh-Hant": "鐵紺", ko: "철남색" },
+  真紅: { en: "Deep Crimson", zh: "真红", "zh-Hant": "真紅", ko: "진홍" },
+  紫: { en: "Purple", zh: "紫色", "zh-Hant": "紫色", ko: "보라" },
+  トリコロール: { en: "Tricolore", zh: "三色旗", "zh-Hant": "三色旗", ko: "트리콜로르" },
+  イエロー: { en: "Yellow", zh: "明黄", "zh-Hant": "明黃", ko: "옐로" },
+  オレンジ: { en: "Orange", zh: "橙色", "zh-Hant": "橘色", ko: "오렌지" },
+  ネイビー: { en: "Navy", zh: "海军蓝", "zh-Hant": "海軍藍", ko: "네이비" },
+  ファイヤーレッド: { en: "Fire Red", zh: "烈焰红", "zh-Hant": "烈焰紅", ko: "파이어 레드" },
+  ライトグリーン: { en: "Light Green", zh: "浅绿", "zh-Hant": "淺綠", ko: "라이트 그린" },
+  東海ブルー: { en: "Tokai Blue", zh: "东海蓝", "zh-Hant": "東海藍", ko: "도카이 블루" },
+  紫紺: { en: "Deep Indigo", zh: "紫绀", "zh-Hant": "紫紺", ko: "자감색" },
+  江戸紫: { en: "Edo Purple", zh: "江户紫", "zh-Hant": "江戶紫", ko: "에도 보라" },
+  プルシアンブルー: { en: "Prussian Blue", zh: "普鲁士蓝", "zh-Hant": "普魯士藍", ko: "프러시안 블루" },
+  ブルー: { en: "Blue", zh: "蓝色", "zh-Hant": "藍色", ko: "블루" },
+  ピンク: { en: "Pink", zh: "粉色", "zh-Hant": "粉色", ko: "핑크" },
+  パープル: { en: "Purple", zh: "紫色", "zh-Hant": "紫色", ko: "퍼플" },
+  ネイビーグリーン: { en: "Navy Green", zh: "藏青绿", "zh-Hant": "藏青綠", ko: "네이비 그린" },
+  プラウドブルー: { en: "Proud Blue", zh: "骄傲蓝", "zh-Hant": "驕傲藍", ko: "프라우드 블루" },
+  松葉緑: { en: "Pine Green", zh: "松叶绿", "zh-Hant": "松葉綠", ko: "솔잎 녹색" },
+  グリーン: { en: "Green", zh: "绿色", "zh-Hant": "綠色", ko: "그린" },
+  スカイブルー: { en: "Sky Blue", zh: "天蓝", "zh-Hant": "天藍", ko: "스카이 블루" },
+  トヨタレッド: { en: "Toyota Red", zh: "丰田红", "zh-Hant": "豐田紅", ko: "도요타 레드" },
+  旭化成ブルー: { en: "Asahi Kasei Blue", zh: "旭化成蓝", "zh-Hant": "旭化成藍", ko: "아사히카세이 블루" },
+  フロンティアレッド: { en: "Frontier Red", zh: "先锋红", "zh-Hant": "先鋒紅", ko: "프런티어 레드" },
+  ホンダレッド: { en: "Honda Red", zh: "本田红", "zh-Hant": "本田紅", ko: "혼다 레드" },
+  GMOブルー: { en: "GMO Blue", zh: "GMO蓝", "zh-Hant": "GMO藍", ko: "GMO 블루" },
+  住友ブルー: { en: "Sumitomo Blue", zh: "住友蓝", "zh-Hant": "住友藍", ko: "스미토모 블루" },
+  クリムゾン: { en: "Crimson", zh: "绯红", "zh-Hant": "緋紅", ko: "크림슨" },
+  JRグリーン: { en: "JR Green", zh: "JR绿", "zh-Hant": "JR綠", ko: "JR 그린" },
+  スバルブルー: { en: "Subaru Blue", zh: "斯巴鲁蓝", "zh-Hant": "速霸陸藍", ko: "스바루 블루" },
+  バーミリオン: { en: "Vermilion", zh: "朱红", "zh-Hant": "朱紅", ko: "버밀리온" },
+  レッド: { en: "Red", zh: "红色", "zh-Hant": "紅色", ko: "레드" },
+  ターコイズ: { en: "Turquoise", zh: "松石绿", "zh-Hant": "松石綠", ko: "터쿼이즈" },
+  アンバー: { en: "Amber", zh: "琥珀色", "zh-Hant": "琥珀色", ko: "앰버" },
+  エメラルド: { en: "Emerald", zh: "祖母绿", "zh-Hant": "祖母綠", ko: "에메랄드" },
+};
+
+export function localizeTasukiMotif(motif: string | undefined, locale: Locale): string | undefined {
+  if (!motif || locale === "ja") return motif;
+  return MOTIF_LABELS[motif]?.[locale] ?? motif;
+}
 
 export type TasukiTheme = {
   /** Primary brand / tasuki hex color */

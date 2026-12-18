@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { isLocale } from "@/lib/i18n";
+import { getDictionary, isLocale } from "@/lib/i18n";
 import { localizePersonName } from "@/lib/entity-localization";
 import { buildOgOptions, getOgBrandSubtitle, loadOgFonts, OG_CONTENT_TYPE, OG_SIZE } from "@/lib/og-image";
 import { getRankingsIndexData } from "@/lib/seo-hubs";
@@ -71,7 +71,7 @@ export default async function RankingsIndexOgImage({
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div style={{ width: 10, height: 28, backgroundColor: "#ffffff", transform: "skewX(-12deg)" }} />
-            <span style={{ fontSize: 26, fontWeight: 700 }}>襷の系譜</span>
+            <span style={{ fontSize: 26, fontWeight: 700 }}>{getDictionary(locale).social.siteName}</span>
           </div>
           <div
             style={{
@@ -115,7 +115,7 @@ export default async function RankingsIndexOgImage({
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#94a3b8", fontSize: 19 }}>
           <span>{subtitle}</span>
-          <span>VERIFIED OFFICIAL RECORDS</span>
+          <span>{getDictionary(locale).social.verifiedRecords}</span>
         </div>
       </div>
     ),

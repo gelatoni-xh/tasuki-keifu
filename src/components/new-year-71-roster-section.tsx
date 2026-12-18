@@ -1,10 +1,12 @@
 "use client";
 
+import { localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
+
 import { useMemo, useState } from "react";
 import Link from "@/components/app-link";
 import { Activity, ChevronDown, ChevronUp, GraduationCap, Search, Users } from "lucide-react";
 import { RankBadge } from "@/components/rank-badge";
-import type { Locale } from "@/lib/i18n";
+import { getDictionary, type Locale } from "@/lib/i18n";
 import {
   buildNewYear71Comparison,
   formatDeltaSeconds,
@@ -76,7 +78,7 @@ const COPY: Record<
   }
 > = {
   ja: {
-    badge: "71ST NEW YEAR EKIDEN 2027 · ENTRY & UNIVERSITY PIPELINE",
+    badge: "第71回ニューイヤー駅伝 2027 · エントリー＆出身大学系譜",
     title: "第71回ニューイヤー駅伝 全37チームエントリー＆出身大学ランキング",
     subtitle: (t, r, u) => `公式チームエントリー全${t}チーム・${r}名（出身大学${u}校）の大学→実業団系譜を収録。`,
     tabRoster: "全37チーム一覧",
@@ -119,9 +121,9 @@ const COPY: Record<
     lastYearUnit: (n) => `${n}位`,
   },
   zh: {
-    badge: "71ST NEW YEAR EKIDEN 2027 · ENTRY & UNIVERSITY PIPELINE",
+    badge: "第71届新年驿传 2027 · 报名名单与大学输送",
     title: "第71届新年驿传 全37队官方名单 ＆ 出身大学输送榜",
-    subtitle: (t, r, u) => `收录公式团队报名 ${t} 支实业团・${r} 名选手（来自 ${u} 所大学）的“大学 → 实业团”完整系谱。`,
+    subtitle: (t, r, u) => `收录官方团队报名 ${t} 支实业团・${r} 名选手（来自 ${u} 所大学）的“大学 → 实业团”完整系谱。`,
     tabRoster: "全37队报名名单",
     tabPipeline: "出身大学输送榜",
     tabComparison: "37队数据对比",
@@ -130,7 +132,7 @@ const COPY: Record<
     searchPlaceholder: "按选手名、出身大学或高中筛选...",
     colAthlete: "选手",
     colUniversity: "出身大学",
-    colHighSchool: "出身高校",
+    colHighSchool: "出身高中",
     col10000: "10000m PB",
     col5000: "5000m PB",
     colHalf: "半马 PB",
@@ -162,7 +164,7 @@ const COPY: Record<
     lastYearUnit: (n) => `第${n}`,
   },
   "zh-Hant": {
-    badge: "71ST NEW YEAR EKIDEN 2027 · ENTRY & UNIVERSITY PIPELINE",
+    badge: "第71屆新年驛傳 2027 · 報名名單與大學輸送",
     title: "第71屆新年驛傳 全37隊官方名單 ＆ 出身大學輸送榜",
     subtitle: (t, r, u) => `收錄官方團隊報名 ${t} 支實業團・${r} 名選手（來自 ${u} 所大學）的「大學 → 實業團」完整系譜。`,
     tabRoster: "全37隊報名名單",
@@ -173,7 +175,7 @@ const COPY: Record<
     searchPlaceholder: "依選手名、出身大學或高中篩選...",
     colAthlete: "選手",
     colUniversity: "出身大學",
-    colHighSchool: "出身高校",
+    colHighSchool: "出身高中",
     col10000: "10000m PB",
     col5000: "5000m PB",
     colHalf: "半馬 PB",
@@ -205,7 +207,7 @@ const COPY: Record<
     lastYearUnit: (n) => `第${n}`,
   },
   ko: {
-    badge: "71ST NEW YEAR EKIDEN 2027 · ENTRY & UNIVERSITY PIPELINE",
+    badge: "제71회 뉴이어 역전 2027 · 엔트리 & 출신 대학 계보",
     title: "제71회 뉴이어 역전 37개 팀 공식 엔트리 & 출신 대학 랭킹",
     subtitle: (t, r, u) => `공식 엔트리 ${t}개 실업팀 ${r}명(${u}개 출신 대학)의 대학→실업단 계보를 확인하세요.`,
     tabRoster: "37개 팀 엔트리",
@@ -292,10 +294,16 @@ const COPY: Record<
   },
 };
 
-function pickName(item: { nameJa: string; nameZh?: string | null; nameEn?: string | null }, locale: Locale): string {
-  if (locale === "en") return item.nameEn || item.nameJa;
-  if (locale === "zh") return item.nameZh || item.nameJa;
-  return item.nameJa;
+function localizeRunnerName(
+  runner: { nameJa: string; nameZh?: string | null; nameEn?: string | null; displayNameKana?: string | null },
+  locale: Locale,
+) {
+  return localizePersonName({
+    displayNameJa: runner.nameJa,
+    displayNameKana: runner.displayNameKana,
+    displayNameZh: runner.nameZh,
+    displayNameRoman: runner.nameEn,
+  }, locale);
 }
 
 export function NewYear71RosterSection({
@@ -408,7 +416,7 @@ export function NewYear71RosterSection({
                 activeTab === "pipeline" ? "bg-emerald-400 text-[#0c1117]" : "bg-emerald-600 text-white"
               }`}
             >
-              TOP20
+              {getDictionary(locale).common.topCount.replace("{count}", "20")}
             </span>
           </button>
           <button
@@ -427,7 +435,7 @@ export function NewYear71RosterSection({
                 activeTab === "comparison" ? "bg-amber-400 text-[#0c1117]" : "bg-amber-600 text-white"
               }`}
             >
-              DATA
+              {locale === "ja" ? "データ" : locale === "zh" ? "数据" : locale === "zh-Hant" ? "資料" : locale === "ko" ? "데이터" : "DATA"}
             </span>
           </button>
         </div>
@@ -487,7 +495,7 @@ export function NewYear71RosterSection({
                       <RankBadge rank={idx + 1} variant="circle" />
                       <div className="min-w-0 flex-1">
                         <Link href={`/${locale}/organizations/${u.slug}`} className="truncate text-sm font-bold text-[#0c1117] hover:underline">
-                          {pickName(u, locale)}
+                          {localizeOrganizationName(u, locale)}
                         </Link>
                         <div className="mt-1.5 flex items-center gap-2">
                           <div className="h-1.5 w-32 overflow-hidden rounded-full bg-slate-100 sm:w-44">
@@ -501,7 +509,7 @@ export function NewYear71RosterSection({
                     <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
                       {u.destinations.slice(0, 4).map((d) => (
                         <span key={d.teamSlug} className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
-                          {pickName({ nameJa: d.teamNameJa, nameZh: d.teamNameZh, nameEn: d.teamNameEn }, locale)} ×{d.count}
+                          {localizeOrganizationName({ nameJa: d.teamNameJa, nameKana: d.teamNameKana, nameRoman: d.teamNameRoman, nameZh: d.teamNameZh, nameEn: d.teamNameEn }, locale)} ×{d.count}
                         </span>
                       ))}
                       <button
@@ -525,14 +533,14 @@ export function NewYear71RosterSection({
                             className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-white px-3 py-2 text-xs transition hover:border-[#0c1117]"
                           >
                             <div className="min-w-0">
-                              <span className="font-bold text-[#0c1117]">{pickName(r, locale)}</span>
+                              <span className="font-bold text-[#0c1117]">{localizeRunnerName(r, locale)}</span>
                               {r.isRookie ? (
                                 <span className="ml-1.5 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
                                   {c.rookie}
                                 </span>
                               ) : null}
                               <p className="truncate text-[11px] text-slate-500">
-                                {pickName({ nameJa: r.teamNameJa, nameZh: r.teamNameZh, nameEn: r.teamNameEn }, locale)}
+                                {localizeOrganizationName({ nameJa: r.teamNameJa, nameKana: r.teamNameKana, nameRoman: r.teamNameRoman, nameZh: r.teamNameZh, nameEn: r.teamNameEn }, locale)}
                               </p>
                             </div>
                             <span className="stat-num shrink-0 font-mono font-bold text-slate-700">{r.pb10000 ?? "-"}</span>
@@ -580,7 +588,7 @@ export function NewYear71RosterSection({
                     <p className="stat-num mt-1.5 font-mono text-xl font-extrabold text-[#0c1117]">{card.value}</p>
                     {card.team ? (
                       <Link href={`/${locale}/organizations/${card.team.slug}`} className="mt-1 block truncate text-xs font-bold text-slate-700 hover:underline">
-                        {pickName(card.team, locale)}
+                        {localizeOrganizationName(card.team, locale)}
                       </Link>
                     ) : null}
                   </div>
@@ -643,7 +651,7 @@ export function NewYear71RosterSection({
                         <td className="py-2.5 pr-3">
                           <Link href={`/${locale}/organizations/${team.slug}`} className="inline-flex items-center gap-2 font-bold text-[#0c1117] hover:underline">
                             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: accent }} />
-                            <span>{pickName(team, locale)}</span>
+                            <span>{localizeOrganizationName(team, locale)}</span>
                           </Link>
                         </td>
                         <td className="py-2.5 pr-3 text-xs text-slate-500">{c.regions[team.region]}</td>
@@ -654,7 +662,7 @@ export function NewYear71RosterSection({
                           {formatMillisToMark(stat.top7AvgMs, activeMetric)}
                         </td>
                         <td className="stat-num py-2.5 pr-3 text-right font-mono text-xs text-slate-500">
-                          {formatDeltaSeconds(deltaMs)}
+                          {formatDeltaSeconds(deltaMs, locale)}
                         </td>
                         <td className="stat-num py-2.5 pr-3 text-right font-mono text-xs text-slate-600">
                           {formatMillisToMark(stat.top1Ms, activeMetric)} / {formatMillisToMark(stat.top7thMs, activeMetric)}
@@ -692,7 +700,7 @@ export function NewYear71RosterSection({
                   }`}
                 >
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: active ? "#ffffff" : accent }} />
-                  <span>{pickName(team, locale)}</span>
+                  <span>{localizeOrganizationName(team, locale)}</span>
                 </button>
               );
             })}
@@ -712,7 +720,7 @@ export function NewYear71RosterSection({
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3.5">
                 <div className="flex items-center gap-2.5">
                   <Link href={`/${locale}/organizations/${selectedTeam.slug}`} className="text-base font-extrabold text-[#0c1117] hover:underline">
-                    {pickName(selectedTeam, locale)}
+                    {localizeOrganizationName(selectedTeam, locale)}
                   </Link>
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
                     {c.regions[selectedTeam.region]}
@@ -748,7 +756,7 @@ export function NewYear71RosterSection({
                       <tr key={r.personId} className="transition hover:bg-slate-50/70">
                         <td className="py-2.5 pl-4 pr-3">
                           <Link href={`/${locale}/players/${r.slug}`} className="font-bold text-[#0c1117] hover:underline">
-                            {pickName(r, locale)}
+                            {localizeRunnerName(r, locale)}
                           </Link>
                           {r.isCaptain ? (
                             <span className="ml-1.5 rounded bg-[#0c1117] px-1.5 py-0.5 text-[10px] font-bold text-white">
@@ -764,7 +772,7 @@ export function NewYear71RosterSection({
                         <td className="py-2.5 pr-3 text-xs text-slate-700">
                           {r.university ? (
                             <Link href={`/${locale}/organizations/${r.university.slug}`} className="hover:text-[#0c1117] hover:underline">
-                              {pickName(r.university, locale)}
+                              {localizeOrganizationName(r.university, locale)}
                             </Link>
                           ) : (
                             <span className="text-slate-300">—</span>
@@ -773,7 +781,7 @@ export function NewYear71RosterSection({
                         <td className="py-2.5 pr-3 text-xs text-slate-500">
                           {r.highSchool ? (
                             <Link href={`/${locale}/organizations/${r.highSchool.slug}`} className="hover:text-[#0c1117] hover:underline">
-                              {pickName(r.highSchool, locale)}
+                              {localizeOrganizationName(r.highSchool, locale)}
                             </Link>
                           ) : (
                             <span className="text-slate-300">—</span>

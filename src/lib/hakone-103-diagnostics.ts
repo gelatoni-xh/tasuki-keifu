@@ -1,3 +1,4 @@
+import type { Locale } from "@/lib/i18n";
 import type { Hakone103TeamEntry } from "@/lib/seo-hubs";
 
 export type DiagnosticMetric = "m10000" | "half" | "m5000";
@@ -20,6 +21,8 @@ export type TeamMetricStats = {
 export type TeamObjectiveProfile = {
   slug: string;
   nameJa: string;
+  nameKana?: string | null;
+  nameRoman?: string | null;
   nameZh: string | null;
   nameEn: string | null;
   orderIndex: number;
@@ -97,7 +100,7 @@ export function formatMillisToMark(ms: number | null, metric: DiagnosticMetric):
   return `${mins}:${secs.toFixed(2).padStart(5, "0")}`;
 }
 
-export function formatDeltaSeconds(deltaMs: number | null): string {
+export function formatDeltaSeconds(deltaMs: number | null, locale: Locale = "en"): string {
   if (deltaMs === null || !Number.isFinite(deltaMs)) return "-";
   if (Math.abs(deltaMs) < 50) return "—";
   const sign = deltaMs > 0 ? "+" : "-";
@@ -107,7 +110,8 @@ export function formatDeltaSeconds(deltaMs: number | null): string {
     const rem = Math.round(absSec - mins * 60);
     return `${sign}${mins}:${String(rem).padStart(2, "0")}`;
   }
-  return `${sign}${absSec.toFixed(1)}s`;
+  const unit = { ja: "秒", zh: "秒", "zh-Hant": "秒", ko: "초", en: "s" }[locale];
+  return `${sign}${absSec.toFixed(1)}${unit}`;
 }
 
 function computeMetricStats(
@@ -166,6 +170,8 @@ export function buildHakone103Comparison(
     return {
       slug: team.slug,
       nameJa: team.nameJa,
+      nameKana: team.nameKana,
+      nameRoman: team.nameRoman,
       nameZh: team.nameZh,
       nameEn: team.nameEn,
       orderIndex: team.orderIndex,

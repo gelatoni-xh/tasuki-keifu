@@ -1,3 +1,4 @@
+import { localizeJapanPrefecture } from "@/lib/japan-prefectures";
 import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
@@ -6,12 +7,12 @@ import { RankBadge } from "@/components/rank-badge";
 import { SiteHeader } from "@/components/site-header";
 import { ShareBar } from "@/components/share-bar";
 import { prisma } from "@/lib/prisma";
-import { getTasukiTheme } from "@/lib/tasuki-colors";
+import { getTasukiTheme, localizeTasukiMotif } from "@/lib/tasuki-colors";
 import { formatDate, formatMembershipRole, formatOrganizationType, formatRaceMark, formatRankWithNotes } from "@/lib/format";
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
 import { groupMembershipsByRole, isCurrentMembership, isMembershipPeriodUnknown } from "@/lib/membership";
 import { shouldIndexOrganizationPage } from "@/lib/seo";
-import { localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
+import { localizeCompetitionEditionName, localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
 import { buildLocalizedOrganizationSeo } from "@/lib/seo-copy";
 import { buildLocalizedUrl, buildPageMetadata, getSiteEntityIds, htmlLangMap } from "@/lib/site";
 
@@ -232,14 +233,14 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
     { key: "coach", label: formatMembershipRole("coach", locale), items: unknownByRole.coach },
     { key: "staff", label: formatMembershipRole("staff", locale), items: unknownByRole.staff },
   ];
-  const highlightedEditions = ekidenResults.slice(0, 5).map((result) => result.competitionEdition.shortName ?? result.competitionEdition.officialName);
+  const highlightedEditions = ekidenResults.slice(0, 5).map((result) => localizeCompetitionEditionName(result.competitionEdition, locale));
   const highlightedPeople = organization.memberships
     .slice(0, 8)
     .map((membership) => membership.person)
     .filter((person, index, list) => list.findIndex((entry) => entry.id === person.id) === index);
   const organizationSummary = [
     interpolate(dictionary.organizations.detailSummaryIntro, {
-      name: organization.nameJa,
+      name: localizeOrganizationName(organization, locale),
       type: formatOrganizationType(organization.type, locale),
     }),
     organization.memberships.length > 0
@@ -254,17 +255,17 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
       : null,
     highlightedEditions.length > 0
       ? interpolate(dictionary.organizations.detailSummaryCompetitions, {
-          competitions: highlightedEditions.join("、"),
+          competitions: new Intl.ListFormat(locale).format(highlightedEditions),
         })
       : null,
   ]
     .filter(Boolean)
     .join(" ");
   const organizationStatItems = [
-    { label: "在籍人物", value: organization.memberships.length },
-    { label: "現役在籍", value: currentMemberships.length },
-    { label: "駅伝成績", value: ekidenResults.length },
-    { label: "注目大会", value: highlightedEditions.length },
+    { label: dictionary.organizations.affiliatedPlayers, value: organization.memberships.length },
+    { label: dictionary.organizations.currentPeople, value: currentMemberships.length },
+    { label: dictionary.organizations.ekidenResults, value: ekidenResults.length },
+    { label: dictionary.organizations.featuredCompetitions, value: highlightedEditions.length },
   ];
   const siteEntityIds = getSiteEntityIds();
   const orgCanonicalUrl = buildLocalizedUrl(locale, `/organizations/${organization.slug}`);
@@ -289,7 +290,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
     location: organization.prefecture
       ? {
           "@type": "Place",
-          name: organization.prefecture,
+          name: localizeJapanPrefecture(organization.prefecture, locale),
         }
       : undefined,
     sameAs: organization.websiteUrl ?? undefined,
@@ -327,7 +328,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
       {
         "@type": "ListItem",
         position: 3,
-        name: organization.nameJa,
+        name: localizeOrganizationName(organization, locale),
         item: buildLocalizedUrl(locale, `/organizations/${organization.slug}`),
       },
     ],
@@ -387,17 +388,17 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
                         className="rounded-full px-3 py-1 text-xs font-semibold"
                         style={{ backgroundColor: tasukiTheme.tint, color: tasukiTheme.primary }}
                       >
-                        {tasukiTheme.motif}
+                        {localizeTasukiMotif(tasukiTheme.motif, locale)}
                       </span>
                     ) : null}
                     {organization.prefecture ? (
                       <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
-                        {organization.prefecture}
+                        {localizeJapanPrefecture(organization.prefecture, locale)}
                       </span>
                     ) : null}
                   </div>
                   <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#0c1117] sm:text-5xl">
-                    {organization.nameJa}
+                    {localizedOrgName}
                   </h1>
                   <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-600">{organizationSummary}</p>
 
@@ -410,7 +411,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
                         href={`/${locale}/players/${person.slug}`}
                         key={person.id}
                       >
-                        {person.displayNameJa}
+                        {localizePersonName(person, locale)}
                       </Link>
                     ))}
                     {ekidenResults.slice(0, 3).map((result) => (
@@ -421,7 +422,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
                         href={`/${locale}/competitions/${result.competitionEdition.slug}`}
                         key={result.id}
                       >
-                        {result.competitionEdition.shortName ?? result.competitionEdition.officialName}
+                        {localizeCompetitionEditionName(result.competitionEdition, locale)}
                       </Link>
                     ))}
                   </div>
@@ -429,7 +430,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
                     <ShareBar
                       locale={locale}
                       url={buildLocalizedUrl(locale, `/organizations/${organization.slug}`)}
-                      title={organization.nameJa}
+                      title={localizedOrgName}
                     />
                   </div>
                 </div>
@@ -505,7 +506,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
                                 href={`/${locale}/players/${membership.person.slug}`}
                                 key={membership.id}
                               >
-                                <span className="font-bold text-[#0c1117]">{membership.person.displayNameJa}</span>
+                                <span className="font-bold text-[#0c1117]">{localizePersonName(membership.person, locale)}</span>
                                 <span className="stat-num font-mono text-xs text-slate-500">
                                   {formatMembershipSummary(membership.startDate, membership.startYear, membership.endDate, membership.endYear, membership.endState, panel.isFormer)}
                                 </span>
@@ -542,7 +543,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
                             href={`/${locale}/players/${membership.person.slug}`}
                             key={membership.id}
                           >
-                            <span className="font-bold text-[#0c1117]">{membership.person.displayNameJa}</span>
+                            <span className="font-bold text-[#0c1117]">{localizePersonName(membership.person, locale)}</span>
                             <span className="stat-num font-mono text-xs text-slate-500">
                               {membership.startYear != null
                                 ? `${membership.startYear} - ?`
@@ -579,9 +580,9 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
                         href={`/${locale}/competitions/${result.competitionEdition.slug}`}
                         key={result.id}
                       >
-                        <span className="text-slate-700">{result.competitionEdition.competition.nameJa}</span>
+                        <span className="text-slate-700">{localizeCompetitionEditionName(result.competitionEdition, locale)}</span>
                         <span className="font-bold text-[#0c1117]">
-                          {result.competitionEdition.shortName ?? result.competitionEdition.officialName}
+                          {localizeCompetitionEditionName(result.competitionEdition, locale)}
                         </span>
                         <span>
                           <RankBadge

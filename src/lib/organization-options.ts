@@ -1,3 +1,5 @@
+import { localizeOrganizationName } from "@/lib/entity-localization";
+import { type Locale } from "@/lib/i18n";
 import type { OrganizationType } from "@prisma/client";
 import { getScopeVersion } from "@/lib/cache-invalidation";
 import { prisma } from "@/lib/prisma";
@@ -19,11 +21,12 @@ export function isAllowedPlayerOrganizationType(value: string | null | undefined
 
 export async function getOrganizationFilterOptions(
   organizationType: OrganizationType,
+  locale: Locale = "ja",
 ): Promise<OrganizationFilterOption[]> {
   const scopeVersion = await getScopeVersion("players-filter");
 
   return getCachedValue(
-    `players:organization-options:${organizationType}:${scopeVersion}`,
+    `players:organization-options:${organizationType}:${locale}:${scopeVersion}`,
     ORGANIZATION_OPTIONS_CACHE_TTL_MS,
     async () => {
       const organizations = await prisma.organization.findMany({
@@ -34,6 +37,10 @@ export async function getOrganizationFilterOptions(
         select: {
           id: true,
           nameJa: true,
+          nameKana: true,
+          nameRoman: true,
+          nameZh: true,
+          nameEn: true,
           shortName: true,
           slug: true,
           type: true,
@@ -43,7 +50,7 @@ export async function getOrganizationFilterOptions(
 
       return organizations.map((organization) => ({
         id: organization.id,
-        label: organization.shortName ?? organization.nameJa,
+        label: locale === "ja" && organization.shortName ? organization.shortName : localizeOrganizationName(organization, locale),
         slug: organization.slug,
         type: organization.type,
       }));

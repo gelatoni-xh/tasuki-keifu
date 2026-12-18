@@ -238,10 +238,18 @@ export async function buildPlayerHeadToHead(leftPersonId: string, rightPersonId:
             competitionEdition: {
               select: {
                 officialName: true,
+                shortName: true,
+                editionNumber: true,
+                year: true,
                 startsOn: true,
                 competition: {
                   select: {
                     type: true,
+                    nameJa: true,
+                    nameKana: true,
+                    nameRoman: true,
+                    nameZh: true,
+                    nameEn: true,
                   },
                 },
               },
@@ -289,6 +297,7 @@ export async function buildPlayerHeadToHead(leftPersonId: string, rightPersonId:
       raceDate: (leftResult.race.startsAt ?? leftResult.race.competitionEdition.startsOn)?.toISOString() ?? null,
       competitionEditionId: leftResult.race.competitionEditionId,
       competitionName: leftResult.race.competitionEdition.officialName,
+      competitionEdition: leftResult.race.competitionEdition,
       raceName: leftResult.race.name,
       stage,
       discipline: leftResult.race.discipline,

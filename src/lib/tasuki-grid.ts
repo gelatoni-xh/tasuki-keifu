@@ -53,7 +53,7 @@ const HAKONE_103_UNIVERSITIES: Array<{
   { slug: "waseda-university", ja: "早稲田大学", zh: "早稻田大学", zhHant: "早稻田大學", ko: "와세다대", en: "Waseda" },
   { slug: "chuo-university", ja: "中央大学", zh: "中央大学", zhHant: "中央大學", ko: "주오대", en: "Chuo Univ." },
   { slug: "komazawa-university", ja: "駒澤大学", zh: "驹泽大学", zhHant: "駒澤大學", ko: "고마자와대", en: "Komazawa" },
-  { slug: "josai-university", ja: "城西大学", zh: "城西大学", zhHant: "城西大學", ko: "조사이다이", en: "Josai Univ." },
+  { slug: "josai-university", ja: "城西大学", zh: "城西大学", zhHant: "城西大學", ko: "조사이대", en: "Josai Univ." },
   { slug: "soka-university", ja: "創価大学", zh: "创价大学", zhHant: "創價大學", ko: "소카대", en: "Soka Univ." },
   { slug: "teikyo-university", ja: "帝京大学", zh: "帝京大学", zhHant: "帝京大學", ko: "데이쿄대", en: "Teikyo Univ." },
   { slug: "nihon-university", ja: "日本大学", zh: "日本大学", zhHant: "日本大學", ko: "니혼대", en: "Nihon Univ." },
@@ -93,14 +93,14 @@ const ROW_CRITERIA: GridCriterion[] = [
 
   // Hakone Experience
   { id: "ms:ran-hakone-prev", kind: "milestone", labelJa: "箱根駅伝 出走経験あり", labelZh: "有箱根正赛出赛经验", labelZhHant: "有箱根正賽出賽經驗", labelKo: "하코네 본선 출전 경험", labelEn: "Past Hakone Runner", color: "#1d4ed8" },
-  { id: "ms:ran-hakone-102", kind: "milestone", labelJa: "前回(第102回)箱根 出走", labelZh: "上届(第102回)箱根出赛", labelZhHant: "上屆(第102回)箱根出賽", labelKo: "지난 제102회 하코네 출전", labelEn: "Ran 102nd Hakone (2026)", color: "#1d4ed8" },
+  { id: "ms:ran-hakone-102", kind: "milestone", labelJa: "前回(第102回)箱根 出走", labelZh: "上届(第102届)箱根出赛", labelZhHant: "上屆(第102屆)箱根出賽", labelKo: "지난 제102회 하코네 출전", labelEn: "Ran 102nd Hakone (2026)", color: "#1d4ed8" },
 
   // High School Regions
-  { id: "region:kanto", kind: "region", labelJa: "関東の出身高校", labelZh: "关东地区出身高校", labelZhHant: "關東地區出身高校", labelKo: "간토 출신 고교", labelEn: "Kanto High School", color: "#4338ca" },
-  { id: "region:kyushu", kind: "region", labelJa: "九州・沖縄の出身高校", labelZh: "九州/冲绳出身高校", labelZhHant: "九州/沖繩出身高校", labelKo: "규슈·오키나와 출신 고교", labelEn: "Kyushu High School", color: "#4338ca" },
-  { id: "region:tohoku_hokkaido", kind: "region", labelJa: "北海道・東北の出身高校", labelZh: "北海道/东北出身高校", labelZhHant: "北海道/東北出身高校", labelKo: "홋카이도·도호쿠 출신 고교", labelEn: "Tohoku/Hokkaido HS", color: "#4338ca" },
-  { id: "region:chubu", kind: "region", labelJa: "中部・北陸の出身高校", labelZh: "中部/北陆出身高校", labelZhHant: "中部/北陸出身高校", labelKo: "주부·호쿠리쿠 출신 고교", labelEn: "Chubu High School", color: "#4338ca" },
-  { id: "region:west", kind: "region", labelJa: "関西・中国・四国の出身高校", labelZh: "关西/中国/四国出身高校", labelZhHant: "關西/中國/四國出身高校", labelKo: "간사이·주고쿠·시코쿠 고교", labelEn: "Kansai/West Japan HS", color: "#4338ca" },
+  { id: "region:kanto", kind: "region", labelJa: "関東の出身高校", labelZh: "关东地区出身高中", labelZhHant: "關東地區出身高中", labelKo: "간토 출신 고교", labelEn: "Kanto High School", color: "#4338ca" },
+  { id: "region:kyushu", kind: "region", labelJa: "九州・沖縄の出身高校", labelZh: "九州/冲绳出身高中", labelZhHant: "九州/沖繩出身高中", labelKo: "규슈·오키나와 출신 고교", labelEn: "Kyushu High School", color: "#4338ca" },
+  { id: "region:tohoku_hokkaido", kind: "region", labelJa: "北海道・東北の出身高校", labelZh: "北海道/东北出身高中", labelZhHant: "北海道/東北出身高中", labelKo: "홋카이도·도호쿠 출신 고교", labelEn: "Tohoku/Hokkaido HS", color: "#4338ca" },
+  { id: "region:chubu", kind: "region", labelJa: "中部・北陸の出身高校", labelZh: "中部/北陆出身高中", labelZhHant: "中部/北陸出身高中", labelKo: "주부·호쿠리쿠 출신 고교", labelEn: "Chubu High School", color: "#4338ca" },
+  { id: "region:west", kind: "region", labelJa: "関西・中国・四国の出身高校", labelZh: "关西/中国/四国出身高中", labelZhHant: "關西/中國/四國出身高中", labelKo: "간사이·주고쿠·시코쿠 고교", labelEn: "Kansai/West Japan HS", color: "#4338ca" },
 ];
 
 function buildAllCriteria(): { cols: GridCriterion[]; rows: GridCriterion[] } {
@@ -437,6 +437,7 @@ export async function validateTasukiGridGuess(
       id: athlete.id,
       slug: athlete.slug,
       displayNameJa: athlete.displayNameJa,
+      displayNameKana: athlete.displayNameKana,
       displayNameRoman: athlete.displayNameRoman,
       primaryColor: theme.primary,
       primaryOrgNameJa: athlete.teamNameJa,
@@ -460,6 +461,7 @@ export async function getTasukiGridAnswers(seedKey: string) {
           id: a.id,
           slug: a.slug,
           displayNameJa: a.displayNameJa,
+          displayNameKana: a.displayNameKana,
           displayNameRoman: a.displayNameRoman,
           pb10000Mark: a.pb10000Mark,
         })),

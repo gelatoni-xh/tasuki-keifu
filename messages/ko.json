@@ -47,6 +47,31 @@
     "empty": "조건에 맞는 조직·선수가 없습니다.",
     "noConnections": "조건에 맞는 연결이 없습니다."
   },
+  "social": {
+    "siteName": "타스키 케이후",
+    "archive": "역전 계보 아카이브",
+    "officialArchive": "공식 데이터 아카이브",
+    "competitionResults": "대회 결과",
+    "teamArchive": "팀 아카이브",
+    "athleteProfile": "선수 프로필",
+    "verifiedRecords": "검증된 공식 기록",
+    "allTime": "역대 순위",
+    "gridDescription": "고교·대학·실업단·개인 최고 기록으로 9칸을 채우세요",
+    "gridDaily": "일일 퀴즈 #{count}",
+    "gridQuiz": "매일 3×3 역전 퀴즈",
+    "hakoneTag": "#하코네역전",
+    "teamA": "A팀",
+    "teamB": "B팀"
+  },
+  "login": {
+    "title": "관리자 로그인",
+    "description": "관리 페이지를 열려면 로그인하세요.",
+    "error": "사용자 이름 또는 비밀번호가 올바르지 않습니다.",
+    "username": "사용자 이름",
+    "password": "비밀번호",
+    "submit": "로그인",
+    "back": "사이트로 돌아가기"
+  },
   "site": {
     "name": "襷の系譜",
     "label": "Tasuki Keifu",
@@ -71,6 +96,9 @@
     "login": "로그인"
   },
   "common": {
+    "gridName": "타스키 그리드",
+    "topCount": "상위 {count}개",
+    "home": "홈",
     "search": "검색",
     "searchPlaceholder": "인물명으로 검색",
     "homeSearchPlaceholder": "인물명으로 인물 검색",
@@ -85,7 +113,7 @@
     "emptyDash": "-",
     "notEntered": "기록 미입력",
     "present": "현재",
-    "furusatoSystemLabel": "ふるさと制度 ({code} / {origin})",
+    "furusatoSystemLabel": "고향 선수 제도 ({code} / {origin})",
     "furusatoSystemDescription": "출신 학교 소재지 도도부현 대표로 출전"
   },
   "home": {
@@ -116,6 +144,17 @@
     }
   },
   "players": {
+    "archiveKicker": "선수 디렉터리",
+    "profileIntro": "{name}의 선수 프로필입니다.",
+    "profileAffiliation": "현재 소속은 {organization}입니다.",
+    "profileUniversity": "출신 대학은 {organization}입니다.",
+    "profileHighSchool": "출신 고등학교는 {organization}입니다.",
+    "profilePBs": "개인 최고 기록 {count}건을 수록했습니다.",
+    "profileResults": "대회 성적 {count}건을 수록했습니다.",
+    "profileCompetitions": "주요 대회로는 {competitions} 등이 있습니다.",
+    "recentResultsCount": "전체 {total}건 중 최신 {count}건을 표시합니다.",
+    "relatedCountLabel": "관련 선수",
+    "headToHeadDescription": "{left} 선수와 {right} 선수의 맞대결 기록입니다.",
     "listTitle": "인물 목록",
     "backToList": "인물 목록으로",
     "listDescription": "V0.1은 아오야마가쿠인대, 고쿠가쿠인대, 주오대의 샘플 데이터에서 시작합니다.",
@@ -208,6 +247,10 @@
     "status": "상태"
   },
   "competitions": {
+    "editionIntro": "{edition}의 대회 기록입니다.",
+    "editionCoverage": "경기 {races}개와 결과 {results}건을 수록했습니다.",
+    "editionTeamResults": "{count}개 팀의 성적을 수록했습니다.",
+    "editionTopTeams": "상위 팀으로는 {teams} 등이 있습니다.",
     "listTitle": "대회 목록",
     "listDescription": "수록된 대회 회차와 결과를 확인할 수 있습니다.",
     "resultCount": "{count}개",
@@ -249,6 +292,8 @@
     "emptyResults": "이 경기 단위에는 아직 결과가 없습니다."
   },
   "organizations": {
+    "archiveKicker": "조직 및 팀",
+    "featuredCompetitions": "주요 대회",
     "listTitle": "조직 목록",
     "listDescription": "고교, 대학, 실업팀 등 조직과 관련 인물을 확인할 수 있습니다.",
     "resultCount": "{count}개",

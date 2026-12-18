@@ -1,3 +1,5 @@
+import { localizeCompetitionEditionName, localizeCompetitionName, localizeOrganizationName, localizeRaceName } from "@/lib/entity-localization";
+import { localizeJapanPrefecture } from "@/lib/japan-prefectures";
 import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
@@ -12,7 +14,7 @@ import { getScopeVersion } from "@/lib/cache-invalidation";
 import { createLogger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import { getCachedValue } from "@/lib/server-cache";
-import { formatCompetitionType, formatDiscipline, formatRaceMark, formatRankWithNotes } from "@/lib/format";
+import { formatCompetitionType, formatDiscipline, formatRaceMark, formatRankWithNotes, formatRaceResultNotes } from "@/lib/format";
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
 import { isPublicCompetitionType } from "@/lib/public-competitions";
 import { getCompetitionSeoTier, shouldIndexCompetitionPage } from "@/lib/seo";
@@ -49,19 +51,6 @@ function buildCompetitionKeywordVariants(edition: {
   }
 
   return Array.from(new Set(variants.filter(Boolean)));
-}
-
-function formatCompetitionEditionDisplayName(edition: {
-  competition: { nameJa: string };
-  officialName: string;
-  shortName: string | null;
-  editionNumber: number | null;
-}) {
-  if (edition.editionNumber !== null) {
-    return `第${edition.editionNumber}回 ${edition.competition.nameJa}`;
-  }
-
-  return edition.shortName ?? edition.officialName;
 }
 
 export async function generateMetadata({ params, searchParams }: CompetitionEditionPageProps): Promise<Metadata> {
@@ -104,7 +93,7 @@ export async function generateMetadata({ params, searchParams }: CompetitionEdit
   const resultCount = edition.races.reduce((sum, race) => sum + race._count.raceResults, 0);
   const teamResultCount = edition.teamCompetitionResults?.length ?? 0;
   const keywordVariants = buildCompetitionKeywordVariants(edition);
-  const displayName = formatCompetitionEditionDisplayName(edition);
+  const displayName = localizeCompetitionEditionName(edition, locale);
 
   let title: string;
   let description: string;
@@ -123,7 +112,7 @@ export async function generateMetadata({ params, searchParams }: CompetitionEdit
     title = jaTitle.title;
     description = [
       `${edition.year}年開催の${displayName}の結果ページです。`,
-      `${edition.competition.nameJa}の出場選手、順位、記録をまとめて確認できます。`,
+      `${localizeCompetitionName(edition.competition, locale)}の出場選手、順位、記録をまとめて確認できます。`,
       `開催日は${formatCompetitionDate(edition.startsOn) || "未確認"}。`,
       `${raceCount}件の競技単位、${resultCount}件の個人成績、${teamResultCount}件のチーム成績を収録しています。`,
     ].join(" ");
@@ -258,7 +247,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
 
   const editionSlug = edition.slug;
   const sortedRaces = [...edition.races].sort(compareRaceUnits);
-  const displayName = formatCompetitionEditionDisplayName(edition);
+  const displayName = localizeCompetitionEditionName(edition, locale);
 
   const resultCount = sortedRaces.reduce((sum, race) => sum + race._count.raceResults, 0);
   const teamResultCount = await getCachedValue(`competition:detail:${edition.id}:team-result-count:${competitionScopeVersion}`, COMPETITION_DETAIL_CACHE_TTL_MS, async () =>
@@ -333,7 +322,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
   const totalTeamSnapshotCount = needsSnapshots
     ? teamResults.reduce((sum, result) => sum + ("legSnapshots" in result ? result.legSnapshots.length : 0), 0)
     : 0;
-  const leadingOrganizations = teamResults.slice(0, 5).map((result) => result.organization.nameJa);
+  const leadingOrganizations = teamResults.slice(0, 5).map((result) => localizeOrganizationName(result.organization, locale));
   const selectedRaceUnitDetails =
     activeTab === "race-units" && selectedRaceUnit
       ? await getCachedValue(`competition:detail:${edition.id}:race-unit:${selectedRaceUnit.id}:${competitionScopeVersion}`, COMPETITION_DETAIL_CACHE_TTL_MS, async () =>
@@ -370,14 +359,10 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
 
   function formatRepresentativeLabel(notes: string | null | undefined, prefecture: string | null | undefined) {
     if (notes?.startsWith("地区代表:")) {
-      return notes.replace("地区代表:", "");
+      return localizeJapanPrefecture(notes.slice("地区代表:".length), locale);
     }
 
-    if (notes === "都道府県代表") {
-      return prefecture ?? dictionary.common.emptyDash;
-    }
-
-    return prefecture ?? dictionary.common.emptyDash;
+    return localizeJapanPrefecture(prefecture, locale) || dictionary.common.emptyDash;
   }
 
   function buildCompetitionEditionHref(tab: string, raceUnit?: string) {
@@ -390,14 +375,13 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
     return `/${locale}/competitions/${editionSlug}?${params.toString()}`;
   }
 
+  const competitionCopy = dictionary.competitions;
   const competitionSummary = [
-    `${edition.shortName ?? edition.officialName}は、${edition.competition.nameJa}の届次データページです。`,
-    `${sortedRaces.length}件の競技単位と${resultCount}件の結果を収録しています。`,
-    hasEkidenTeamResults ? `${teamResultCount}チームの成績を掲載しています。` : null,
-    leadingOrganizations.length > 0 ? `上位・主要チームとして${leadingOrganizations.join("、")}などを確認できます。` : null,
-  ]
-    .filter(Boolean)
-    .join(" ");
+    interpolate(competitionCopy.editionIntro, { edition: displayName }),
+    interpolate(competitionCopy.editionCoverage, { races: sortedRaces.length, results: resultCount }),
+    hasEkidenTeamResults && interpolate(competitionCopy.editionTeamResults, { count: teamResultCount }),
+    leadingOrganizations.length > 0 && interpolate(competitionCopy.editionTopTeams, { teams: new Intl.ListFormat(locale).format(leadingOrganizations) }),
+  ].filter(Boolean).join(" ");
   const competitionJsonLd = {
     "@context": "https://schema.org",
     "@type": "Dataset",
@@ -415,11 +399,11 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
     spatialCoverage: edition.competition.region
       ? {
           "@type": "Place",
-          name: edition.competition.region,
+          name: localizeJapanPrefecture(edition.competition.region, locale),
           address: {
             "@type": "PostalAddress",
             addressCountry: "JP",
-            ...(edition.competition.region !== "国際" ? { addressRegion: edition.competition.region } : {}),
+            ...(edition.competition.region !== "国際" ? { addressRegion: localizeJapanPrefecture(edition.competition.region, locale) } : {}),
           },
         }
       : undefined,
@@ -432,7 +416,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
     ],
     publisher: {
       "@type": "Organization",
-      name: "襷の系譜",
+      name: dictionary.common.home,
       url: "https://tasukikeifu.com",
     },
     creator: edition.competition.organizer
@@ -463,18 +447,18 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
     },
     location: {
       "@type": "Place",
-      name: edition.competition.region ?? displayName,
+      name: localizeJapanPrefecture(edition.competition.region, locale) || displayName,
       address: {
         "@type": "PostalAddress",
         addressCountry: "JP",
         ...(edition.competition.region && edition.competition.region !== "国際"
-          ? { addressRegion: edition.competition.region }
+          ? { addressRegion: localizeJapanPrefecture(edition.competition.region, locale) }
           : {}),
       },
     },
     performer: teamResults.slice(0, 10).map((result) => ({
       "@type": "SportsOrganization",
-      name: result.organization.nameJa,
+      name: localizeOrganizationName(result.organization, locale),
       url: buildLocalizedUrl(locale, `/organizations/${result.organization.slug}`),
     })),
     url: `https://tasukikeifu.com/${locale}/competitions/${edition.slug}`,
@@ -486,19 +470,19 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
       {
         "@type": "ListItem",
         position: 1,
-        name: "襷の系譜",
+        name: dictionary.common.home,
         item: `https://tasukikeifu.com/${locale}`,
       },
       {
         "@type": "ListItem",
         position: 2,
-        name: "大会一覧",
+        name: dictionary.competitions.listTitle,
         item: `https://tasukikeifu.com/${locale}/competitions`,
       },
       {
         "@type": "ListItem",
         position: 3,
-        name: edition.shortName ?? edition.officialName,
+        name: displayName,
         item: `https://tasukikeifu.com/${locale}/competitions/${edition.slug}`,
       },
     ],
@@ -545,7 +529,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
           <header className="panel">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="rounded-full bg-[#0c1117] px-3 py-1 font-mono text-[0.7rem] font-bold text-white">
-                {edition.competition.nameJa}
+                {localizeCompetitionName(edition.competition, locale)}
               </span>
               {edition.competition.type ? (
                 <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[0.7rem] font-semibold text-slate-600">
@@ -572,7 +556,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                         href={`/${locale}/organizations/${result.organization.slug}`}
                         key={result.id}
                       >
-                        {result.organization.nameJa}
+                        {localizeOrganizationName(result.organization, locale)}
                       </Link>
                     ))}
                 </div>
@@ -648,20 +632,28 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                   <div className="mt-6 rounded-xl border border-slate-200/80 p-4">
                     <h3 className="text-base font-bold text-[#0c1117]">{dictionary.competitions.teamResults}</h3>
                     <div className="mt-4 divide-y divide-slate-100">
-                      {teamResults.map((result) => (
-                        <div className="flex items-center justify-between py-3 first:pt-0 last:pb-0" key={result.id}>
-                          <Link
-                            className="font-bold text-[#0c1117] underline-offset-4 hover:underline"
-                            href={`/${locale}/organizations/${result.organization.slug}`}
-                          >
-                            {result.organization.nameJa}
-                          </Link>
-                          <div className="stat-num text-right font-mono text-xs text-slate-600">
-                            <p className="font-bold text-[#0c1117]">{formatRankWithNotes(result.finalRank, result.notes, locale) || dictionary.common.emptyDash}</p>
-                            <p>{result.finalMark ? formatRaceMark(result.finalMark, locale) : dictionary.common.emptyDash}</p>
+                      {teamResults.map((result) => {
+                        const notes = formatRaceResultNotes(result.notes, locale, { suppressRepresentativeNotes: true });
+                        return (
+                          <div className="flex items-center justify-between py-3 first:pt-0 last:pb-0" key={result.id}>
+                            <div>
+                              <Link
+                                className="font-bold text-[#0c1117] underline-offset-4 hover:underline"
+                                href={`/${locale}/organizations/${result.organization.slug}`}
+                              >
+                                {localizeOrganizationName(result.organization, locale)}
+                              </Link>
+                              {notes && (
+                                <p className="mt-1 text-xs text-slate-500">{notes}</p>
+                              )}
+                            </div>
+                            <div className="stat-num text-right font-mono text-xs text-slate-600">
+                              <p className="font-bold text-[#0c1117]">{formatRankWithNotes(result.finalRank, result.notes, locale) || dictionary.common.emptyDash}</p>
+                              <p>{result.finalMark ? formatRaceMark(result.finalMark, locale) : dictionary.common.emptyDash}</p>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 ) : null}
@@ -680,27 +672,33 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                       <span>{dictionary.competitions.mark}</span>
                     </div>
                     <div className="divide-y divide-slate-100">
-                      {teamResults.map((result) => (
-                        <div className={`${teamResultsGridClass} items-center px-3.5 py-3 text-sm transition hover:bg-slate-50/70`} key={result.id}>
-                          <Link
-                            className="font-bold text-[#0c1117] underline-offset-4 hover:underline"
-                            href={`/${locale}/organizations/${result.organization.slug}`}
-                          >
-                            {result.organization.nameJa}
-                          </Link>
-                          {!hidesRepresentativeArea ? (
-                            <span className="text-slate-500">
-                              {formatRepresentativeLabel(result.notes, result.organization.prefecture)}
+                      {teamResults.map((result) => {
+                        const notes = formatRaceResultNotes(result.notes, locale, { suppressRepresentativeNotes: true });
+                        return (
+                          <div className={`${teamResultsGridClass} items-center px-3.5 py-3 text-sm transition hover:bg-slate-50/70`} key={result.id}>
+                            <div>
+                              <Link
+                              className="font-bold text-[#0c1117] underline-offset-4 hover:underline"
+                              href={`/${locale}/organizations/${result.organization.slug}`}
+                            >
+                              {localizeOrganizationName(result.organization, locale)}
+                              </Link>
+                              {notes && <p className="mt-1 text-xs text-slate-500">{notes}</p>}
+                            </div>
+                            {!hidesRepresentativeArea ? (
+                              <span className="text-slate-500">
+                                {formatRepresentativeLabel(result.notes, result.organization.prefecture)}
+                              </span>
+                            ) : null}
+                            <span className="stat-num font-mono font-bold text-[#0c1117]">
+                              {formatRankWithNotes(result.finalRank, result.notes, locale) || dictionary.common.emptyDash}
                             </span>
-                          ) : null}
-                          <span className="stat-num font-mono font-bold text-[#0c1117]">
-                            {formatRankWithNotes(result.finalRank, result.notes, locale) || dictionary.common.emptyDash}
-                          </span>
-                          <span className="stat-num font-mono text-xs font-semibold text-slate-700">
-                            {result.finalMark ? formatRaceMark(result.finalMark, locale) : dictionary.common.emptyDash}
-                          </span>
-                        </div>
-                      ))}
+                            <span className="stat-num font-mono text-xs font-semibold text-slate-700">
+                              {result.finalMark ? formatRaceMark(result.finalMark, locale) : dictionary.common.emptyDash}
+                            </span>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
@@ -736,7 +734,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                                   className="font-bold text-[#0c1117] underline-offset-4 hover:underline"
                                   href={`/${locale}/organizations/${result.organization.slug}`}
                                 >
-                                  {result.organization.nameJa}
+                                  {localizeOrganizationName(result.organization, locale)}
                                 </Link>
                               ) : (
                                 <span className="text-slate-300">{dictionary.common.emptyDash}</span>
@@ -785,7 +783,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                               }`}
                               href={buildCompetitionEditionHref("race-units", race.slug)}
                             >
-                              {race.name}
+                              {localizeRaceName(race.name, locale)}
                             </Link>
                           );
                         })}
@@ -796,7 +794,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                       <article className="panel">
                         <div className="flex flex-col justify-between gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-start">
                           <div>
-                            <h3 className="text-lg font-extrabold text-[#0c1117]">{selectedRaceUnit.name}</h3>
+                            <h3 className="text-lg font-extrabold text-[#0c1117]">{localizeRaceName(selectedRaceUnit.name, locale)}</h3>
                             <Link className="mt-1.5 inline-block text-xs font-bold text-slate-600 hover:text-[#0c1117] hover:underline" href={`/${locale}${buildCompetitionRacePath(slug, selectedRaceUnit.slug)}`}>
                               {dictionary.competitions.resultCountLabel}: {selectedRaceUnit._count.raceResults} →
                             </Link>

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { HomeHighlights } from "@/components/home-highlights";
 import { SiteHeader } from "@/components/site-header";
 import { getHomeDiscovery } from "@/lib/home-discovery";
+import { localizeOrganizationName } from "@/lib/entity-localization";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { buildDatasetJsonLd, buildOrganizationJsonLd, buildPageMetadata, buildWebsiteJsonLd } from "@/lib/site";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
@@ -181,7 +182,7 @@ export default async function HomePage({ params }: HomePageProps) {
                         style={{ backgroundColor: theme.primary }}
                         aria-hidden="true"
                       />
-                      {team.nameJa}
+                      {localizeOrganizationName(team, locale)}
                     </Link>
                   );
                 })}
@@ -195,7 +196,17 @@ export default async function HomePage({ params }: HomePageProps) {
       <main className="mx-auto max-w-7xl space-y-10 px-4 py-10 sm:px-6 lg:py-14">
         <section className="panel">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="page-kicker">2026–2027 FEATURED</p>
+            <p className="page-kicker">
+              {locale === "ja"
+                ? "2026–2027 特集"
+                : locale === "zh"
+                  ? "2026–2027 精选专题"
+                  : locale === "zh-Hant"
+                    ? "2026–2027 精選專題"
+                    : locale === "ko"
+                      ? "2026–2027 특집"
+                      : "2026–2027 FEATURED"}
+            </p>
             <h2 className="sr-only">
               {locale === "zh"
                 ? "2026–2027 驿传年度专题与强校对比"
@@ -274,12 +285,22 @@ export default async function HomePage({ params }: HomePageProps) {
               className="group flex items-center justify-between gap-3 rounded-xl border border-[#0c1117] bg-[#0c1117] p-4 text-white transition hover:-translate-y-0.5 hover:bg-slate-900 hover:shadow-md"
             >
               <div>
-                <p className="stat-num font-mono text-[0.7rem] font-bold text-emerald-400">DAILY 3×3 QUIZ</p>
+                <p className="stat-num font-mono text-[0.7rem] font-bold text-emerald-400">
+                  {locale === "ja"
+                    ? "毎日 3×3 クイズ"
+                    : locale === "zh"
+                      ? "每日 3×3 挑战"
+                      : locale === "zh-Hant"
+                        ? "每日 3×3 挑戰"
+                        : locale === "ko"
+                          ? "데일리 3×3 퀴즈"
+                          : "DAILY 3×3 QUIZ"}
+                </p>
                 <p className="mt-1 text-sm font-extrabold text-white">
                   {locale === "zh"
-                    ? "襷グリッド · 每日九宫格"
+                    ? "襷九宫格 · 每日挑战"
                     : locale === "zh-Hant"
-                      ? "襷グリッド · 每日九宮格"
+                      ? "襷九宮格 · 每日挑戰"
                       : locale === "ko"
                         ? "타스키 그리드 · 3×3 퀴즈"
                         : locale === "en"
@@ -294,7 +315,17 @@ export default async function HomePage({ params }: HomePageProps) {
               className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:-translate-y-0.5 hover:border-[#0c1117] hover:bg-white hover:shadow-xs"
             >
               <div>
-                <p className="stat-num font-mono text-[0.7rem] font-bold text-slate-500">OFFICIAL RECORDS</p>
+                <p className="stat-num font-mono text-[0.7rem] font-bold text-slate-500">
+                  {locale === "ja"
+                    ? "公式歴代記録"
+                    : locale === "zh"
+                      ? "官方历代纪录"
+                      : locale === "zh-Hant"
+                        ? "官方歷代紀錄"
+                        : locale === "ko"
+                          ? "공식 역대 기록"
+                          : "OFFICIAL RECORDS"}
+                </p>
                 <p className="mt-1 text-sm font-extrabold text-[#0c1117]">
                   {locale === "zh"
                     ? "历代纪录排行榜汇总"

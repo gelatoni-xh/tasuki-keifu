@@ -1,35 +1,30 @@
 import { ImageResponse } from "next/og";
-import { isLocale, type Locale } from "@/lib/i18n";
+import { getDictionary, isLocale, type Locale } from "@/lib/i18n";
 import { buildOgOptions, getOgBrandSubtitle, loadOgFonts, OG_CONTENT_TYPE, OG_SIZE } from "@/lib/og-image";
 import { prisma } from "@/lib/prisma";
 
 export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
 
-const HOME_OG_COPY: Record<Locale, { headline: string; badge: string; stats: [string, string, string] }> = {
+const HOME_OG_COPY: Record<Locale, { headline: string; stats: [string, string, string] }> = {
   ja: {
     headline: "高校・大学・実業団をつなぐ駅伝系譜データベース",
-    badge: "EKIDEN GENEALOGY ARCHIVE",
     stats: ["収録選手", "所属組織", "レース結果"],
   },
   zh: {
     headline: "连接高中・大学・实业团的日本驿传系谱数据库",
-    badge: "EKIDEN GENEALOGY ARCHIVE",
     stats: ["收录选手", "所属组织", "比赛成绩"],
   },
   "zh-Hant": {
     headline: "連結高中・大學・實業團的日本驛傳系譜資料庫",
-    badge: "EKIDEN GENEALOGY ARCHIVE",
     stats: ["收錄選手", "所屬組織", "比賽成績"],
   },
   ko: {
     headline: "고교・대학・실업단을 잇는 일본 역전 계보 데이터베이스",
-    badge: "EKIDEN GENEALOGY ARCHIVE",
     stats: ["수록 선수", "소속 조직", "경기 기록"],
   },
   en: {
     headline: "Japanese Ekiden Genealogy: High School to University to Corporate",
-    badge: "EKIDEN GENEALOGY ARCHIVE",
     stats: ["Athletes", "Organizations", "Race Results"],
   },
 };
@@ -55,7 +50,7 @@ export default async function HomeOgImage({
     resultCount.toLocaleString("en-US"),
   ];
   const subtitle = getOgBrandSubtitle(locale);
-  const allText = `${copy.headline}${copy.badge}${copy.stats.join("")}${statValues.join("")}${subtitle}`;
+  const allText = `${copy.headline}${getDictionary(locale).social.archive}${copy.stats.join("")}${statValues.join("")}${subtitle}`;
   const fonts = await loadOgFonts(locale, allText);
 
   return new ImageResponse(
@@ -77,7 +72,7 @@ export default async function HomeOgImage({
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
             <div style={{ width: 12, height: 34, backgroundColor: "#0c1117", transform: "skewX(-12deg)" }} />
-            <span style={{ fontSize: 32, fontWeight: 700 }}>襷の系譜</span>
+            <span style={{ fontSize: 32, fontWeight: 700 }}>{getDictionary(locale).social.siteName}</span>
           </div>
           <div
             style={{
@@ -91,7 +86,7 @@ export default async function HomeOgImage({
               letterSpacing: "0.08em",
             }}
           >
-            {copy.badge}
+            {getDictionary(locale).social.archive}
           </div>
         </div>
 
@@ -132,7 +127,7 @@ export default async function HomeOgImage({
           }}
         >
           <span>{subtitle}</span>
-          <span>TASUKI KEIFU</span>
+          <span>{getDictionary(locale).social.siteName}</span>
         </div>
       </div>
     ),

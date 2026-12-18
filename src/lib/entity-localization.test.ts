@@ -82,3 +82,20 @@ test("japaneseToKorean follows NIKL Japanese loanword orthography", () => {
   assert.equal(japaneseToKorean({ kana: "はこね", fallback: "箱根" }), "하코네");
   assert.equal(japaneseToKorean({ roman: "Komazawa", fallback: "駒澤" }), "고마자와");
 });
+
+test("track event names handle divisions, consecutive stage text and heats", () => {
+  const name = "女子１５００ｍ予選２組";
+  assert.equal(localizeRaceName(name, "ja"), name);
+  assert.equal(localizeRaceName(name, "en"), "Women's 1500m Heat 2");
+  assert.equal(localizeRaceName(name, "zh"), "女子 1500m 预赛 第2组");
+  assert.equal(localizeRaceName(name, "zh-Hant"), "女子 1500m 預賽 第2組");
+  assert.equal(localizeRaceName(name, "ko"), "여자 1500m 예선 2조");
+  assert.equal(localizeRaceName("男子1部 800m 準決勝2組", "en"), "Men's Division 1 800m Semifinal Heat 2");
+  assert.equal(localizeRaceName("男子5000m タイムレース決勝 2組", "ko"), "남자 5000m 타임 결승 2조");
+  assert.equal(localizeRaceName("GP男子5000m B決勝", "en"), "GP Men's 5000m Final B");
+  assert.equal(localizeRaceName("未知種目 5区参考", "en"), "未知種目 5区参考");
+});
+
+test("stored half-width kana can localize athlete names for Korean pages", () => {
+  assert.equal(localizePersonName({ displayNameJa: "黒田朝日", displayNameKana: "ｸﾛﾀﾞ ｱｻﾋ" }, "ko"), "구로다 아사히");
+});

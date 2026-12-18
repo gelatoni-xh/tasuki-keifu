@@ -1,6 +1,7 @@
+import { formatDiscipline } from "@/lib/format";
 import { ImageResponse } from "next/og";
-import { isLocale } from "@/lib/i18n";
-import { localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
+import { getDictionary, isLocale } from "@/lib/i18n";
+import { localizeOrganizationName, localizePersonName, localizeRaceName } from "@/lib/entity-localization";
 import { buildOgOptions, getOgBrandSubtitle, loadOgFonts, OG_CONTENT_TYPE, OG_SIZE } from "@/lib/og-image";
 import {
   getHakoneLegRankingData,
@@ -20,15 +21,15 @@ export default async function RankingOgImage({
   const { locale: rawLocale, slug } = await params;
   const locale = isLocale(rawLocale) ? rawLocale : "ja";
 
-  let title = "Ranking";
-  let badge = "ALL-TIME TOP";
+  let title = getDictionary(locale).social.allTime;
+  let badge = getDictionary(locale).social.allTime;
   let podium: Array<{ rank: number; name: string; team: string; mark: string }> = [];
 
   const leg = parseHakoneLegSlug(slug);
   const pbSpec = parsePbRankingSlug(slug);
 
   if (leg !== null) {
-    badge = locale === "en" ? `HAKONE LEG ${leg}` : locale === "ko" ? `하코네 ${leg}구` : `箱根駅伝 ${leg}区`;
+    badge = localizeRaceName(`第${leg}区`, locale);
     title =
       locale === "zh"
         ? `箱根驿传 第${leg}区 历代纪录榜`
@@ -47,17 +48,18 @@ export default async function RankingOgImage({
       mark: r.mark ?? "-",
     }));
   } else if (pbSpec) {
-    badge = `${pbSpec.label.toUpperCase()} PB TOP 50`;
+    const label = formatDiscipline(pbSpec.discipline, locale);
+    badge = `${label} · ${getDictionary(locale).common.topCount.replace("{count}", "50")}`;
     title =
       locale === "zh"
-        ? `日本男子 ${pbSpec.label} 历代 PB 排行榜`
+        ? `日本男子 ${label} 历代 PB 排行榜`
         : locale === "zh-Hant"
-          ? `日本男子 ${pbSpec.label} 歷代 PB 排行榜`
+          ? `日本男子 ${label} 歷代 PB 排行榜`
           : locale === "ko"
-            ? `일본 남자 ${pbSpec.label} 역대 PB 랭킹`
+            ? `일본 남자 ${label} 역대 PB 랭킹`
             : locale === "en"
-              ? `Japan Men's ${pbSpec.label} All-Time PBs`
-              : `日本男子 ${pbSpec.label} 歴代PBランキング`;
+              ? `Japan Men's ${label} All-Time PBs`
+              : `日本男子 ${label} 歴代PBランキング`;
     const rows = await getPersonalBestRankingData(pbSpec.discipline);
     podium = rows.slice(0, 3).map((r, i) => ({
       rank: i + 1,
@@ -92,7 +94,7 @@ export default async function RankingOgImage({
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div style={{ width: 10, height: 28, backgroundColor: "#ffffff", transform: "skewX(-12deg)" }} />
-            <span style={{ fontSize: 26, fontWeight: 700 }}>襷の系譜</span>
+            <span style={{ fontSize: 26, fontWeight: 700 }}>{getDictionary(locale).social.siteName}</span>
           </div>
           <div style={{ display: "flex", padding: "8px 18px", borderRadius: 999, backgroundColor: "#334155", fontSize: 20, fontWeight: 700 }}>
             {badge}
@@ -130,7 +132,7 @@ export default async function RankingOgImage({
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#94a3b8", fontSize: 19 }}>
           <span>{subtitle}</span>
-          <span>VERIFIED OFFICIAL RECORDS</span>
+          <span>{getDictionary(locale).social.verifiedRecords}</span>
         </div>
       </div>
     ),

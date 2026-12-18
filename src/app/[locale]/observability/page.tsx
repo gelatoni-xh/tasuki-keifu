@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 import { PageShell } from "@/components/page-shell";
 import { ObservabilityGraph } from "@/components/observability-graph";
+import { getDictionary, isLocale } from "@/lib/i18n";
 import { getObservabilityOverview } from "@/lib/observability";
 import { OBSERVABILITY_COOKIE, verifySessionToken } from "@/lib/observability-auth";
 import { observabilityText } from "@/lib/observability-copy";
@@ -15,8 +16,9 @@ interface Props {
 }
 export async function generateMetadata({ params }: Props) {
   const { locale } = await params;
+  const language: GraphLanguage = isLocale(locale) ? locale : "en";
   return {
-    title: observabilityText(locale === "ja" || locale === "zh" ? locale : "en", "数据治理观测", "Data governance"),
+    title: observabilityText(language, "数据治理观测", "Data governance"),
     robots: { index: false, follow: false },
   };
 }
@@ -37,8 +39,8 @@ export default async function ObservabilityPage({
   searchParams,
 }: Props) {
   const { locale } = await params;
-  if (locale !== "en" && locale !== "zh" && locale !== "ja") notFound();
-  const language = locale as GraphLanguage;
+  if (!isLocale(locale)) notFound();
+  const language: GraphLanguage = locale;
   const t = (zh: string, en: string) => observabilityText(language, zh, en);
   const query = await searchParams;
   const detailView = query.view === "details";
@@ -122,7 +124,7 @@ export default async function ObservabilityPage({
     <PageShell locale={locale} path="/observability">
           <section className="space-y-8">
       <header className="border-b border-line pb-6">
-        <p className="page-kicker">TASUKI KEIFU</p>
+        <p className="page-kicker">{getDictionary(locale).social.siteName}</p>
         <h1 className="page-title">{t("数据治理观测", "Data governance")}</h1>
         <p className="page-description">
           {t(
@@ -141,8 +143,8 @@ export default async function ObservabilityPage({
         </div>
       </header>
       <nav className="flex gap-6 border-b border-line text-sm" aria-label={t("数据治理观测", "Data governance")}>
-        <Link href={`/${locale}/observability`} aria-current={!detailView ? "page" : undefined} className={`border-b-2 pb-3 font-medium ${!detailView ? "border-[#0c1117] text-[#0c1117]" : "border-transparent text-slate-600 hover:text-[#0c1117]"}`}>{language === "zh" ? "治理流程图" : language === "ja" ? "ガバナンスのフロー図" : "Governance graph"}</Link>
-        <Link href={`/${locale}/observability?view=details${query.task ? `&task=${encodeURIComponent(query.task)}` : ""}`} aria-current={detailView ? "page" : undefined} className={`border-b-2 pb-3 font-medium ${detailView ? "border-[#0c1117] text-[#0c1117]" : "border-transparent text-slate-600 hover:text-[#0c1117]"}`}>{language === "zh" ? "治理详情" : language === "ja" ? "ガバナンスの詳細" : "Governance details"}</Link>
+        <Link href={`/${locale}/observability`} aria-current={!detailView ? "page" : undefined} className={`border-b-2 pb-3 font-medium ${!detailView ? "border-[#0c1117] text-[#0c1117]" : "border-transparent text-slate-600 hover:text-[#0c1117]"}`}>{language === "zh" ? "治理流程图" : language === "zh-Hant" ? "治理流程圖" : language === "ja" ? "ガバナンスのフロー図" : language === "ko" ? "거버넌스 흐름도" : "Governance graph"}</Link>
+        <Link href={`/${locale}/observability?view=details${query.task ? `&task=${encodeURIComponent(query.task)}` : ""}`} aria-current={detailView ? "page" : undefined} className={`border-b-2 pb-3 font-medium ${detailView ? "border-[#0c1117] text-[#0c1117]" : "border-transparent text-slate-600 hover:text-[#0c1117]"}`}>{language === "zh" ? "治理详情" : language === "zh-Hant" ? "治理詳情" : language === "ja" ? "ガバナンスの詳細" : language === "ko" ? "거버넌스 상세" : "Governance details"}</Link>
       </nav>
       {!detailView ? <ObservabilityGraph language={language} /> : data && <>
       {data.source !== "configured" && (

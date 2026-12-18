@@ -1,3 +1,4 @@
+import { isJapanPrefecture, localizeJapanPrefecture } from "@/lib/japan-prefectures";
 import * as OpenCC from "opencc-js";
 import type { Locale } from "@/lib/i18n";
 
@@ -173,7 +174,7 @@ function katakanaToHiragana(input: string): string {
 }
 
 export function kanaToRomaji(input: string): string {
-  const hira = katakanaToHiragana(input).replace(/　/g, " ").replace(/・/g, " ");
+  const hira = katakanaToHiragana(input.normalize("NFKC")).replace(/　/g, " ").replace(/・/g, " ");
   let out = "";
   for (let i = 0; i < hira.length; i++) {
     const ch = hira[i];
@@ -466,6 +467,8 @@ export function localizeOrganizationName(
     return org.nameJa;
   }
 
+  if (isJapanPrefecture(org.nameJa)) return localizeJapanPrefecture(org.nameJa, locale);
+
   const override = ORGANIZATION_OVERRIDES[org.nameJa]?.[locale];
   if (override) {
     return override;
@@ -489,9 +492,10 @@ export function localizeOrganizationName(
     .replace(/高校$/, "")
     .replace(/大学$/, "")
     .replace(/中学校$/, "")
-    .replace(/中学$/, "");
+    .replace(/中学$/, "")
+    .replace(/高$/, "");
   const suffix =
-    org.nameJa.endsWith("高等学校") || org.nameJa.endsWith("高校")
+    /(?:高等学校|高校|高)$/.test(org.nameJa)
       ? " 고등학교"
       : org.nameJa.endsWith("大学")
         ? " 대학"
@@ -501,13 +505,10 @@ export function localizeOrganizationName(
 
   if (org.nameKana?.trim() || org.nameRoman?.trim()) {
     const cleanKana = org.nameKana
-      ?.replace(/こうとうがっこう$/, "")
-      .replace(/こうこう$/, "")
-      .replace(/だいがく$/, "")
-      .replace(/ちゅうがっこう$/, "")
-      .trim();
+      ? katakanaToHiragana(org.nameKana.normalize("NFKC")).trim().replace(/(?:こうとうがっこう|こうこう|だいがく|ちゅうがっこう)$/, "")
+      : undefined;
     const cleanRoman = org.nameRoman
-      ?.replace(/\s+(high school|university|junior high school)$/i, "")
+      ?.replace(/\s+(junior high school|high school|university|daigaku|koko)$/i, "")
       .trim();
     const transliterated = japaneseToKorean({
       kana: cleanKana,
@@ -614,29 +615,83 @@ export function localizeCompetitionEditionName(
   return `${compName} ${edition.year}`;
 }
 
+const TRACK_LABELS = {
+  en: {
+    men: "Men's", women: "Women's", half: "Half Marathon", marathon: "Marathon",
+    division: "Division {n}", final: "Final", semifinal: "Semifinal", preliminary: "Heats",
+    timed: "Timed Final", overall: "Overall", heat: "Heat {n}",
+    junior: "West Japan Junior", senior: "Senior", youth: "Youth {n}",
+    entries: "Team Entries ({n})", nationalTop50: "Japan All-Time Top 50",
+  },
+  zh: {
+    men: "男子", women: "女子", half: "半程马拉松", marathon: "马拉松",
+    division: "第{n}组别", final: "决赛", semifinal: "半决赛", preliminary: "预赛",
+    timed: "计时决赛", overall: "总成绩", heat: "第{n}组",
+    junior: "西日本青年组", senior: "成年组", youth: "少年{n}组",
+    entries: "队伍报名（{n}人）", nationalTop50: "日本历史前50",
+  },
+  "zh-Hant": {
+    men: "男子", women: "女子", half: "半程馬拉松", marathon: "馬拉松",
+    division: "第{n}組別", final: "決賽", semifinal: "準決賽", preliminary: "預賽",
+    timed: "計時決賽", overall: "總成績", heat: "第{n}組",
+    junior: "西日本青年組", senior: "成年組", youth: "少年{n}組",
+    entries: "隊伍報名（{n}人）", nationalTop50: "日本歷史前50",
+  },
+  ko: {
+    men: "남자", women: "여자", half: "하프 마라톤", marathon: "마라톤",
+    division: "{n}부", final: "결승", semifinal: "준결승", preliminary: "예선",
+    timed: "타임 결승", overall: "종합", heat: "{n}조",
+    junior: "서일본 주니어", senior: "성인", youth: "소년 {n}부",
+    entries: "팀 엔트리 ({n}명)", nationalTop50: "일본 역대 상위 50위",
+  },
+} as const;
+
+const TRACK_STAGES = {
+  決勝: "final",
+  準決勝: "semifinal",
+  予選: "preliminary",
+  タイムレース: "timed",
+  タイムレース決勝: "timed",
+  総合: "overall",
+  日本歴代トップ50補完: "nationalTop50",
+} as const;
+
 export function localizeRaceName(raceName: string, locale: Locale): string {
   if (locale === "ja") return raceName;
 
-  const legMatch = raceName.match(/第?(\d+)区/);
-  if (legMatch) {
-    const leg = legMatch[1];
-    switch (locale) {
-      case "zh":
-        return `第${leg}区`;
-      case "zh-Hant":
-        return `第${leg}區`;
-      case "ko":
-        return `${leg}구`;
-      case "en":
-        return `Leg ${leg}`;
-    }
+  const normalized = raceName.normalize("NFKC").trim();
+  const leg = /^(?:第\s*)?(\d+)\s*区$/u.exec(normalized)?.[1];
+  if (leg) {
+    return { en: `Leg ${leg}`, zh: `第${leg}区`, "zh-Hant": `第${leg}區`, ko: `${leg}구` }[locale];
   }
 
-  if (locale === "zh") {
-    return convertJpToZh(applyReplacements(raceName, ZH_TERM_REPLACEMENTS));
+  const copy = TRACK_LABELS[locale];
+  const entryCount = /^チームエントリー\s*\((\d+)名\)$/u.exec(normalized)?.[1];
+  if (entryCount) return copy.entries.replace("{n}", entryCount);
+
+  const match = /^(NCG|Non-GP|GP|U\d+|西日本ジュニア|成年|少年)?\s*(男子|女子)(?:\s*([12])部)?\s*(?:([AB])\s+)?(\d+(?:\.\d+)?\s*(?:km|m)(?:SC)?|ハーフマラソン|マラソン)\s*(?:([A-Z])(?=決勝))?(タイムレース決勝|タイムレース|準決勝|決勝|予選|総合|日本歴代トップ50補完)?\s*(?:([A-Z]|\d+)\s*組)?$/iu.exec(normalized);
+  if (!match) {
+    if (locale === "zh") return convertJpToZh(applyReplacements(raceName, ZH_TERM_REPLACEMENTS));
+    if (locale === "zh-Hant") return convertJpToZhHant(applyReplacements(raceName, ZH_HANT_TERM_REPLACEMENTS));
+    return raceName;
   }
-  if (locale === "zh-Hant") {
-    return convertJpToZhHant(applyReplacements(raceName, ZH_HANT_TERM_REPLACEMENTS));
-  }
-  return raceName;
+
+  const [, category, gender, division, youthGroup, distance, finalGroup, stage, heat] = match;
+  const categoryLabel = category === "西日本ジュニア" ? copy.junior
+    : category === "成年" ? copy.senior
+    : category === "少年" ? copy.youth.replace("{n}", youthGroup ?? "")
+    : category;
+  const distanceLabel = distance === "ハーフマラソン" ? copy.half : distance === "マラソン" ? copy.marathon : distance.replace(/\s/g, "");
+  const stageLabel = stage && !(locale === "en" && stage === "予選" && heat)
+    ? copy[TRACK_STAGES[stage as keyof typeof TRACK_STAGES]]
+    : undefined;
+  const finalLabel = finalGroup && stageLabel ? (locale === "en" ? `${stageLabel} ${finalGroup}` : `${finalGroup} ${stageLabel}`) : stageLabel;
+  return [
+    categoryLabel,
+    gender === "男子" ? copy.men : copy.women,
+    division && copy.division.replace("{n}", division),
+    distanceLabel,
+    finalLabel,
+    heat && copy.heat.replace("{n}", heat),
+  ].filter(Boolean).join(" ");
 }

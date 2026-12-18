@@ -2,7 +2,8 @@ import { ArrowRight, Award, Building2, Calendar, Network, Sparkles } from "lucid
 import Link from "@/components/app-link";
 import type { getHomeDiscovery } from "@/lib/home-discovery";
 import { getDictionary, type Locale } from "@/lib/i18n";
-import { getTasukiTheme } from "@/lib/tasuki-colors";
+import { localizeCompetitionEditionName, localizeOrganizationName, localizePersonName, localizeRaceName } from "@/lib/entity-localization";
+import { getTasukiTheme, localizeTasukiMotif } from "@/lib/tasuki-colors";
 
 type Props = { locale: Locale; discovery: Awaited<ReturnType<typeof getHomeDiscovery>> };
 
@@ -11,11 +12,12 @@ export function HomeHighlights({ locale, discovery }: Props) {
   const { home, relationsLab } = dictionary;
   const { recentCompetitions, teamGroups, latestEkiden } = discovery;
 
+  const latestEditionName = latestEkiden ? localizeCompetitionEditionName(latestEkiden, locale) : "";
   const players = new Map<string, { name: string; honors: string[] }>();
   for (const leg of latestEkiden?.legs ?? []) {
     for (const result of leg.results) {
-      const player = players.get(result.person.slug) ?? { name: result.person.displayNameJa, honors: [] };
-      player.honors.push(`${leg.name} ${result.awards.map((award) => home[award]).join(" / ")}`);
+      const player = players.get(result.person.slug) ?? { name: localizePersonName(result.person, locale), honors: [] };
+      player.honors.push(`${localizeRaceName(leg.name, locale)} ${result.awards.map((award) => home[award]).join(" / ")}`);
       players.set(result.person.slug, player);
     }
   }
@@ -36,7 +38,7 @@ export function HomeHighlights({ locale, discovery }: Props) {
               {home.quickLinks.players.title}
             </h2>
             {latestEkiden ? (
-              <p className="mt-1 text-xs font-medium text-slate-500">{latestEkiden.officialName}</p>
+              <p className="mt-1 text-xs font-medium text-slate-500">{latestEditionName}</p>
             ) : (
               <p className="mt-1 text-xs text-slate-500">{home.quickLinks.players.description}</p>
             )}
@@ -56,7 +58,7 @@ export function HomeHighlights({ locale, discovery }: Props) {
               <Link
                 key={slug}
                 href={`/${locale}/players/${slug}`}
-                title={`${latestEkiden?.officialName ?? ""}: ${player.honors.join("; ")}`}
+                title={`${latestEditionName}: ${player.honors.join("; ")}`}
                 className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-3 transition hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white hover:shadow-sm"
               >
                 <div className="min-w-0">
@@ -108,7 +110,7 @@ export function HomeHighlights({ locale, discovery }: Props) {
                   <span className="stat-num flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#0c1117] font-mono text-[0.68rem] font-bold text-white">
                     {String(index + 1).padStart(2, "0")}
                   </span>
-                  <span className="truncate text-sm font-semibold text-[#0c1117]">{edition.officialName}</span>
+                  <span className="truncate text-sm font-semibold text-[#0c1117]">{localizeCompetitionEditionName(edition, locale)}</span>
                 </div>
                 <ArrowRight
                   className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#0c1117]"
@@ -145,6 +147,7 @@ export function HomeHighlights({ locale, discovery }: Props) {
         <div className="mt-4 grid gap-2.5 sm:grid-cols-2 md:grid-cols-3">
           {featuredTeams.map((team) => {
             const theme = getTasukiTheme(team.nameJa, "university");
+            const motif = localizeTasukiMotif(theme.motif, locale);
 
             return (
               <Link
@@ -157,9 +160,9 @@ export function HomeHighlights({ locale, discovery }: Props) {
                   className="absolute inset-y-0 left-0 w-1.5 transition-all group-hover:w-2"
                   style={{ backgroundColor: theme.primary }}
                 />
-                <p className="truncate text-sm font-bold text-[#0c1117]">{team.nameJa}</p>
-                {theme.motif ? (
-                  <p className="mt-0.5 truncate text-[0.7rem] text-slate-500">{theme.motif}</p>
+                <p className="truncate text-sm font-bold text-[#0c1117]">{localizeOrganizationName(team, locale)}</p>
+                {motif ? (
+                  <p className="mt-0.5 truncate text-[0.7rem] text-slate-500">{motif}</p>
                 ) : null}
               </Link>
             );
@@ -172,7 +175,15 @@ export function HomeHighlights({ locale, discovery }: Props) {
         <div className="relative flex flex-1 flex-col">
           <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3 py-1 font-mono text-[0.68rem] font-bold uppercase tracking-[0.16em] text-slate-200">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            INTERACTIVE GRAPH
+            {locale === "ja"
+              ? "インタラクティブ図鑑"
+              : locale === "zh"
+                ? "交互式关系图谱"
+                : locale === "zh-Hant"
+                  ? "互動式關係圖譜"
+                  : locale === "ko"
+                    ? "인터랙티브 그래프"
+                    : "INTERACTIVE GRAPH"}
           </div>
 
           <div className="mt-5 flex items-center gap-3">

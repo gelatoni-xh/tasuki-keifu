@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { isLocale } from "@/lib/i18n";
+import { getDictionary, isLocale } from "@/lib/i18n";
 import { localizeOrganizationName } from "@/lib/entity-localization";
 import { buildOgOptions, getOgBrandSubtitle, loadOgFonts, OG_CONTENT_TYPE, OG_SIZE } from "@/lib/og-image";
 import { getOrganizationCompareData, parseComparePair } from "@/lib/seo-hubs";
@@ -18,8 +18,8 @@ export default async function CompareOgImage({
   const parsed = parseComparePair(pair);
   const data = parsed ? await getOrganizationCompareData(parsed.leftSlug, parsed.rightSlug) : null;
 
-  const leftName = data ? localizeOrganizationName(data.left, locale) : "Team A";
-  const rightName = data ? localizeOrganizationName(data.right, locale) : "Team B";
+  const leftName = data ? localizeOrganizationName(data.left, locale) : getDictionary(locale).social.teamA;
+  const rightName = data ? localizeOrganizationName(data.right, locale) : getDictionary(locale).social.teamB;
   const leftTheme = data ? getTasukiTheme(data.left.nameJa, data.left.type) : { primary: "#006837", secondary: "#22a06b", onPrimary: "#ffffff", tint: "#ecfdf5" };
   const rightTheme = data ? getTasukiTheme(data.right.nameJa, data.right.type) : { primary: "#5b21b6", secondary: "#9333ea", onPrimary: "#ffffff", tint: "#f5f3ff" };
   const leftWins = data?.leftWins ?? 0;
@@ -64,7 +64,7 @@ export default async function CompareOgImage({
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "32px 52px 16px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div style={{ width: 10, height: 28, backgroundColor: "#0c1117", transform: "skewX(-12deg)" }} />
-            <span style={{ fontSize: 26, fontWeight: 700, letterSpacing: "0.04em" }}>襷の系譜</span>
+            <span style={{ fontSize: 26, fontWeight: 700, letterSpacing: "0.04em" }}>{getDictionary(locale).social.siteName}</span>
           </div>
           <div
             style={{
@@ -151,7 +151,7 @@ export default async function CompareOgImage({
         {/* Footer */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "18px 52px 30px", color: "#94a3b8", fontSize: 19 }}>
           <span>{subtitle}</span>
-          <span>#箱根駅伝</span>
+          <span>{getDictionary(locale).social.hakoneTag}</span>
         </div>
       </div>
     ),

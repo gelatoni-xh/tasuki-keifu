@@ -1,3 +1,4 @@
+import { localizeJapanPrefecture } from "@/lib/japan-prefectures";
 import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
@@ -13,7 +14,7 @@ import { createLogger } from "@/lib/logger";
 import { getCachedValue } from "@/lib/server-cache";
 import { prisma } from "@/lib/prisma";
 import { formatDate, formatDiscipline, formatPersonType, formatRaceMark, formatRaceResultNotes, formatRankWithNotes } from "@/lib/format";
-import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
+import { getDictionary, interpolate, isLocale, type Locale } from "@/lib/i18n";
 import {
   formatMembershipPeriod,
   getCurrentMembership,
@@ -25,7 +26,7 @@ import {
 import { getPlayerRelations } from "@/lib/player-relations/get-player-relations";
 import { isPublicCompetitionType } from "@/lib/public-competitions";
 import { getPlayerSeoTier, shouldIndexPlayerPage } from "@/lib/seo";
-import { localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
+import { localizeCompetitionEditionName, localizeOrganizationName, localizePersonName, localizeRaceName } from "@/lib/entity-localization";
 import { buildLocalizedPlayerSeo } from "@/lib/seo-copy";
 import { buildLocalizedUrl, buildPageMetadata, getSiteEntityIds, htmlLangMap } from "@/lib/site";
 import type { PlayerRelationEntry } from "@/lib/player-relations/types";
@@ -80,20 +81,16 @@ function renderCompetitionEditionName({
   analyticsEvent,
   analyticsLinkType,
 }: {
-  locale: string;
-  edition: {
+  locale: Locale;
+  edition: Parameters<typeof localizeCompetitionEditionName>[0] & {
     slug: string;
-    shortName: string | null;
-    officialName: string;
     isListed: boolean;
-    competition: {
-      type: import("@prisma/client").CompetitionType | null;
-    };
+    competition: { type: import("@prisma/client").CompetitionType | null };
   };
   analyticsEvent: string;
   analyticsLinkType: string;
 }) {
-  const label = edition.shortName ?? edition.officialName;
+  const label = localizeCompetitionEditionName(edition, locale);
 
   if (!edition.isListed || !isPublicCompetitionType(edition.competition.type)) {
     return <span className="font-medium text-[#0c1117]">{label}</span>;
@@ -265,8 +262,8 @@ function OrganizationInlineLink({
   organization,
   muted = false,
 }: {
-  locale: string;
-  organization: { slug: string; nameJa: string };
+  locale: Locale;
+  organization: Parameters<typeof localizeOrganizationName>[0] & { slug: string };
   muted?: boolean;
 }) {
   return (
@@ -278,7 +275,7 @@ function OrganizationInlineLink({
       }
       href={`/${locale}/organizations/${organization.slug}`}
     >
-      {organization.nameJa}
+      {localizeOrganizationName(organization, locale)}
     </Link>
   );
 }
@@ -458,7 +455,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
   });
   const keyCompetitionNames = sortedRaceResults
     .slice(0, 5)
-    .map((result) => result.race.competitionEdition.shortName ?? result.race.competitionEdition.officialName)
+    .map((result) => localizeCompetitionEditionName(result.race.competitionEdition, locale))
     .filter((name, index, list) => list.indexOf(name) === index);
   const highlightedCompetitionEditions = Array.from(
     new Map(
@@ -469,31 +466,30 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
           result.race.competitionEdition.slug,
           {
             slug: result.race.competitionEdition.slug,
-            label: result.race.competitionEdition.shortName ?? result.race.competitionEdition.officialName,
+            label: localizeCompetitionEditionName(result.race.competitionEdition, locale),
           },
         ]),
     ).values(),
   ).slice(0, 4);
+  const localizedPlayerName = localizePersonName(player, locale);
+  const playerCopy = dictionary.players;
   const playerSummary = [
-    `${player.displayNameJa}の人物データページです。`,
-    currentMembership?.organization.nameJa ? `現在の所属は${currentMembership.organization.nameJa}です。` : null,
-    university?.organization.nameJa ? `大学は${university.organization.nameJa}。` : null,
-    highSchool?.organization.nameJa ? `高校は${highSchool.organization.nameJa}。` : null,
-    player.personalBests.length > 0 ? `主要PBを${player.personalBests.length}件掲載しています。` : null,
-    totalRaceResults > 0 ? `大会成績を${totalRaceResults}件掲載しています。` : null,
-    keyCompetitionNames.length > 0 ? `主な大会として${keyCompetitionNames.join("、")}などを確認できます。` : null,
-  ]
-    .filter(Boolean)
-    .join(" ");
+    interpolate(playerCopy.profileIntro, { name: localizedPlayerName }),
+    currentMembership && interpolate(playerCopy.profileAffiliation, { organization: localizeOrganizationName(currentMembership.organization, locale) }),
+    university && interpolate(playerCopy.profileUniversity, { organization: localizeOrganizationName(university.organization, locale) }),
+    highSchool && interpolate(playerCopy.profileHighSchool, { organization: localizeOrganizationName(highSchool.organization, locale) }),
+    player.personalBests.length > 0 && interpolate(playerCopy.profilePBs, { count: player.personalBests.length }),
+    totalRaceResults > 0 && interpolate(playerCopy.profileResults, { count: totalRaceResults }),
+    keyCompetitionNames.length > 0 && interpolate(playerCopy.profileCompetitions, { competitions: new Intl.ListFormat(locale).format(keyCompetitionNames) }),
+  ].filter(Boolean).join(" ");
   const playerStatItems = [
-    { label: "所属履歴", value: sortedMemberships.length },
-    { label: "PB", value: player.personalBests.length },
-    { label: "大会成績", value: totalRaceResults },
-    { label: "関連選手", value: relatedPlayersWithTags.length },
+    { label: playerCopy.careerTimeline, value: sortedMemberships.length },
+    { label: playerCopy.personalBest, value: player.personalBests.length },
+    { label: playerCopy.raceRecord, value: totalRaceResults },
+    { label: playerCopy.relatedCountLabel, value: relatedPlayersWithTags.length },
   ];
   const siteEntityIds = getSiteEntityIds();
   const playerCanonicalUrl = buildLocalizedUrl(locale, `/players/${player.slug}`);
-  const localizedPlayerName = localizePersonName(player, locale);
   const playerAlternateNames = Array.from(
     new Set(
       [
@@ -518,7 +514,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
     homeLocation: player.hometown
       ? {
           "@type": "Place",
-          name: player.hometown,
+          name: localizeJapanPrefecture(player.hometown, locale),
         }
       : undefined,
     alumniOf: [highSchool?.organization, university?.organization]
@@ -555,12 +551,12 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
     ? {
         "@context": "https://schema.org",
         "@type": "ItemList",
-        name: `${player.displayNameJa}の関連選手`,
+        name: dictionary.players.relatedCountLabel,
         itemListElement: relatedPlayersWithTags.map((related, index) => ({
           "@type": "ListItem",
           position: index + 1,
           url: buildLocalizedUrl(locale, `/players/${related.slug}`),
-          name: related.displayNameJa,
+          name: localizePersonName(related, locale),
         })),
       }
     : null;
@@ -571,19 +567,19 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
       {
         "@type": "ListItem",
         position: 1,
-        name: "襷の系譜",
+        name: dictionary.common.home,
         item: buildLocalizedUrl(locale),
       },
       {
         "@type": "ListItem",
         position: 2,
-        name: "人物一覧",
+        name: dictionary.players.listTitle,
         item: buildLocalizedUrl(locale, "/players"),
       },
       {
         "@type": "ListItem",
         position: 3,
-        name: player.displayNameJa,
+        name: localizedPlayerName,
         item: buildLocalizedUrl(locale, `/players/${player.slug}`),
       },
     ],
@@ -655,7 +651,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
             <ShareBar
               locale={locale}
               url={buildLocalizedUrl(locale, `/players/${player.slug}`)}
-              title={`${player.displayNameJa} | 襷の系譜`}
+              title={`${localizedPlayerName} | ${dictionary.site.name}`}
             />
           </div>
 
@@ -696,7 +692,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                   </div>
 
                   <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#0c1117] sm:text-5xl">
-                    {player.displayNameJa}
+                    {localizedPlayerName}
                   </h1>
                   <p className="mt-2 font-mono text-xs tracking-wide text-slate-400 sm:text-sm">
                     {[player.displayNameKana, player.displayNameRoman].filter(Boolean).join(" / ") || dictionary.common.emptyDash}
@@ -714,7 +710,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                           style={{ backgroundColor: getTasukiTheme(currentMembership.organization.nameJa, currentMembership.organization.type).primary }}
                           aria-hidden="true"
                         />
-                        {currentMembership.organization.nameJa}
+                        {localizeOrganizationName(currentMembership.organization, locale)}
                       </Link>
                     ) : null}
                     {university?.organization && university.organization.id !== currentMembership?.organization?.id ? (
@@ -727,7 +723,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                           style={{ backgroundColor: getTasukiTheme(university.organization.nameJa, university.organization.type).primary }}
                           aria-hidden="true"
                         />
-                        {university.organization.nameJa}
+                        {localizeOrganizationName(university.organization, locale)}
                       </Link>
                     ) : null}
                     {highSchool?.organization &&
@@ -742,7 +738,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                           style={{ backgroundColor: getTasukiTheme(highSchool.organization.nameJa, highSchool.organization.type).primary }}
                           aria-hidden="true"
                         />
-                        {highSchool.organization.nameJa}
+                        {localizeOrganizationName(highSchool.organization, locale)}
                       </Link>
                     ) : null}
                     {highlightedCompetitionEditions.map((edition) => (
@@ -827,11 +823,11 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                 </div>
                 <div className="flex justify-between gap-4 py-2.5">
                   <dt className="text-slate-500">{dictionary.players.hometown}</dt>
-                  <dd className="font-semibold text-[#0c1117]">{player.hometown ?? dictionary.common.emptyDash}</dd>
+                  <dd className="font-semibold text-[#0c1117]">{localizeJapanPrefecture(player.hometown, locale) || dictionary.common.emptyDash}</dd>
                 </div>
                 <div className="flex justify-between gap-4 py-2.5">
                   <dt className="text-slate-500">{dictionary.players.registeredPrefecture}</dt>
-                  <dd className="font-semibold text-[#0c1117]">{player.registeredPrefecture ?? dictionary.common.emptyDash}</dd>
+                  <dd className="font-semibold text-[#0c1117]">{localizeJapanPrefecture(player.registeredPrefecture, locale) || dictionary.common.emptyDash}</dd>
                 </div>
                 <div className="flex justify-between gap-4 py-2.5">
                   <dt className="text-slate-500">{dictionary.players.birthDate}</dt>
@@ -893,8 +889,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                 <>
                   {totalRaceResults > sortedRaceResults.length ? (
                     <p className="mt-4 text-sm text-slate-600">
-                      {interpolate(dictionary.players.resultCount, { count: totalRaceResults })}。{sortedRaceResults.length}
-                      件を新しい順で表示しています。
+                      {interpolate(dictionary.players.recentResultsCount, { total: totalRaceResults, count: sortedRaceResults.length })}
                     </p>
                   ) : null}
                   <div className="mt-4 hidden md:block">
@@ -926,7 +921,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                                 analyticsEvent: "player_to_competition_click",
                                 analyticsLinkType: "player_race_record",
                               })}
-                              <span className="text-[#0c1117]">{result.race.name}</span>
+                              <span className="text-[#0c1117]">{localizeRaceName(result.race.name, locale)}</span>
                               <span className="stat-num font-mono text-xs font-bold text-[#0c1117]">
                                 {result.mark ? formatRaceMark(result.mark, locale) : dictionary.common.notEntered}
                               </span>
@@ -983,7 +978,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
                             <div>
                               <dt className="text-xs text-slate-400">{dictionary.players.raceEvent}</dt>
-                              <dd className="mt-0.5 font-medium">{result.race.name}</dd>
+                              <dd className="mt-0.5 font-medium">{localizeRaceName(result.race.name, locale)}</dd>
                             </div>
                             <div>
                               <dt className="text-xs text-slate-400">{dictionary.players.raceMark}</dt>
@@ -1062,7 +1057,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                               data-analytics-link-type="related_player"
                               href={`/${locale}/players/${related.slug}`}
                             >
-                              {related.displayNameJa}
+                              {localizePersonName(related, locale)}
                             </Link>
                             <p className="mt-0.5 text-xs text-slate-500">
                               {group.key === "shared" && related.sharedTeamStage

@@ -1,5 +1,6 @@
+import { localizeJapanPrefecture } from "@/lib/japan-prefectures";
 import { ImageResponse } from "next/og";
-import { isLocale } from "@/lib/i18n";
+import { getDictionary, isLocale } from "@/lib/i18n";
 import { localizeOrganizationName } from "@/lib/entity-localization";
 import { formatOrganizationType } from "@/lib/format";
 import { buildOgOptions, getOgBrandSubtitle, loadOgFonts, OG_CONTENT_TYPE, OG_SIZE } from "@/lib/og-image";
@@ -43,7 +44,7 @@ export default async function OrganizationOgImage({
   const memberCount = String(org?._count.memberships ?? 0);
   const ekidenCount = String(org?._count.teamCompetitionResults ?? 0);
   const subtitle = getOgBrandSubtitle(locale);
-  const prefecture = org?.prefecture ?? "";
+  const prefecture = localizeJapanPrefecture(org?.prefecture, locale);
   const allText = `${name}${org?.nameJa ?? ""}${typeLabel}${prefecture}${memberLabel}${ekidenLabel}${memberCount}${ekidenCount}${subtitle}`;
   const fonts = await loadOgFonts(locale, allText);
 
@@ -66,7 +67,7 @@ export default async function OrganizationOgImage({
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div style={{ width: 10, height: 28, backgroundColor: theme.primary, transform: "skewX(-12deg)" }} />
-            <span style={{ fontSize: 26, fontWeight: 700 }}>襷の系譜</span>
+            <span style={{ fontSize: 26, fontWeight: 700 }}>{getDictionary(locale).social.siteName}</span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             {prefecture ? (
@@ -149,7 +150,7 @@ export default async function OrganizationOgImage({
           }}
         >
           <span>{subtitle}</span>
-          <span>TEAM ARCHIVE</span>
+          <span>{getDictionary(locale).social.teamArchive}</span>
         </div>
       </div>
     ),

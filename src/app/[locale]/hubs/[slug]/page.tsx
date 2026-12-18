@@ -248,7 +248,12 @@ export default async function SeoHubPage({ params }: Props) {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: buildLocalizedUrl(locale) },
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: locale === "ja" ? "ホーム" : locale === "zh" ? "首页" : locale === "zh-Hant" ? "首頁" : locale === "ko" ? "홈" : "Home",
+        item: buildLocalizedUrl(locale),
+      },
       { "@type": "ListItem", position: 2, name: meta.h1, item: buildLocalizedUrl(locale, `/hubs/${slug}`) },
     ],
   };
@@ -307,13 +312,13 @@ export default async function SeoHubPage({ params }: Props) {
                 <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
                 <span>
                   {locale === "zh"
-                    ? "挑战 103 回箱根九宫格（333名限定）"
+                    ? "挑战襷九宫格 · 第103届箱根篇（333名限定）"
                     : locale === "zh-Hant"
-                      ? "挑戰 103 回箱根九宮格（333名限定）"
+                      ? "挑戰襷九宮格 · 第103屆箱根篇（333名限定）"
                       : locale === "ko"
-                        ? "제103회 하코네 3×3 퀴즈 도전"
+                        ? "타스키 그리드 · 제103회 하코네"
                         : locale === "en"
-                          ? "Play 103rd Hakone 3×3 Grid"
+                          ? "Play Tasuki Grid · 103rd Hakone"
                           : "第103回箱根 襷グリッドに挑戦（333名限定）"}
                 </span>
                 <ArrowRight className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
@@ -492,7 +497,7 @@ export default async function SeoHubPage({ params }: Props) {
       locale === "zh"
         ? `第71届全日本实业团对抗驿传（新年驿传2027）将于 2027年1月1日（元旦）9:15 在群马县发枪（全7区 100.0km），全国6大地区预选突围的37支实业团・440名选手出战。上届（第70届）冠军为 ${champName}。本届起首次引入前10名「种子权」新规，外援国际区间改为4区或6区二选一。`
         : locale === "zh-Hant"
-          ? `第71屆全日本實業團對抗驛傳（新年驛傳2027）將於 2027年1月1日（元旦）9:15 在群馬縣開跑（全7區 100.0km），全国6大地區37支實業團出戰。上屆冠軍為 ${champName}，本屆起首次導入前10名「種子權」與4/6區外援區間選擇制。`
+          ? `第71屆全日本實業團對抗驛傳（新年驛傳2027）將於 2027年1月1日（元旦）9:15 在群馬縣開跑（全7區 100.0km），全國6大地區37支實業團出戰。上屆冠軍為 ${champName}，本屆起首次導入前10名「種子權」與4/6區外援區間選擇制。`
           : locale === "ko"
             ? `제71회 전일본 실업단 대항 역전(뉴이어 역전 2027)은 2027년 1월 1일 9:15 군마현에서 열립니다(7구간 100.0km, 37개 팀 440명). 직전 우승팀은 ${champName}이며, 이번 대회부터 상위 10개 팀 시드권과 인터내셔널 구간(4구/6구 선택) 규정이 새로 도입됩니다.`
             : locale === "en"
