@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ComparePairSelector } from "@/components/compare-pair-selector";
 import { PageShell } from "@/components/page-shell";
 import { ShareBar } from "@/components/share-bar";
 import { formatRank } from "@/lib/format";
@@ -12,7 +12,6 @@ import {
 } from "@/lib/entity-localization";
 import { prisma } from "@/lib/prisma";
 import {
-  FEATURED_COMPARE_PAIRS,
   getOrganizationCompareData,
   parseComparePair,
 } from "@/lib/seo-hubs";
@@ -152,30 +151,38 @@ export default async function OrganizationComparePage({ params }: Props) {
   if (!data) notFound();
 
   const ui = COMPARE_UI[locale];
-  const isHighSchoolCompare = data.left.type === "high_school" || data.right.type === "high_school";
-  const otherPairs = [...FEATURED_COMPARE_PAIRS]
-    .filter((p) => p !== pair)
-    .sort((leftPair, rightPair) => {
-      const leftMatches = leftPair.includes("high-school") === isHighSchoolCompare ? 0 : 1;
-      const rightMatches = rightPair.includes("high-school") === isHighSchoolCompare ? 0 : 1;
-      return leftMatches - rightMatches;
-    })
-    .slice(0, 6);
-  const otherSlugs = Array.from(
-    new Set(
-      otherPairs.flatMap((p) => {
-        const res = parseComparePair(p);
-        return res ? [res.leftSlug, res.rightSlug] : [];
-      }),
-    ),
-  );
-  const otherOrgs = otherSlugs.length
+  const isUniversityCompare = data.left.type === "university" && data.right.type === "university";
+  const universityOptionsRaw = isUniversityCompare
     ? await prisma.organization.findMany({
-        where: { slug: { in: otherSlugs } },
-        select: { slug: true, nameJa: true, nameKana: true, nameRoman: true, nameZh: true, nameEn: true },
+        where: {
+          type: "university",
+          OR: [{ memberships: { some: {} } }, { teamCompetitionResults: { some: {} } }],
+        },
+        select: {
+          slug: true,
+          nameJa: true,
+          nameKana: true,
+          nameRoman: true,
+          nameZh: true,
+          nameEn: true,
+          _count: { select: { memberships: true, teamCompetitionResults: true } },
+        },
+        orderBy: [{ teamCompetitionResults: { _count: "desc" } }, { memberships: { _count: "desc" } }],
+        take: 80,
       })
     : [];
-  const otherOrgMap = new Map(otherOrgs.map((o) => [o.slug, localizeOrganizationName(o, locale)]));
+  const universitySelectorMap = new Map(
+    universityOptionsRaw.map((org) => [org.slug, { slug: org.slug, label: localizeOrganizationName(org, locale) }]),
+  );
+  if (isUniversityCompare) {
+    if (!universitySelectorMap.has(data.left.slug)) {
+      universitySelectorMap.set(data.left.slug, { slug: data.left.slug, label: localizeOrganizationName(data.left, locale) });
+    }
+    if (!universitySelectorMap.has(data.right.slug)) {
+      universitySelectorMap.set(data.right.slug, { slug: data.right.slug, label: localizeOrganizationName(data.right, locale) });
+    }
+  }
+  const universitySelectorOptions = [...universitySelectorMap.values()];
 
   const leftName = localizeOrganizationName(data.left, locale);
   const rightName = localizeOrganizationName(data.right, locale);
@@ -205,6 +212,20 @@ export default async function OrganizationComparePage({ params }: Props) {
 
   return (
     <PageShell locale={locale} path={`/compare/${pair}`} jsonLd={breadcrumbJsonLd} mainClassName="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:py-10">
+        {isUniversityCompare ? (
+          <ComparePairSelector
+            key={`${data.left.slug}|${data.right.slug}`}
+            locale={locale}
+            currentLeftSlug={data.left.slug}
+            currentRightSlug={data.right.slug}
+            options={universitySelectorOptions}
+            leftLabel={locale === "en" ? "University A" : locale === "zh" ? "大学 A" : locale === "zh-Hant" ? "大學 A" : locale === "ko" ? "대학 A" : "大学 A"}
+            rightLabel={locale === "en" ? "University B" : locale === "zh" ? "大学 B" : locale === "zh-Hant" ? "大學 B" : locale === "ko" ? "대학 B" : "大学 B"}
+            swapLabel={locale === "en" ? "Swap universities" : locale === "zh" ? "互换双方" : locale === "zh-Hant" ? "互換雙方" : locale === "ko" ? "대학 바꾸기" : "左右を入れ替え"}
+            submitLabel={locale === "en" ? "Compare" : locale === "zh" ? "开始对比" : locale === "zh-Hant" ? "開始對比" : locale === "ko" ? "비교하기" : "比較する"}
+          />
+        ) : null}
+
         {/* Dual-Tasuki Matchup Hero */}
         <section className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">
           <div
@@ -308,28 +329,6 @@ export default async function OrganizationComparePage({ params }: Props) {
               })}
             </tbody>
           </table>
-        </section>
-
-        <section className="panel">
-          <h2 className="text-base font-extrabold text-[#0c1117]">{ui.moreComparisons}</h2>
-          <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {otherPairs.map((other) => {
-              const p = parseComparePair(other);
-              const label = p
-                ? `${otherOrgMap.get(p.leftSlug) ?? p.leftSlug} vs ${otherOrgMap.get(p.rightSlug) ?? p.rightSlug}`
-                : other;
-              return (
-                <Link
-                  key={other}
-                  href={`/${locale}/compare/${other}`}
-                  className="group flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-[#0c1117] hover:bg-white hover:text-[#0c1117]"
-                >
-                  <span className="truncate">{label}</span>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#0c1117]" />
-                </Link>
-              );
-            })}
-          </div>
         </section>
     </PageShell>
   );

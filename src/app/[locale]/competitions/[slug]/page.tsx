@@ -5,6 +5,8 @@ import Link from "@/components/app-link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { CompetitionEditionSwitcher } from "@/components/competition-edition-switcher";
+import { EkidenRankProgressionChart } from "@/components/ekiden-rank-progression-chart";
+import { getTasukiTheme } from "@/lib/tasuki-colors";
 import { SiteHeader } from "@/components/site-header";
 import { ShareBar } from "@/components/share-bar";
 import { RaceResultsTable } from "@/components/race-results-table";
@@ -334,13 +336,21 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
         "zh-Hant": "項目成績",
         ko: "종목별 결과",
       }[locale];
+  const overviewTabLabel = hasEkidenTeamResults
+    ? {
+        ja: `${dictionary.competitions.tabOverview}・${dictionary.competitions.tabTeamResults}`,
+        en: `${dictionary.competitions.tabOverview} & ${dictionary.competitions.tabTeamResults}`,
+        zh: `${dictionary.competitions.tabOverview}与${dictionary.competitions.tabTeamResults}`,
+        "zh-Hant": `${dictionary.competitions.tabOverview}與${dictionary.competitions.tabTeamResults}`,
+        ko: `${dictionary.competitions.tabOverview}·${dictionary.competitions.tabTeamResults}`,
+      }[locale]
+    : dictionary.competitions.tabOverview;
   const availableTabs = [
-    { key: "overview", label: dictionary.competitions.tabOverview, enabled: isEkidenCompetition },
-    { key: "team-results", label: dictionary.competitions.tabTeamResults, enabled: hasEkidenTeamResults },
+    { key: "overview", label: overviewTabLabel, enabled: isEkidenCompetition || hasEkidenTeamResults },
     { key: "snapshots", label: dictionary.competitions.tabSnapshots, enabled: maxSnapshotLeg > 0 },
     { key: "race-units", label: raceUnitsTabLabel, enabled: hasRaceUnits },
   ].filter((tab) => tab.enabled);
-  const requestedTab = queryParams.tab;
+  const requestedTab = queryParams.tab === "team-results" ? "overview" : queryParams.tab;
   const activeTab = availableTabs.some((tab) => tab.key === requestedTab)
     ? requestedTab!
     : availableTabs[0]?.key ?? "overview";
@@ -348,7 +358,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
     activeTab === "race-units"
       ? sortedRaces.find((race) => race.slug === queryParams.raceUnit) ?? sortedRaces[0] ?? null
       : null;
-  const needsTeamResults = (isEkidenCompetition && activeTab === "overview") || activeTab === "team-results" || activeTab === "snapshots";
+  const needsTeamResults = ((isEkidenCompetition || hasEkidenTeamResults) && activeTab === "overview") || activeTab === "snapshots";
   const needsSnapshots = (isEkidenCompetition && activeTab === "overview") || activeTab === "snapshots";
   const teamResults = needsTeamResults
     ? await getCachedValue(`competition:detail:${edition.id}:team-results:${needsSnapshots ? "with-snapshots" : "summary"}:${competitionScopeVersion}`, COMPETITION_DETAIL_CACHE_TTL_MS, async () =>
@@ -690,85 +700,72 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                 </div>
 
                 {hasEkidenTeamResults ? (
-                  <div className="mt-6 rounded-xl border border-slate-200/80 p-4">
-                    <h3 className="text-base font-bold text-[#0c1117]">{dictionary.competitions.teamResults}</h3>
-                    <div className="mt-4 divide-y divide-slate-100">
-                      {teamResults.map((result) => {
-                        const notes = formatRaceResultNotes(result.notes, locale, { suppressRepresentativeNotes: true });
-                        return (
-                          <div className="flex items-center justify-between py-3 first:pt-0 last:pb-0" key={result.id}>
-                            <div>
-                              <Link
-                                className="font-bold text-[#0c1117] underline-offset-4 hover:underline"
-                                href={`/${locale}/organizations/${result.organization.slug}`}
-                              >
-                                {localizeOrganizationName(result.organization, locale)}
-                              </Link>
-                              {notes && (
-                                <p className="mt-1 text-xs text-slate-500">{notes}</p>
-                              )}
-                            </div>
-                            <div className="stat-num text-right font-mono text-xs text-slate-600">
-                              <p className="font-bold text-[#0c1117]">{formatRankWithNotes(result.finalRank, result.notes, locale) || dictionary.common.emptyDash}</p>
-                              <p>{result.finalMark ? formatRaceMark(result.finalMark, locale) : dictionary.common.emptyDash}</p>
-                            </div>
-                          </div>
-                        );
-                      })}
+                  <div className="mt-6">
+                    <h3 className="text-base font-extrabold text-[#0c1117]">{dictionary.competitions.teamResults}</h3>
+                    <div className="mt-3 overflow-x-auto">
+                      <div className="min-w-[520px]">
+                        <div className={`${teamResultsGridClass} rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs font-bold uppercase tracking-[0.05em] text-slate-500`}>
+                          <span>{dictionary.competitions.team}</span>
+                          {!hidesRepresentativeArea ? <span>{dictionary.competitions.area}</span> : null}
+                          <span>{dictionary.competitions.rank}</span>
+                          <span>{dictionary.competitions.mark}</span>
+                        </div>
+                        <div className="divide-y divide-slate-100">
+                          {teamResults.map((result) => {
+                            const notes = formatRaceResultNotes(result.notes, locale, { suppressRepresentativeNotes: true });
+                            return (
+                              <div className={`${teamResultsGridClass} items-center px-3.5 py-3 text-sm transition hover:bg-slate-50/70`} key={result.id}>
+                                <div>
+                                  <Link
+                                    className="font-bold text-[#0c1117] underline-offset-4 hover:underline"
+                                    href={`/${locale}/organizations/${result.organization.slug}`}
+                                  >
+                                    {localizeOrganizationName(result.organization, locale)}
+                                  </Link>
+                                  {notes && <p className="mt-1 text-xs text-slate-500">{notes}</p>}
+                                </div>
+                                {!hidesRepresentativeArea ? (
+                                  <span className="text-slate-500">
+                                    {formatRepresentativeLabel(result.notes, result.organization.prefecture)}
+                                  </span>
+                                ) : null}
+                                <span className="stat-num font-mono font-bold text-[#0c1117]">
+                                  {formatRankWithNotes(result.finalRank, result.notes, locale) || dictionary.common.emptyDash}
+                                </span>
+                                <span className="stat-num font-mono text-xs font-semibold text-slate-700">
+                                  {result.finalMark ? formatRaceMark(result.finalMark, locale) : dictionary.common.emptyDash}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 ) : null}
               </article>
             ) : null}
 
-            {activeTab === "team-results" && hasEkidenTeamResults ? (
-              <article className="panel">
-                <h2 className="text-xl font-extrabold text-[#0c1117]">{dictionary.competitions.teamResults}</h2>
-                <div className="mt-4 overflow-x-auto">
-                  <div className="min-w-[520px]">
-                    <div className={`${teamResultsGridClass} rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs font-bold uppercase tracking-[0.05em] text-slate-500`}>
-                      <span>{dictionary.competitions.team}</span>
-                      {!hidesRepresentativeArea ? <span>{dictionary.competitions.area}</span> : null}
-                      <span>{dictionary.competitions.rank}</span>
-                      <span>{dictionary.competitions.mark}</span>
-                    </div>
-                    <div className="divide-y divide-slate-100">
-                      {teamResults.map((result) => {
-                        const notes = formatRaceResultNotes(result.notes, locale, { suppressRepresentativeNotes: true });
-                        return (
-                          <div className={`${teamResultsGridClass} items-center px-3.5 py-3 text-sm transition hover:bg-slate-50/70`} key={result.id}>
-                            <div>
-                              <Link
-                              className="font-bold text-[#0c1117] underline-offset-4 hover:underline"
-                              href={`/${locale}/organizations/${result.organization.slug}`}
-                            >
-                              {localizeOrganizationName(result.organization, locale)}
-                              </Link>
-                              {notes && <p className="mt-1 text-xs text-slate-500">{notes}</p>}
-                            </div>
-                            {!hidesRepresentativeArea ? (
-                              <span className="text-slate-500">
-                                {formatRepresentativeLabel(result.notes, result.organization.prefecture)}
-                              </span>
-                            ) : null}
-                            <span className="stat-num font-mono font-bold text-[#0c1117]">
-                              {formatRankWithNotes(result.finalRank, result.notes, locale) || dictionary.common.emptyDash}
-                            </span>
-                            <span className="stat-num font-mono text-xs font-semibold text-slate-700">
-                              {result.finalMark ? formatRaceMark(result.finalMark, locale) : dictionary.common.emptyDash}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </article>
-            ) : null}
-
             {activeTab === "snapshots" && maxSnapshotLeg > 0 ? (
               <article className="panel">
                 <h2 className="text-xl font-extrabold text-[#0c1117]">{dictionary.competitions.teamSnapshots}</h2>
+                <div className="mt-4">
+                  <EkidenRankProgressionChart
+                    locale={locale}
+                    maxLeg={maxSnapshotLeg}
+                    teams={teamResults.map((result) => ({
+                      id: result.organization.id,
+                      name: localizeOrganizationName(result.organization, locale),
+                      color: getTasukiTheme(result.organization.nameJa, result.organization.type).primary,
+                      finalRank: result.finalRank,
+                      snapshots: result.legSnapshots.map((s) => ({
+                        leg: s.leg,
+                        rank: s.cumulativeRank,
+                        mark: s.cumulativeMark ? formatRaceMark(s.cumulativeMark, locale) : null,
+                      })),
+                    }))}
+                  />
+                </div>
                 <div className="mt-4 overflow-x-auto">
                   <div className="min-w-[820px]">
                     <div className={`${snapshotGridClass} rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs font-bold uppercase tracking-[0.05em] text-slate-500`}>

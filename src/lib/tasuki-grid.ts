@@ -414,6 +414,42 @@ export async function getTasukiGridPuzzle(seedKey?: string): Promise<TasukiGridP
   };
 }
 
+function formatGridMillis(millis: number, isHalf: boolean): string {
+  const totalHundredths = Math.round(millis / 10);
+  const hundredths = totalHundredths % 100;
+  const totalSeconds = Math.floor(totalHundredths / 100);
+  const seconds = totalSeconds % 60;
+  const totalMinutes = Math.floor(totalSeconds / 60);
+  if (isHalf || totalMinutes >= 60) {
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
+  return `${totalMinutes}:${String(seconds).padStart(2, "0")}.${String(hundredths).padStart(2, "0")}`;
+}
+
+function buildMatchedHighlight(athlete: GridAthleteRecord, rowCrit: GridCriterion): string | null {
+  if (rowCrit.id.includes("half") && athlete.pbHalfMillis !== null) {
+    return `Half ${formatGridMillis(athlete.pbHalfMillis, true)}`;
+  }
+  if (rowCrit.id.includes("5000") && athlete.pb5000Millis !== null) {
+    return `5000m ${formatGridMillis(athlete.pb5000Millis, false)}`;
+  }
+  if (rowCrit.kind === "region" && athlete.highSchoolPrefecture) {
+    return athlete.highSchoolPrefecture;
+  }
+  if (rowCrit.kind === "grade" && athlete.grade !== null) {
+    return `${athlete.grade}年`;
+  }
+  if (athlete.pb10000Mark) {
+    return `10000m ${athlete.pb10000Mark}`;
+  }
+  if (athlete.pb5000Millis !== null) {
+    return `5000m ${formatGridMillis(athlete.pb5000Millis, false)}`;
+  }
+  return null;
+}
+
 export async function validateTasukiGridGuess(
   seedKey: string,
   rowIndex: number,
@@ -428,11 +464,16 @@ export async function validateTasukiGridGuess(
 
   const rowCrit = puzzle.rows[rowIndex];
   const colCrit = puzzle.cols[colIndex];
-  const correct = matchesCriterion(athlete, rowCrit) && matchesCriterion(athlete, colCrit);
+  const rowMatched = matchesCriterion(athlete, rowCrit);
+  const colMatched = matchesCriterion(athlete, colCrit);
+  const correct = rowMatched && colMatched;
   const theme = getTasukiTheme(athlete.teamNameJa, athlete.teamType);
 
   return {
     correct,
+    rowMatched,
+    colMatched,
+    matchedHighlight: correct ? buildMatchedHighlight(athlete, rowCrit) : null,
     person: {
       id: athlete.id,
       slug: athlete.slug,
