@@ -168,30 +168,6 @@ export function SiteHeader({ locale, path }: SiteHeaderProps) {
       shortLabel: dictionary.relationsLab.title,
       tone: "neutral",
     },
-    {
-      href: "/compare/aoyama-gakuin-university-vs-komazawa-university",
-      label:
-        locale === "zh"
-          ? "强校 1v1 对比"
-          : locale === "zh-Hant"
-            ? "強校 1v1 對比"
-            : locale === "ko"
-              ? "강호 대학 1대1 비교"
-              : locale === "en"
-                ? "Head-to-Head Compare"
-                : "強校 1対1 比較",
-      shortLabel:
-        locale === "zh"
-          ? "强校 1v1"
-          : locale === "zh-Hant"
-            ? "強校 1v1"
-            : locale === "ko"
-              ? "1대1 비교"
-              : locale === "en"
-                ? "1v1 Compare"
-                : "強校 1対1",
-      tone: "neutral",
-    },
   ];
   const secondaryNavigationItems = [
     ...(ENABLE_SUPPORT_PAGE
