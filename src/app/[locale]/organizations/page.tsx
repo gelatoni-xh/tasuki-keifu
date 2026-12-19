@@ -254,7 +254,11 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
             </p>
           </header>
 
-          <form action={`/${locale}/organizations`} className="panel">
+          <form
+            key={`${query}|${organizationType}|${prefecture}`}
+            action={`/${locale}/organizations`}
+            className="panel"
+          >
             <div className="grid gap-3 lg:grid-cols-[1.2fr_0.8fr_0.75fr_auto_auto]">
               <label className="filter-field">
                 <span className="filter-label">{dictionary.common.search}</span>

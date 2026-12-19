@@ -2,8 +2,9 @@ import { localizeCompetitionEditionName, localizeCompetitionName, localizeOrgani
 import { localizeJapanPrefecture } from "@/lib/japan-prefectures";
 import type { Metadata } from "next";
 import Link from "@/components/app-link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
+import { CompetitionEditionSwitcher } from "@/components/competition-edition-switcher";
 import { SiteHeader } from "@/components/site-header";
 import { ShareBar } from "@/components/share-bar";
 import { RaceResultsTable } from "@/components/race-results-table";
@@ -225,6 +226,23 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
   );
 
   if (!edition) {
+    const series = await prisma.competition.findUnique({
+      where: { slug },
+      select: {
+        type: true,
+        editions: {
+          where: { isListed: true },
+          select: { slug: true },
+          orderBy: [{ year: "desc" }, { startsOn: "desc" }, { editionNumber: "desc" }],
+          take: 1,
+        },
+      },
+    });
+    const latestEdition = series && isPublicCompetitionType(series.type) ? series.editions[0] : null;
+    if (latestEdition) {
+      redirect(`/${locale}/competitions/${latestEdition.slug}`);
+    }
+
     pageLogger.info("page_not_found", {
       path: `/${locale}/competitions/${slug}`,
       locale,
@@ -246,6 +264,32 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
   }
 
   const editionSlug = edition.slug;
+  const siblingEditions = await getCachedValue(
+    `competition:detail:${edition.competitionId}:siblings:${competitionScopeVersion}`,
+    COMPETITION_DETAIL_CACHE_TTL_MS,
+    async () =>
+      prisma.competitionEdition.findMany({
+        where: { competitionId: edition.competitionId, isListed: true },
+        select: {
+          slug: true,
+          officialName: true,
+          shortName: true,
+          year: true,
+          editionNumber: true,
+          startsOn: true,
+        },
+        orderBy: [{ year: "desc" }, { startsOn: "desc" }, { editionNumber: "desc" }, { officialName: "asc" }],
+      }),
+  );
+  const siblingEditionOptions = siblingEditions.map((item) => ({
+    slug: item.slug,
+    label:
+      item.editionNumber !== null
+        ? locale === "en"
+          ? `#${item.editionNumber} (${item.year})`
+          : `第${item.editionNumber}回 (${item.year})`
+        : item.shortName ?? `${item.officialName} (${item.year})`,
+  }));
   const sortedRaces = [...edition.races].sort(compareRaceUnits);
   const displayName = localizeCompetitionEditionName(edition, locale);
 
@@ -281,11 +325,20 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
   const hasEkidenTeamResults = teamResultCount > 0;
   const maxSnapshotLeg = latestSnapshot?.leg ?? 0;
   const hasRaceUnits = sortedRaces.length > 0;
+  const raceUnitsTabLabel = isEkidenCompetition
+    ? dictionary.competitions.tabRaceUnits
+    : {
+        ja: "種目別結果",
+        en: "Event results",
+        zh: "项目成绩",
+        "zh-Hant": "項目成績",
+        ko: "종목별 결과",
+      }[locale];
   const availableTabs = [
     { key: "overview", label: dictionary.competitions.tabOverview, enabled: isEkidenCompetition },
     { key: "team-results", label: dictionary.competitions.tabTeamResults, enabled: hasEkidenTeamResults },
     { key: "snapshots", label: dictionary.competitions.tabSnapshots, enabled: maxSnapshotLeg > 0 },
-    { key: "race-units", label: dictionary.competitions.tabRaceUnits, enabled: hasRaceUnits },
+    { key: "race-units", label: raceUnitsTabLabel, enabled: hasRaceUnits },
   ].filter((tab) => tab.enabled);
   const requestedTab = queryParams.tab;
   const activeTab = availableTabs.some((tab) => tab.key === requestedTab)
@@ -568,15 +621,23 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                   />
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2 text-xs font-semibold text-slate-600">
-                <span className="stat-num rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 font-mono">
+              <div className="flex shrink-0 flex-wrap gap-2 text-xs font-semibold text-slate-600">
+                <span className="stat-num whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 font-mono">
                   {interpolate(dictionary.competitions.raceCount, { count: sortedRaces.length })}
                 </span>
-                <span className="stat-num rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 font-mono">
+                <span className="stat-num whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 font-mono">
                   {dictionary.competitions.resultCountLabel}: {resultCount}
                 </span>
               </div>
             </div>
+            <CompetitionEditionSwitcher
+              locale={locale}
+              currentSlug={edition.slug}
+              editions={siblingEditionOptions}
+              selectAriaLabel={dictionary.competitions.edition}
+              prevLabel={dictionary.competitions.previousPage}
+              nextLabel={dictionary.competitions.nextPage}
+            />
           </header>
 
           <section className="space-y-5">

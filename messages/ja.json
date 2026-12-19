@@ -135,7 +135,7 @@
       },
       "competitions": {
         "title": "大会一覧",
-        "description": "収録済みの大会届次、区間結果、関連する記録をたどれます。"
+        "description": "収録済みの大会・開催回、区間結果、関連する記録をたどれます。"
       },
       "organizations": {
         "title": "組織一覧",
@@ -252,12 +252,12 @@
     "editionTeamResults": "{count}チームの成績を掲載しています。",
     "editionTopTeams": "主な上位チームは{teams}などです。",
     "listTitle": "大会一覧",
-    "listDescription": "収録済みの大会届次と結果を確認できます。",
+    "listDescription": "収録済みの大会・開催回と結果を確認できます。",
     "resultCount": "{count}件",
-    "searchPlaceholder": "大会名・届次で検索",
-    "competitionFilter": "主赛事",
+    "searchPlaceholder": "大会名・開催回で検索",
+    "competitionFilter": "大会シリーズ",
     "backToList": "大会一覧へ",
-    "edition": "届次",
+    "edition": "開催回",
     "date": "日付",
     "raceUnits": "競技単位",
     "raceCount": "{count}件",
@@ -286,7 +286,7 @@
     "cumulativeRank": "累積順位",
     "cumulativeMark": "累積タイム",
     "gapFromLeader": "首位との差",
-    "emptyTeamResults": "この届次のチーム結果はまだ収録されていません。",
+    "emptyTeamResults": "この大会回のチーム結果はまだ収録されていません。",
     "emptyTitle": "条件に一致する大会はまだありません。",
     "emptyDescription": "検索条件を変更してください。",
     "emptyResults": "この競技単位の結果はまだ収録されていません。"
@@ -306,7 +306,7 @@
     "ekidenResults": "駅伝成績",
     "role": "役割",
     "competition": "大会",
-    "edition": "届次",
+    "edition": "開催回",
     "finalRank": "最終順位",
     "finalMark": "総合タイム",
     "location": "所在地",
