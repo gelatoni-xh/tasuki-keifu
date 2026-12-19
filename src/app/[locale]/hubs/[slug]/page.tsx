@@ -289,10 +289,10 @@ export default async function SeoHubPage({ params }: Props) {
       if (!seasonContext[orgSlug]) seasonContext[orgSlug] = {};
       seasonContext[orgSlug][field] = rank;
     };
-    for (const r of data.izumo38?.teamCompetitionResults ?? []) mergeRank(r.organization.slug, "izumoRank", r.finalRank);
-    for (const r of data.allJapan58?.teamCompetitionResults ?? []) mergeRank(r.organization.slug, "allJapanRank", r.finalRank);
-    for (const r of data.latestHakone?.teamCompetitionResults ?? []) mergeRank(r.organization.slug, "lastHakoneRank", r.finalRank);
-    for (const r of data.qualifier103?.teamCompetitionResults ?? []) mergeRank(r.organization.slug, "qualifierRank", r.finalRank);
+    for (const r of data.izumo38?.teamCompetitionResults ?? []) if (r.organization) mergeRank(r.organization.slug, "izumoRank", r.finalRank);
+    for (const r of data.allJapan58?.teamCompetitionResults ?? []) if (r.organization) mergeRank(r.organization.slug, "allJapanRank", r.finalRank);
+    for (const r of data.latestHakone?.teamCompetitionResults ?? []) if (r.organization) mergeRank(r.organization.slug, "lastHakoneRank", r.finalRank);
+    for (const r of data.qualifier103?.teamCompetitionResults ?? []) if (r.organization) mergeRank(r.organization.slug, "qualifierRank", r.finalRank);
 
     return (
       <PageShell locale={locale} path={`/hubs/${slug}`} jsonLd={breadcrumbJsonLd}>
@@ -352,9 +352,13 @@ export default async function SeoHubPage({ params }: Props) {
                     <tr key={row.id}>
                       <td className="py-2.5 pr-3 font-semibold tabular-nums">{row.finalRank}</td>
                       <td className="py-2.5 pr-3">
-                        <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
-                          {localizeOrganizationName(row.organization, locale)}
-                        </Link>
+                        {row.organization ? (
+                          <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
+                            {localizeOrganizationName(row.organization, locale)}
+                          </Link>
+                        ) : (
+                          <span className="font-semibold text-[#0c1117]">{row.teamNameSnapshot ?? "-"}</span>
+                        )}
                       </td>
                       <td className="py-2.5 text-right font-mono text-xs tabular-nums text-slate-600">{row.finalMark ?? "-"}</td>
                     </tr>
@@ -378,9 +382,13 @@ export default async function SeoHubPage({ params }: Props) {
                     <tr key={row.id}>
                       <td className="py-2.5 pr-3 font-semibold tabular-nums">{row.finalRank}</td>
                       <td className="py-2.5 pr-3">
-                        <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
-                          {localizeOrganizationName(row.organization, locale)}
-                        </Link>
+                        {row.organization ? (
+                          <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
+                            {localizeOrganizationName(row.organization, locale)}
+                          </Link>
+                        ) : (
+                          <span className="font-semibold text-[#0c1117]">{row.teamNameSnapshot ?? "-"}</span>
+                        )}
                       </td>
                       <td className="py-2.5 text-right font-mono text-xs tabular-nums text-slate-600">{row.finalMark ?? "-"}</td>
                     </tr>
@@ -417,12 +425,12 @@ export default async function SeoHubPage({ params }: Props) {
                         </td>
                         {[0, 1, 2].map((idx) => (
                           <td key={idx} className="py-2.5 pr-4">
-                            {top3[idx] ? (
+                            {top3[idx]?.organization ? (
                               <Link className="hover:underline" href={`/${locale}/organizations/${top3[idx].organization.slug}`}>
                                 {localizeOrganizationName(top3[idx].organization, locale)}
                               </Link>
                             ) : (
-                              "-"
+                              top3[idx]?.teamNameSnapshot ?? "-"
                             )}
                           </td>
                         ))}
@@ -487,7 +495,7 @@ export default async function SeoHubPage({ params }: Props) {
     const nyData = await getNewYearEkiden2027HubData();
     const lastYearRankBySlug: Record<string, number> = {};
     for (const row of nyData.latestEdition?.teamCompetitionResults ?? []) {
-      if (row.finalRank) lastYearRankBySlug[row.organization.slug] = row.finalRank;
+      if (row.finalRank && row.organization) lastYearRankBySlug[row.organization.slug] = row.finalRank;
     }
     const entry71 = await getNewYear71EntryData(lastYearRankBySlug);
     const defendingChamp = nyData.top8Teams[0]?.organization;
@@ -582,9 +590,13 @@ export default async function SeoHubPage({ params }: Props) {
                   <tr key={row.id}>
                     <td className="py-2.5 pr-3 font-semibold tabular-nums">{row.finalRank}</td>
                     <td className="py-2.5 pr-3">
-                      <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
-                        {localizeOrganizationName(row.organization, locale)}
-                      </Link>
+                      {row.organization ? (
+                        <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
+                          {localizeOrganizationName(row.organization, locale)}
+                        </Link>
+                      ) : (
+                        <span className="font-semibold text-[#0c1117]">{row.teamNameSnapshot ?? "-"}</span>
+                      )}
                     </td>
                     <td className="py-2.5 text-right font-mono text-xs tabular-nums text-slate-600">{row.finalMark ?? "-"}</td>
                   </tr>
@@ -620,12 +632,12 @@ export default async function SeoHubPage({ params }: Props) {
                         </td>
                         {[0, 1, 2].map((idx) => (
                           <td key={idx} className="py-2.5 pr-4">
-                            {top3[idx] ? (
+                            {top3[idx]?.organization ? (
                               <Link className="hover:underline" href={`/${locale}/organizations/${top3[idx].organization.slug}`}>
                                 {localizeOrganizationName(top3[idx].organization, locale)}
                               </Link>
                             ) : (
-                              "-"
+                              top3[idx]?.teamNameSnapshot ?? "-"
                             )}
                           </td>
                         ))}

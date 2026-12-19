@@ -385,7 +385,10 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
   const totalTeamSnapshotCount = needsSnapshots
     ? teamResults.reduce((sum, result) => sum + ("legSnapshots" in result ? result.legSnapshots.length : 0), 0)
     : 0;
-  const leadingOrganizations = teamResults.slice(0, 5).map((result) => localizeOrganizationName(result.organization, locale));
+  const leadingOrganizations = teamResults
+    .slice(0, 5)
+    .map((result) => (result.organization ? localizeOrganizationName(result.organization, locale) : (result.teamNameSnapshot ?? "")))
+    .filter(Boolean);
   const selectedRaceUnitDetails =
     activeTab === "race-units" && selectedRaceUnit
       ? await getCachedValue(`competition:detail:${edition.id}:race-unit:${selectedRaceUnit.id}:${competitionScopeVersion}`, COMPETITION_DETAIL_CACHE_TTL_MS, async () =>
@@ -521,8 +524,8 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
     },
     performer: teamResults.slice(0, 10).map((result) => ({
       "@type": "SportsOrganization",
-      name: localizeOrganizationName(result.organization, locale),
-      url: buildLocalizedUrl(locale, `/organizations/${result.organization.slug}`),
+      name: result.organization ? localizeOrganizationName(result.organization, locale) : (result.teamNameSnapshot ?? ""),
+      ...(result.organization ? { url: buildLocalizedUrl(locale, `/organizations/${result.organization.slug}`) } : {}),
     })),
     url: `https://tasukikeifu.com/${locale}/competitions/${edition.slug}`,
   };
@@ -611,17 +614,26 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                   {competitionSummary}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2 text-xs">
-                    {teamResults.slice(0, 5).map((result) => (
-                      <Link
-                        className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-[#0c1117] transition hover:border-[#0c1117] hover:bg-[#0c1117] hover:text-white"
-                        data-analytics-event="competition_to_organization_click"
-                        data-analytics-link-type="competition_header_team"
-                        href={`/${locale}/organizations/${result.organization.slug}`}
-                        key={result.id}
-                      >
-                        {localizeOrganizationName(result.organization, locale)}
-                      </Link>
-                    ))}
+                    {teamResults.slice(0, 5).map((result) =>
+                      result.organization ? (
+                        <Link
+                          className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-[#0c1117] transition hover:border-[#0c1117] hover:bg-[#0c1117] hover:text-white"
+                          data-analytics-event="competition_to_organization_click"
+                          data-analytics-link-type="competition_header_team"
+                          href={`/${locale}/organizations/${result.organization.slug}`}
+                          key={result.id}
+                        >
+                          {localizeOrganizationName(result.organization, locale)}
+                        </Link>
+                      ) : (
+                        <span
+                          className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-[#0c1117]"
+                          key={result.id}
+                        >
+                          {result.teamNameSnapshot ?? dictionary.common.emptyDash}
+                        </span>
+                      ),
+                    )}
                 </div>
                 <div className="mt-4">
                   <ShareBar
@@ -716,17 +728,23 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                             return (
                               <div className={`${teamResultsGridClass} items-center px-3.5 py-3 text-sm transition hover:bg-slate-50/70`} key={result.id}>
                                 <div>
-                                  <Link
-                                    className="font-bold text-[#0c1117] underline-offset-4 hover:underline"
-                                    href={`/${locale}/organizations/${result.organization.slug}`}
-                                  >
-                                    {localizeOrganizationName(result.organization, locale)}
-                                  </Link>
+                                  {result.organization ? (
+                                    <Link
+                                      className="font-bold text-[#0c1117] underline-offset-4 hover:underline"
+                                      href={`/${locale}/organizations/${result.organization.slug}`}
+                                    >
+                                      {localizeOrganizationName(result.organization, locale)}
+                                    </Link>
+                                  ) : (
+                                    <span className="font-bold text-[#0c1117]">
+                                      {result.teamNameSnapshot ?? dictionary.common.emptyDash}
+                                    </span>
+                                  )}
                                   {notes && <p className="mt-1 text-xs text-slate-500">{notes}</p>}
                                 </div>
                                 {!hidesRepresentativeArea ? (
                                   <span className="text-slate-500">
-                                    {formatRepresentativeLabel(result.notes, result.organization.prefecture)}
+                                    {formatRepresentativeLabel(result.notes, result.organization?.prefecture ?? null)}
                                   </span>
                                 ) : null}
                                 <span className="stat-num font-mono font-bold text-[#0c1117]">
@@ -754,9 +772,9 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                     locale={locale}
                     maxLeg={maxSnapshotLeg}
                     teams={teamResults.map((result) => ({
-                      id: result.organization.id,
-                      name: localizeOrganizationName(result.organization, locale),
-                      color: getTasukiTheme(result.organization.nameJa, result.organization.type).primary,
+                      id: result.organization?.id ?? result.id,
+                      name: result.organization ? localizeOrganizationName(result.organization, locale) : (result.teamNameSnapshot ?? dictionary.common.emptyDash),
+                      color: result.organization ? getTasukiTheme(result.organization.nameJa, result.organization.type).primary : "#334155",
                       finalRank: result.finalRank,
                       snapshots: result.legSnapshots.map((s) => ({
                         leg: s.leg,
@@ -788,19 +806,25 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                               key={snapshot.id}
                             >
                               {index === 0 ? (
-                                <Link
-                                  className="font-bold text-[#0c1117] underline-offset-4 hover:underline"
-                                  href={`/${locale}/organizations/${result.organization.slug}`}
-                                >
-                                  {localizeOrganizationName(result.organization, locale)}
-                                </Link>
+                                result.organization ? (
+                                  <Link
+                                    className="font-bold text-[#0c1117] underline-offset-4 hover:underline"
+                                    href={`/${locale}/organizations/${result.organization.slug}`}
+                                  >
+                                    {localizeOrganizationName(result.organization, locale)}
+                                  </Link>
+                                ) : (
+                                  <span className="font-bold text-[#0c1117]">
+                                    {result.teamNameSnapshot ?? dictionary.common.emptyDash}
+                                  </span>
+                                )
                               ) : (
                                 <span className="text-slate-300">{dictionary.common.emptyDash}</span>
                               )}
                               {!hidesRepresentativeArea ? (
                                 <span className={index === 0 ? "text-slate-500" : "text-slate-300"}>
                                   {index === 0
-                                    ? formatRepresentativeLabel(result.notes, result.organization.prefecture)
+                                    ? formatRepresentativeLabel(result.notes, result.organization?.prefecture ?? null)
                                     : dictionary.common.emptyDash}
                                 </span>
                               ) : null}

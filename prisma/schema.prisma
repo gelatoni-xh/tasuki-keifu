@@ -434,7 +434,8 @@ model CompetitionEdition {
 model TeamCompetitionResult {
   id                   String                    @id @default(cuid())
   competitionEditionId String
-  organizationId       String
+  organizationId       String?
+  teamNameSnapshot     String?
   finalRank            Int?
   finalMark            String?
   finalMarkMillis      Int?
@@ -445,7 +446,7 @@ model TeamCompetitionResult {
   updatedAt            DateTime                  @updatedAt
 
   competitionEdition   CompetitionEdition        @relation(fields: [competitionEditionId], references: [id], onDelete: Cascade)
-  organization         Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization         Organization?             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   source               Source?                   @relation(fields: [sourceId], references: [id])
   legSnapshots         TeamCompetitionLegSnapshot[]
 
