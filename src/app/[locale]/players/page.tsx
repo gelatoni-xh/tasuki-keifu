@@ -225,6 +225,9 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
   const paginatedPlayers = await prisma.person.findMany({
     where: playerWhere,
     orderBy: [
+      { personalBests: { _count: "desc" } },
+      { raceResults: { _count: "desc" } },
+      { memberships: { _count: "desc" } },
       { updatedAt: "desc" },
       { displayNameJa: "asc" },
     ],
@@ -291,6 +294,7 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
           </header>
 
           <form
+            key={`${query}|${organizationType}|${organizationSlug}|${hometown}`}
             className="panel"
             action={`/${locale}/players`}
             data-analytics-event={hasActiveFilters ? "players_filter_apply" : "players_search_submit"}

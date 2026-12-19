@@ -152,7 +152,15 @@ export default async function OrganizationComparePage({ params }: Props) {
   if (!data) notFound();
 
   const ui = COMPARE_UI[locale];
-  const otherPairs = FEATURED_COMPARE_PAIRS.filter((p) => p !== pair).slice(0, 6);
+  const isHighSchoolCompare = data.left.type === "high_school" || data.right.type === "high_school";
+  const otherPairs = [...FEATURED_COMPARE_PAIRS]
+    .filter((p) => p !== pair)
+    .sort((leftPair, rightPair) => {
+      const leftMatches = leftPair.includes("high-school") === isHighSchoolCompare ? 0 : 1;
+      const rightMatches = rightPair.includes("high-school") === isHighSchoolCompare ? 0 : 1;
+      return leftMatches - rightMatches;
+    })
+    .slice(0, 6);
   const otherSlugs = Array.from(
     new Set(
       otherPairs.flatMap((p) => {

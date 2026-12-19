@@ -66,6 +66,7 @@ export default async function TasukiGridPage({ params, searchParams }: Props) {
   return (
     <PageShell locale={locale} path="/play/grid" mainClassName="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
       <TasukiGridGame
+        key={practiceSeed ?? "daily"}
         locale={locale}
         puzzle={puzzle}
         shareUrl={buildLocalizedUrl(locale, "/play/grid")}

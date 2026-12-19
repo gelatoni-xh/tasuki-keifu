@@ -30,7 +30,7 @@ const COMPS_DIR_METADATA: Record<
 > = {
   ja: {
     title: "駅伝大会一覧 | 年度・結果・出場選手検索",
-    description: "大会名、年度、届次から駅伝大会を探せる一覧ページです。各大会の結果、出場選手、区間情報、開催日の確認入口として使えます。",
+    description: "大会名、年度、開催回から駅伝大会を探せる一覧ページです。各大会の結果、出場選手、区間情報、開催日の確認入口として使えます。",
     keywords: ["駅伝大会一覧", "駅伝結果", "大会検索", "大会名検索", "年度別大会", "出場選手", "大会記録"],
   },
   zh: {
@@ -225,7 +225,11 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
             </p>
           </header>
 
-          <form action={`/${locale}/competitions`} className="panel">
+          <form
+            key={`${query}|${competitionSlug}`}
+            action={`/${locale}/competitions`}
+            className="panel"
+          >
             <div className="grid gap-3 lg:grid-cols-[1fr_0.85fr_auto_auto]">
               <label className="filter-field">
                 <span className="filter-label">{dictionary.common.search}</span>

@@ -214,12 +214,25 @@ function formatSingleRaceResultNote(
   return trimmed;
 }
 
+const INTERNAL_NOTE_KEY_PATTERN = /^(?:bib|rawTeam|rawName|birthYY|birthYear|sourceRow|rawRank|rawMark|lane|heat|seed|entryId|team|leg)=/i;
+
 export function formatRaceResultNotes(
   notes: string | null | undefined,
   locale: Locale = "ja",
   options: RaceResultNoteFormatOptions = {},
 ) {
-  const rawParts = splitResultNotes(notes);
+  const rawParts = splitResultNotes(notes)
+    .flatMap((part) => {
+      const trimmed = part.trim();
+      if (!trimmed || INTERNAL_NOTE_KEY_PATTERN.test(trimmed)) {
+        return [];
+      }
+      if (/^comment=/i.test(trimmed)) {
+        const value = trimmed.slice("comment=".length).trim();
+        return value ? [value] : [];
+      }
+      return [trimmed];
+    });
   const hasSectionAward = rawParts.includes("区間賞");
   const hasDns = rawParts.includes("DNS");
   const parts = rawParts

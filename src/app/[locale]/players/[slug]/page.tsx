@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import type { Source } from "@prisma/client";
 import { ArrowLeft, ExternalLink, Medal, Network, Timer, UserRound } from "lucide-react";
 import { CareerLineageBar } from "@/components/career-lineage-bar";
+import { PlayerRaceResultsExpander } from "@/components/player-race-results-expander";
 import { RankBadge } from "@/components/rank-badge";
 import { SiteHeader } from "@/components/site-header";
 import { ShareBar } from "@/components/share-bar";
@@ -324,7 +325,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
     notFound();
   }
 
-  const raceResults = await getCachedValue(`player:detail:${player.id}:race-results:${raceResultsPageSize}:${playerScopeVersion}`, PLAYER_DETAIL_CACHE_TTL_MS, async () =>
+  const raceResults = await getCachedValue(`player:detail:${player.id}:race-results:all:${playerScopeVersion}`, PLAYER_DETAIL_CACHE_TTL_MS, async () =>
     prisma.raceResult.findMany({
       where: {
         personId: player.id,
@@ -347,7 +348,6 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
         source: true,
       },
       orderBy: [{ race: { startsAt: "desc" } }, { race: { competitionEdition: { startsOn: "desc" } } }, { race: { leg: "asc" } }],
-      take: raceResultsPageSize,
     }),
   );
   const totalRaceResults = await getCachedValue(`player:detail:${player.id}:race-results-count:${playerScopeVersion}`, PLAYER_DETAIL_CACHE_TTL_MS, async () =>
@@ -886,12 +886,36 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                 <h2 className="text-lg font-bold text-[#0c1117]">{dictionary.players.raceRecord}</h2>
               </div>
               {hasRaceResults ? (
-                <>
-                  {totalRaceResults > sortedRaceResults.length ? (
-                    <p className="mt-4 text-sm text-slate-600">
-                      {interpolate(dictionary.players.recentResultsCount, { total: totalRaceResults, count: sortedRaceResults.length })}
-                    </p>
-                  ) : null}
+                <PlayerRaceResultsExpander
+                  total={totalRaceResults}
+                  initialCount={raceResultsPageSize}
+                  summaryText={interpolate(dictionary.players.recentResultsCount, {
+                    total: totalRaceResults,
+                    count: Math.min(raceResultsPageSize, sortedRaceResults.length),
+                  })}
+                  showAllLabel={
+                    locale === "en"
+                      ? `Show all (${totalRaceResults})`
+                      : locale === "zh"
+                        ? `展开全部 (${totalRaceResults} 条)`
+                        : locale === "zh-Hant"
+                          ? `展開全部 (${totalRaceResults} 筆)`
+                          : locale === "ko"
+                            ? `전체 보기 (${totalRaceResults}건)`
+                            : `すべて表示（全${totalRaceResults}件）`
+                  }
+                  showLessLabel={
+                    locale === "en"
+                      ? `Show latest ${raceResultsPageSize}`
+                      : locale === "zh"
+                        ? `收起至最新 ${raceResultsPageSize} 条`
+                        : locale === "zh-Hant"
+                          ? `收合至最新 ${raceResultsPageSize} 筆`
+                          : locale === "ko"
+                            ? `최신 ${raceResultsPageSize}건만 보기`
+                            : `最新${raceResultsPageSize}件のみ表示`
+                  }
+                >
                   <div className="mt-4 hidden md:block">
                     <div>
                       <div className="grid grid-cols-[0.8fr_1.45fr_1.1fr_0.8fr_0.6fr_1.3fr_1.1fr_1.2fr] rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs font-bold uppercase tracking-[0.05em] text-slate-500">
@@ -905,12 +929,13 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                         <span>{dictionary.players.source}</span>
                       </div>
                       <div className="divide-y divide-black/6">
-                        {sortedRaceResults.map((result) => {
+                        {sortedRaceResults.map((result, index) => {
                           const edition = result.race.competitionEdition;
                           const raceDate = formatDate(result.race.startsAt ?? edition.startsOn);
 
                           return (
                             <div
+                              data-extra-result={index >= raceResultsPageSize ? "true" : undefined}
                               className="grid grid-cols-[0.8fr_1.45fr_1.1fr_0.8fr_0.6fr_1.3fr_1.1fr_1.2fr] items-center px-3.5 py-3 text-sm transition hover:bg-slate-50/70"
                               key={result.id}
                             >
@@ -952,12 +977,16 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                   </div>
 
                   <div className="mt-4 space-y-3 md:hidden">
-                    {sortedRaceResults.map((result) => {
+                    {sortedRaceResults.map((result, index) => {
                       const edition = result.race.competitionEdition;
                       const raceDate = formatDate(result.race.startsAt ?? edition.startsOn);
 
                       return (
-                        <article className="rounded-xl border border-black/8 bg-slate-50 p-4" key={result.id}>
+                        <article
+                          data-extra-result={index >= raceResultsPageSize ? "true" : undefined}
+                          className="rounded-xl border border-black/8 bg-slate-50 p-4"
+                          key={result.id}
+                        >
                           <div className="flex items-start justify-between gap-4">
                             <div>
                               <p className="stat-num font-mono text-xs font-medium text-slate-400">{raceDate || dictionary.common.emptyDash}</p>
@@ -1015,7 +1044,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                       );
                     })}
                   </div>
-                </>
+                </PlayerRaceResultsExpander>
               ) : (
                 <p className="mt-4 text-sm text-slate-600">{dictionary.common.emptyDash}</p>
               )}

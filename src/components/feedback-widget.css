@@ -40,6 +40,7 @@
   border-radius: 20px;
   width: min(580px, calc(100vw - 24px));
   max-height: calc(100dvh - 32px);
+  overflow: hidden;
   background: #ffffff;
   color: #0c1117;
   margin: auto;
@@ -50,8 +51,10 @@
   backdrop-filter: blur(4px);
 }
 .feedback-panel {
-  padding: 26px;
-  overflow: auto;
+  padding: 20px 24px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
 }
 .feedback-panel header {
   display: flex;
@@ -96,7 +99,7 @@
   line-height: 1.8;
 }
 .feedback-intro {
-  margin: 16px 0 20px;
+  margin: 12px 0 14px;
 }
 .feedback-panel fieldset {
   border: 0;
@@ -108,7 +111,7 @@
   display: block;
   font-size: 12px;
   font-weight: 600;
-  margin: 0 0 15px;
+  margin: 0 0 11px;
   color: #334155;
 }
 .feedback-panel label > span {
@@ -123,13 +126,17 @@
   border: 1px solid #dbe2ea;
   border-radius: 10px;
   background: #f8fafc;
-  padding: 10px 12px;
+  padding: 8px 12px;
   color: #0c1117;
   font: inherit;
   font-size: 13px;
   font-weight: 400;
-  margin-top: 6px;
-  line-height: 1.5;
+  margin-top: 5px;
+  line-height: 1.45;
+}
+.feedback-panel select {
+  display: inline-block;
+  min-height: 40px;
 }
 .feedback-panel select:focus,
 .feedback-panel textarea:focus,
