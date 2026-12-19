@@ -156,7 +156,12 @@ export default async function OrganizationComparePage({ params }: Props) {
     ? await prisma.organization.findMany({
         where: {
           type: "university",
-          OR: [{ memberships: { some: {} } }, { teamCompetitionResults: { some: {} } }],
+          teamCompetitionResults: {
+            some: {
+              finalRank: { not: null },
+              competitionEdition: { isListed: true },
+            },
+          },
         },
         select: {
           slug: true,
@@ -165,14 +170,16 @@ export default async function OrganizationComparePage({ params }: Props) {
           nameRoman: true,
           nameZh: true,
           nameEn: true,
-          _count: { select: { memberships: true, teamCompetitionResults: true } },
+          _count: { select: { teamCompetitionResults: true } },
         },
-        orderBy: [{ teamCompetitionResults: { _count: "desc" } }, { memberships: { _count: "desc" } }],
-        take: 80,
+        orderBy: [{ teamCompetitionResults: { _count: "desc" } }, { nameJa: "asc" }],
+        take: 40,
       })
     : [];
   const universitySelectorMap = new Map(
-    universityOptionsRaw.map((org) => [org.slug, { slug: org.slug, label: localizeOrganizationName(org, locale) }]),
+    universityOptionsRaw
+      .filter((org) => org._count.teamCompetitionResults >= 3)
+      .map((org) => [org.slug, { slug: org.slug, label: localizeOrganizationName(org, locale) }]),
   );
   if (isUniversityCompare) {
     if (!universitySelectorMap.has(data.left.slug)) {
@@ -260,9 +267,6 @@ export default async function OrganizationComparePage({ params }: Props) {
                   <span>
                     {ui.h2hWins} <strong className="stat-num ml-1 font-mono text-xl font-extrabold text-[#0c1117]">{data.leftWins}</strong>
                   </span>
-                  <span>
-                    {ui.athletes} <strong className="stat-num ml-1 font-mono text-sm font-bold text-slate-700">{data.left._count.memberships}</strong>
-                  </span>
                 </div>
               </Link>
 
@@ -275,9 +279,6 @@ export default async function OrganizationComparePage({ params }: Props) {
                 <div className="mt-3 flex items-baseline gap-5 text-xs text-slate-500">
                   <span>
                     {ui.h2hWins} <strong className="stat-num ml-1 font-mono text-xl font-extrabold text-[#0c1117]">{data.rightWins}</strong>
-                  </span>
-                  <span>
-                    {ui.athletes} <strong className="stat-num ml-1 font-mono text-sm font-bold text-slate-700">{data.right._count.memberships}</strong>
                   </span>
                 </div>
               </Link>
