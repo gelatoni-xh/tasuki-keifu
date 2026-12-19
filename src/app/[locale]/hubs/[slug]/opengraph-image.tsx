@@ -46,8 +46,8 @@ export default async function HubOgImage({
               ? "Seeded Top 10 · Qualifier Advancers · Leg 1–10 Records"
               : "シード10校 · 第103回予選会通過校 · 1〜10区歴代記録";
     pills = data.seededTeams.slice(0, 5).map((row) => ({
-      name: `${row.finalRank}. ${localizeOrganizationName(row.organization, locale)}`,
-      color: getTasukiTheme(row.organization.nameJa, row.organization.type).primary,
+      name: `${row.finalRank}. ${row.organization ? localizeOrganizationName(row.organization, locale) : (row.teamNameSnapshot ?? "")}`,
+      color: row.organization ? getTasukiTheme(row.organization.nameJa, row.organization.type).primary : "#334155",
     }));
   } else if (isSeoHubSlug(slug) && slug === "new-year-ekiden-2027") {
     const data = await getNewYearEkiden2027HubData();
@@ -73,8 +73,8 @@ export default async function HubOgImage({
               ? "37 Corporate Teams · University Pipeline · Top-7 Avg PB"
               : "全国6地区 37チーム · 出身大学ランキング · 上位7人平均PB";
     pills = data.top8Teams.slice(0, 5).map((row) => ({
-      name: `${row.finalRank}. ${localizeOrganizationName(row.organization, locale)}`,
-      color: getTasukiTheme(row.organization.nameJa, row.organization.type).primary,
+      name: `${row.finalRank}. ${row.organization ? localizeOrganizationName(row.organization, locale) : (row.teamNameSnapshot ?? "")}`,
+      color: row.organization ? getTasukiTheme(row.organization.nameJa, row.organization.type).primary : "#334155",
     }));
   }
 

@@ -352,9 +352,13 @@ export default async function SeoHubPage({ params }: Props) {
                     <tr key={row.id}>
                       <td className="py-2.5 pr-3 font-semibold tabular-nums">{row.finalRank}</td>
                       <td className="py-2.5 pr-3">
-                        <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
-                          {localizeOrganizationName(row.organization, locale)}
-                        </Link>
+                        {row.organization ? (
+                          <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
+                            {localizeOrganizationName(row.organization, locale)}
+                          </Link>
+                        ) : (
+                          <span className="font-semibold text-[#0c1117]">{row.teamNameSnapshot ?? "-"}</span>
+                        )}
                       </td>
                       <td className="py-2.5 text-right font-mono text-xs tabular-nums text-slate-600">{row.finalMark ?? "-"}</td>
                     </tr>
@@ -378,9 +382,13 @@ export default async function SeoHubPage({ params }: Props) {
                     <tr key={row.id}>
                       <td className="py-2.5 pr-3 font-semibold tabular-nums">{row.finalRank}</td>
                       <td className="py-2.5 pr-3">
-                        <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
-                          {localizeOrganizationName(row.organization, locale)}
-                        </Link>
+                        {row.organization ? (
+                          <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
+                            {localizeOrganizationName(row.organization, locale)}
+                          </Link>
+                        ) : (
+                          <span className="font-semibold text-[#0c1117]">{row.teamNameSnapshot ?? "-"}</span>
+                        )}
                       </td>
                       <td className="py-2.5 text-right font-mono text-xs tabular-nums text-slate-600">{row.finalMark ?? "-"}</td>
                     </tr>
@@ -582,9 +590,13 @@ export default async function SeoHubPage({ params }: Props) {
                   <tr key={row.id}>
                     <td className="py-2.5 pr-3 font-semibold tabular-nums">{row.finalRank}</td>
                     <td className="py-2.5 pr-3">
-                      <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
-                        {localizeOrganizationName(row.organization, locale)}
-                      </Link>
+                      {row.organization ? (
+                        <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
+                          {localizeOrganizationName(row.organization, locale)}
+                        </Link>
+                      ) : (
+                        <span className="font-semibold text-[#0c1117]">{row.teamNameSnapshot ?? "-"}</span>
+                      )}
                     </td>
                     <td className="py-2.5 text-right font-mono text-xs tabular-nums text-slate-600">{row.finalMark ?? "-"}</td>
                   </tr>
