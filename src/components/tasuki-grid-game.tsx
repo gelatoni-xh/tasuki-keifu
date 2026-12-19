@@ -16,6 +16,7 @@ type SolvedCell = {
   displayNameRoman: string | null;
   primaryColor: string;
   pb10000Mark: string | null;
+  matchedHighlight?: string | null;
 };
 
 type SearchCandidate = {
@@ -394,6 +395,9 @@ export function TasukiGridGame({
       if (!res.ok) return;
       const data = (await res.json()) as {
         correct: boolean;
+        rowMatched?: boolean;
+        colMatched?: boolean;
+        matchedHighlight?: string | null;
         person: {
           id: string;
           slug: string;
@@ -420,6 +424,7 @@ export function TasukiGridGame({
                   displayNameRoman: data.person.displayNameRoman,
                   primaryColor: data.person.primaryColor,
                   pb10000Mark: data.person.pb10000Mark,
+                  matchedHighlight: data.matchedHighlight ?? null,
                 }
               : cell,
           ),
@@ -433,7 +438,16 @@ export function TasukiGridGame({
           setFinished(true);
         }
       } else {
-        setFeedback(c.wrongGuess(localizePersonName(data.person, locale)));
+        const personLabel = localizePersonName(data.person, locale);
+        const rowLabel = labelFor(puzzle.rows[activeCell.row], locale);
+        const colLabel = labelFor(puzzle.cols[activeCell.col], locale);
+        if (typeof data.rowMatched === "boolean" && typeof data.colMatched === "boolean") {
+          const rowMark = data.rowMatched ? "○" : "✕";
+          const colMark = data.colMatched ? "○" : "✕";
+          setFeedback(`${personLabel}：${rowLabel} ${rowMark} / ${colLabel} ${colMark}`);
+        } else {
+          setFeedback(c.wrongGuess(personLabel));
+        }
         if (nextGuesses === 0) {
           setFinished(true);
           setActiveCell(null);
@@ -613,9 +627,9 @@ export function TasukiGridGame({
                         <span className="mt-1.5 text-xs font-extrabold text-[#0c1117] group-hover:underline sm:text-sm">
                           {localizePersonName(solved, locale)}
                         </span>
-                        {solved.pb10000Mark ? (
+                        {solved.matchedHighlight || solved.pb10000Mark ? (
                           <span className="mt-0.5 font-mono text-[10px] font-semibold text-emerald-800">
-                            10000m {solved.pb10000Mark}
+                            {solved.matchedHighlight ?? `10000m ${solved.pb10000Mark}`}
                           </span>
                         ) : null}
                       </Link>

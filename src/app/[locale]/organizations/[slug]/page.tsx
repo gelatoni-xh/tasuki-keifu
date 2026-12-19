@@ -2,7 +2,8 @@ import { localizeJapanPrefecture } from "@/lib/japan-prefectures";
 import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink, Medal, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, GitBranch, Medal } from "lucide-react";
+import { OrganizationMembersPanel, type OrganizationMemberItem } from "@/components/organization-members-panel";
 import { RankBadge } from "@/components/rank-badge";
 import { SiteHeader } from "@/components/site-header";
 import { ShareBar } from "@/components/share-bar";
@@ -10,7 +11,7 @@ import { prisma } from "@/lib/prisma";
 import { getTasukiTheme, localizeTasukiMotif } from "@/lib/tasuki-colors";
 import { formatDate, formatMembershipRole, formatOrganizationType, formatRaceMark, formatRankWithNotes } from "@/lib/format";
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
-import { groupMembershipsByRole, isCurrentMembership, isMembershipPeriodUnknown } from "@/lib/membership";
+import { isCurrentMembership, isMembershipPeriodUnknown } from "@/lib/membership";
 import { shouldIndexOrganizationPage } from "@/lib/seo";
 import { localizeCompetitionEditionName, localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
 import { buildLocalizedOrganizationSeo } from "@/lib/seo-copy";
@@ -200,9 +201,6 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
   const formerMemberships = organization.memberships.filter(
     (membership) => !unknownIds.has(membership.id) && !currentIds.has(membership.id),
   );
-  const currentByRole = groupMembershipsByRole(currentMemberships);
-  const formerByRole = groupMembershipsByRole(formerMemberships);
-  const unknownByRole = groupMembershipsByRole(unknownMemberships);
   const ekidenResults = organization.teamCompetitionResults.filter((result) =>
     result.competitionEdition.competition.type?.includes("ekiden"),
   );
@@ -222,17 +220,6 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
 
     return `${start} - ${end}`;
   };
-
-  const membershipSections = [
-    { key: "athlete", label: formatMembershipRole("athlete", locale), current: currentByRole.athlete, former: formerByRole.athlete },
-    { key: "coach", label: formatMembershipRole("coach", locale), current: currentByRole.coach, former: formerByRole.coach },
-    { key: "staff", label: formatMembershipRole("staff", locale), current: currentByRole.staff, former: formerByRole.staff },
-  ];
-  const unknownMembershipSections = [
-    { key: "athlete", label: formatMembershipRole("athlete", locale), items: unknownByRole.athlete },
-    { key: "coach", label: formatMembershipRole("coach", locale), items: unknownByRole.coach },
-    { key: "staff", label: formatMembershipRole("staff", locale), items: unknownByRole.staff },
-  ];
   const highlightedEditions = ekidenResults.slice(0, 5).map((result) => localizeCompetitionEditionName(result.competitionEdition, locale));
   const highlightedPeople = organization.memberships
     .slice(0, 8)
@@ -333,6 +320,201 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
       },
     ],
   };
+
+  const personIds = Array.from(new Set(organization.memberships.map((m) => m.personId)));
+  const pipelineTargetTypes: Array<{
+    type: "high_school" | "university" | "corporate_team";
+    title: Record<string, string>;
+  }> =
+    organization.type === "high_school"
+      ? [
+          {
+            type: "university",
+            title: { ja: "主な進学先大学", zh: "主要升学大学", "zh-Hant": "主要升學大學", en: "Top University Destinations", ko: "주요 진학 대학" },
+          },
+          {
+            type: "corporate_team",
+            title: { ja: "主な実業団進路", zh: "主要实业团去向", "zh-Hant": "主要實業團去向", en: "Top Corporate Teams", ko: "주요 실업팀 진로" },
+          },
+        ]
+      : organization.type === "university"
+        ? [
+            {
+              type: "high_school",
+              title: { ja: "主な出身高校", zh: "主要出身高中", "zh-Hant": "主要出身高中", en: "Top Feeder High Schools", ko: "주요 출신 고교" },
+            },
+            {
+              type: "corporate_team",
+              title: { ja: "主な実業団進路", zh: "主要实业团去向", "zh-Hant": "主要實業團去向", en: "Top Corporate Destinations", ko: "주요 실업팀 진로" },
+            },
+          ]
+        : organization.type === "corporate_team"
+          ? [
+              {
+                type: "university",
+                title: { ja: "主な出身大学", zh: "主要出身大学", "zh-Hant": "主要出身大學", en: "Top Feeder Universities", ko: "주요 출신 대학" },
+              },
+              {
+                type: "high_school",
+                title: { ja: "主な出身高校", zh: "主要出身高中", "zh-Hant": "主要出身高中", en: "Top Feeder High Schools", ko: "주요 출신 고교" },
+              },
+            ]
+          : [];
+
+  const relatedMemberships =
+    personIds.length > 0 && pipelineTargetTypes.length > 0
+      ? await prisma.membership.findMany({
+          where: {
+            personId: { in: personIds },
+            organizationId: { not: organization.id },
+            organization: { type: { in: pipelineTargetTypes.map((item) => item.type) } },
+          },
+          select: {
+            personId: true,
+            organization: {
+              select: {
+                id: true,
+                slug: true,
+                nameJa: true,
+                nameKana: true,
+                nameRoman: true,
+                nameZh: true,
+                nameEn: true,
+                shortName: true,
+                type: true,
+              },
+            },
+          },
+        })
+      : [];
+
+  const pipelineGroups = pipelineTargetTypes
+    .map((group) => {
+      const countsByOrg = new Map<
+        string,
+        { org: (typeof relatedMemberships)[number]["organization"]; people: Set<string> }
+      >();
+      for (const row of relatedMemberships) {
+        if (row.organization.type !== group.type) continue;
+        const entry = countsByOrg.get(row.organization.id) ?? {
+          org: row.organization,
+          people: new Set<string>(),
+        };
+        entry.people.add(row.personId);
+        countsByOrg.set(row.organization.id, entry);
+      }
+      const items = [...countsByOrg.values()]
+        .map((entry) => ({
+          org: entry.org,
+          count: entry.people.size,
+        }))
+        .sort((a, b) => b.count - a.count || a.org.nameJa.localeCompare(b.org.nameJa, "ja"))
+        .slice(0, 5);
+      return {
+        type: group.type,
+        title: group.title[locale] ?? group.title.ja,
+        items,
+      };
+    })
+    .filter((group) => group.items.length > 0);
+
+  const memberPanelTabs = [
+    {
+      key: "current" as const,
+      label: dictionary.organizations.currentPeople,
+      items: currentMemberships.map<OrganizationMemberItem>((membership) => {
+        const name = localizePersonName(membership.person, locale);
+        return {
+          id: membership.id,
+          slug: membership.person.slug,
+          name,
+          searchText: [
+            name,
+            membership.person.displayNameJa,
+            membership.person.displayNameKana,
+            membership.person.displayNameRoman,
+            membership.person.displayNameZh,
+            membership.person.displayNameEn,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase(),
+          roleLabel: formatMembershipRole(membership.role, locale),
+          period: formatMembershipSummary(
+            membership.startDate,
+            membership.startYear,
+            membership.endDate,
+            membership.endYear,
+            membership.endState,
+            false,
+          ),
+          linkType: "organization_current_player",
+        };
+      }),
+    },
+    {
+      key: "former" as const,
+      label: dictionary.organizations.formerPeople,
+      items: formerMemberships.map<OrganizationMemberItem>((membership) => {
+        const name = localizePersonName(membership.person, locale);
+        return {
+          id: membership.id,
+          slug: membership.person.slug,
+          name,
+          searchText: [
+            name,
+            membership.person.displayNameJa,
+            membership.person.displayNameKana,
+            membership.person.displayNameRoman,
+            membership.person.displayNameZh,
+            membership.person.displayNameEn,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase(),
+          roleLabel: formatMembershipRole(membership.role, locale),
+          period: formatMembershipSummary(
+            membership.startDate,
+            membership.startYear,
+            membership.endDate,
+            membership.endYear,
+            membership.endState,
+            true,
+          ),
+          linkType: "organization_former_player",
+        };
+      }),
+    },
+    {
+      key: "unknown" as const,
+      label: dictionary.organizations.unknownPeriodPeople,
+      items: unknownMemberships.map<OrganizationMemberItem>((membership) => {
+        const name = localizePersonName(membership.person, locale);
+        return {
+          id: membership.id,
+          slug: membership.person.slug,
+          name,
+          searchText: [
+            name,
+            membership.person.displayNameJa,
+            membership.person.displayNameKana,
+            membership.person.displayNameRoman,
+            membership.person.displayNameZh,
+            membership.person.displayNameEn,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase(),
+          roleLabel: formatMembershipRole(membership.role, locale),
+          period:
+            membership.startYear != null
+              ? `${membership.startYear} - ?`
+              : dictionary.organizations.unknownPeriodLabel,
+          linkType: "organization_unknown_period_player",
+        };
+      }),
+    },
+  ];
 
   const tasukiTheme = getTasukiTheme(organization.nameJa, organization.type);
 
@@ -465,99 +647,108 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
             </div>
           </header>
 
-          <section className="grid gap-6 lg:grid-cols-2">
-            {[
-              {
-                key: "current",
-                title: dictionary.organizations.currentPeople,
-                hasItems: currentMemberships.length > 0,
-                groups: membershipSections.map((s) => ({ key: s.key, label: s.label, items: s.current })),
-                linkType: "organization_current_player",
-                isFormer: false,
-              },
-              {
-                key: "former",
-                title: dictionary.organizations.formerPeople,
-                hasItems: formerMemberships.length > 0,
-                groups: membershipSections.map((s) => ({ key: s.key, label: s.label, items: s.former })),
-                linkType: "organization_former_player",
-                isFormer: true,
-              },
-            ].map((panel) => (
-              <div key={panel.key} className="panel">
-                <div className="flex items-center gap-2 border-b border-black/8 pb-3">
-                  <Users className="h-4 w-4 text-slate-600" aria-hidden="true" />
-                  <h2 className="text-lg font-bold text-[#0c1117]">{panel.title}</h2>
-                </div>
-                {panel.hasItems ? (
-                  <div className="mt-4 space-y-5">
-                    {panel.groups.map((section) =>
-                      section.items.length > 0 ? (
-                        <div key={section.key}>
-                          <h3 className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
-                            {section.label}
-                          </h3>
-                          <div className="mt-2 divide-y divide-black/6">
-                            {section.items.map((membership) => (
-                              <Link
-                                className="grid gap-2 rounded-lg px-2 py-3 text-sm transition hover:bg-slate-50 sm:grid-cols-[1fr_auto]"
-                                data-analytics-event="player_profile_view"
-                                data-analytics-link-type={panel.linkType}
-                                href={`/${locale}/players/${membership.person.slug}`}
-                                key={membership.id}
-                              >
-                                <span className="font-bold text-[#0c1117]">{localizePersonName(membership.person, locale)}</span>
-                                <span className="stat-num font-mono text-xs text-slate-500">
-                                  {formatMembershipSummary(membership.startDate, membership.startYear, membership.endDate, membership.endYear, membership.endState, panel.isFormer)}
-                                </span>
-                              </Link>
-                            ))}
-                          </div>
-                        </div>
-                      ) : null,
-                    )}
-                  </div>
-                ) : (
-                  <p className="mt-4 text-sm text-slate-600">{dictionary.organizations.emptyPeople}</p>
-                )}
-              </div>
-            ))}
-          </section>
-
-          {unknownMemberships.length > 0 ? (
+          {pipelineGroups.length > 0 ? (
             <section className="panel">
-              <h2 className="text-lg font-bold text-[#0c1117]">{dictionary.organizations.unknownPeriodPeople}</h2>
-              <div className="mt-4 space-y-5">
-                {unknownMembershipSections.map((section) =>
-                  section.items.length > 0 ? (
-                    <div key={section.key}>
-                      <h3 className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-[#0c1117]">
-                        {section.label}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/8 pb-3">
+                <div className="flex items-center gap-2">
+                  <GitBranch className="h-4 w-4 text-slate-600" aria-hidden="true" />
+                  <h2 className="text-lg font-bold text-[#0c1117]">
+                    {locale === "en"
+                      ? "Lineage & Talent Pipeline"
+                      : locale === "zh"
+                        ? "系谱流向（升学 / 来源）"
+                        : locale === "zh-Hant"
+                          ? "系譜流向（升學 / 來源）"
+                          : locale === "ko"
+                            ? "계보 및 진로 파이프라인"
+                            : "進路マップ・出身系譜"}
+                  </h2>
+                </div>
+                <Link
+                  href={`/${locale}/relations-lab`}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 transition hover:text-[#0c1117]"
+                >
+                  {dictionary.relationsLab.title}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+              <div className={`mt-4 grid gap-6 ${pipelineGroups.length > 1 ? "md:grid-cols-2" : ""}`}>
+                {pipelineGroups.map((group) => {
+                  const maxCount = Math.max(1, ...group.items.map((item) => item.count));
+                  return (
+                    <div key={group.type} className="space-y-3">
+                      <h3 className="font-mono text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
+                        {group.title}
                       </h3>
-                      <div className="mt-2 divide-y divide-black/6">
-                        {section.items.map((membership) => (
-                          <Link
-                            className="grid gap-2 rounded-lg px-2 py-3 text-sm transition hover:bg-slate-100 hover:text-[#0c1117] sm:grid-cols-[1fr_auto]"
-                            data-analytics-event="player_profile_view"
-                            data-analytics-link-type="organization_unknown_period_player"
-                            href={`/${locale}/players/${membership.person.slug}`}
-                            key={membership.id}
-                          >
-                            <span className="font-bold text-[#0c1117]">{localizePersonName(membership.person, locale)}</span>
-                            <span className="stat-num font-mono text-xs text-slate-500">
-                              {membership.startYear != null
-                                ? `${membership.startYear} - ?`
-                                : dictionary.organizations.unknownPeriodLabel}
-                            </span>
-                          </Link>
-                        ))}
+                      <div className="space-y-2.5">
+                        {group.items.map((item) => {
+                          const itemTheme = getTasukiTheme(item.org.nameJa, item.org.type);
+                          const widthPct = Math.max(10, Math.round((item.count / maxCount) * 100));
+                          return (
+                            <Link
+                              key={item.org.id}
+                              href={`/${locale}/organizations/${item.org.slug}`}
+                              className="group block rounded-xl border border-slate-200/70 bg-slate-50/50 px-3.5 py-2.5 transition hover:border-[#0c1117] hover:bg-white"
+                            >
+                              <div className="flex items-center justify-between gap-2 text-sm">
+                                <span className="flex items-center gap-2 font-bold text-[#0c1117] group-hover:underline">
+                                  <span
+                                    className="inline-block h-2.5 w-2.5 shrink-0 -skew-x-12 rounded-[1px]"
+                                    style={{ backgroundColor: itemTheme.primary }}
+                                    aria-hidden="true"
+                                  />
+                                  <span className="truncate">{localizeOrganizationName(item.org, locale)}</span>
+                                </span>
+                                <span className="stat-num shrink-0 font-mono text-xs font-bold text-slate-600">
+                                  {interpolate(dictionary.relationsLab.peopleCount, { count: item.count })}
+                                </span>
+                              </div>
+                              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/70">
+                                <div
+                                  className="h-full rounded-full transition-all"
+                                  style={{ width: `${widthPct}%`, backgroundColor: itemTheme.primary }}
+                                />
+                              </div>
+                            </Link>
+                          );
+                        })}
                       </div>
                     </div>
-                  ) : null,
-                )}
+                  );
+                })}
               </div>
             </section>
           ) : null}
+
+          <OrganizationMembersPanel
+            locale={locale}
+            tabs={memberPanelTabs}
+            searchPlaceholder={dictionary.common.searchPlaceholder}
+            emptyText={dictionary.organizations.emptyPeople}
+            noMatchText={dictionary.common.noResultsHint}
+            showAllLabelTemplate={
+              locale === "en"
+                ? "Show all ({count})"
+                : locale === "zh"
+                  ? "展开全部 ({count} 人)"
+                  : locale === "zh-Hant"
+                    ? "展開全部 ({count} 人)"
+                    : locale === "ko"
+                      ? "전체 보기 ({count}명)"
+                      : "すべて表示（全{count}人）"
+            }
+            showLessLabel={
+              locale === "en"
+                ? "Show fewer"
+                : locale === "zh"
+                  ? "收起列表"
+                  : locale === "zh-Hant"
+                    ? "收合列表"
+                    : locale === "ko"
+                      ? "접기"
+                      : "一部のみ表示"
+            }
+          />
 
           <section className="panel">
             <div className="flex items-center gap-2 border-b border-black/8 pb-3">
