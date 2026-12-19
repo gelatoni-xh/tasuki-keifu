@@ -12,7 +12,7 @@ type RankedEdition<Organization extends { slug: string; nameJa: string }> = {
   teamCompetitionResults: Array<{
     finalRank: number | null;
     notes: string | null;
-    organization: Organization;
+    organization: Organization | null;
   }>;
 };
 
@@ -20,7 +20,7 @@ export function rankFeaturedTeams<Organization extends { slug: string; nameJa: s
   const teams = new Map<string, { organization: Organization; points: number; ranks: number[] }>();
   editions.forEach((edition, index) => {
     edition.teamCompetitionResults.forEach(({ finalRank, notes, organization }) => {
-      if (!finalRank || finalRank < 1 || finalRank > 5 || notes?.split("/").some((token) => token.trim() === "OP")) return;
+      if (!organization || !finalRank || finalRank < 1 || finalRank > 5 || notes?.split("/").some((token) => token.trim() === "OP")) return;
       const team = teams.get(organization.slug) ?? {
         organization,
         points: 0,
