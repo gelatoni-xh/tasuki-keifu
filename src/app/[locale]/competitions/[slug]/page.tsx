@@ -826,26 +826,63 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                 <h2 className="text-xl font-extrabold text-[#0c1117]">{dictionary.competitions.raceUnits}</h2>
                 {sortedRaces.length > 0 ? (
                   <>
-                    <nav className="rounded-2xl border border-slate-200/80 bg-white p-2 shadow-2xs" aria-label={dictionary.competitions.raceUnits}>
-                      <div className="flex flex-wrap gap-1.5">
-                        {sortedRaces.map((race) => {
-                          const isActiveRace = selectedRaceUnit?.id === race.id;
+                    <nav className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-2xs" aria-label={dictionary.competitions.raceUnits}>
+                      {!isEkidenCompetition && sortedRaces.length > 10 && new Set(sortedRaces.map((r) => r.discipline)).size > 1 ? (
+                        <div className="space-y-3">
+                          {Array.from(
+                            sortedRaces.reduce((groups, race) => {
+                              const list = groups.get(race.discipline) ?? [];
+                              list.push(race);
+                              groups.set(race.discipline, list);
+                              return groups;
+                            }, new Map<typeof sortedRaces[number]["discipline"], typeof sortedRaces>()),
+                          ).map(([discipline, races]) => (
+                            <div key={discipline} className="space-y-1.5">
+                              <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                {formatDiscipline(discipline, locale)}
+                              </p>
+                              <div className="flex flex-wrap gap-2">
+                                {races.map((race) => {
+                                  const isActiveRace = selectedRaceUnit?.id === race.id;
+                                  return (
+                                    <Link
+                                      key={race.id}
+                                      className={`rounded-xl border px-3.5 py-1.5 text-sm font-bold transition ${
+                                        isActiveRace
+                                          ? "border-[#0c1117] bg-[#0c1117] text-white shadow-xs"
+                                          : "border-slate-200 bg-slate-50/80 text-slate-700 hover:border-slate-400 hover:bg-white hover:text-[#0c1117]"
+                                      }`}
+                                      href={buildCompetitionEditionHref("race-units", race.slug)}
+                                    >
+                                      {localizeRaceName(race.name, locale)}
+                                    </Link>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap gap-2">
+                          {sortedRaces.map((race) => {
+                            const isActiveRace = selectedRaceUnit?.id === race.id;
 
-                          return (
-                            <Link
-                              key={race.id}
-                              className={`rounded-xl px-3.5 py-2 text-sm font-bold transition ${
-                                isActiveRace
-                                  ? "bg-[#0c1117] text-white shadow-xs"
-                                  : "text-slate-600 hover:bg-slate-100 hover:text-[#0c1117]"
-                              }`}
-                              href={buildCompetitionEditionHref("race-units", race.slug)}
-                            >
-                              {localizeRaceName(race.name, locale)}
-                            </Link>
-                          );
-                        })}
-                      </div>
+                            return (
+                              <Link
+                                key={race.id}
+                                className={`rounded-xl border px-3.5 py-1.5 text-sm font-bold transition ${
+                                  isActiveRace
+                                    ? "border-[#0c1117] bg-[#0c1117] text-white shadow-xs"
+                                    : "border-slate-200 bg-slate-50/80 text-slate-700 hover:border-slate-400 hover:bg-white hover:text-[#0c1117]"
+                                }`}
+                                href={buildCompetitionEditionHref("race-units", race.slug)}
+                              >
+                                {localizeRaceName(race.name, locale)}
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
                     </nav>
 
                     {selectedRaceUnit ? (

@@ -95,6 +95,57 @@ const CHART_COPY: Record<
   },
 };
 
+const FALLBACK_PALETTE = [
+  "#2563eb", // blue
+  "#dc2626", // red
+  "#16a34a", // green
+  "#d97706", // amber
+  "#9333ea", // purple
+  "#0891b2", // cyan
+  "#e11d48", // rose
+  "#4f46e5", // indigo
+  "#059669", // emerald
+  "#ea580c", // orange
+  "#7c3aed", // violet
+  "#0284c7", // sky
+  "#be123c", // crimson
+  "#65a30d", // lime
+  "#c026d3", // fuchsia
+  "#0d9488", // teal
+];
+
+const GENERIC_DEFAULT_COLORS = new Set([
+  "#334155",
+  "#1e293b",
+  "#0f172a",
+  "#0c1117",
+  "#475569",
+]);
+
+function assignChartColors(teams: EkidenRankSeriesTeam[]): EkidenRankSeriesTeam[] {
+  const used = new Set<string>();
+  let paletteIdx = 0;
+
+  return teams.map((team) => {
+    const normalized = team.color.trim().toLowerCase();
+    if (!GENERIC_DEFAULT_COLORS.has(normalized) && !used.has(normalized)) {
+      used.add(normalized);
+      return team;
+    }
+
+    let picked = FALLBACK_PALETTE[paletteIdx % FALLBACK_PALETTE.length];
+    let tries = 0;
+    while (used.has(picked) && tries < FALLBACK_PALETTE.length) {
+      paletteIdx += 1;
+      picked = FALLBACK_PALETTE[paletteIdx % FALLBACK_PALETTE.length];
+      tries += 1;
+    }
+    paletteIdx += 1;
+    used.add(picked);
+    return { ...team, color: picked };
+  });
+}
+
 export function EkidenRankProgressionChart({
   locale,
   maxLeg,
@@ -103,9 +154,11 @@ export function EkidenRankProgressionChart({
   const copy = CHART_COPY[locale] ?? CHART_COPY.ja;
   const sortedTeams = useMemo(
     () =>
-      [...teams]
-        .filter((team) => team.snapshots.some((s) => s.rank !== null))
-        .sort((a, b) => (a.finalRank ?? 999) - (b.finalRank ?? 999)),
+      assignChartColors(
+        [...teams]
+          .filter((team) => team.snapshots.some((s) => s.rank !== null))
+          .sort((a, b) => (a.finalRank ?? 999) - (b.finalRank ?? 999)),
+      ),
     [teams],
   );
 
