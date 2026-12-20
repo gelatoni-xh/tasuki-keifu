@@ -1,4 +1,4 @@
-import type { Membership, MembershipRole, Organization, Race, RaceResult } from "@prisma/client";
+import type { Membership, MembershipRole, Organization, OrganizationType, Race, RaceResult } from "@prisma/client";
 import type { Locale } from "@/lib/i18n";
 import { getDictionary } from "@/lib/i18n";
 
@@ -138,11 +138,103 @@ export function groupMembershipsByRole<T extends Pick<Membership, "role">>(membe
   };
 }
 
+export type SchoolOrganizationType = "junior_high_school" | "high_school" | "university";
+
+export function isSchoolOrganizationType(type: OrganizationType): type is SchoolOrganizationType {
+  return type === "junior_high_school" || type === "high_school" || type === "university";
+}
+
 function getAcademicYearStartYear(date: Date) {
   const month = date.getUTCMonth() + 1;
   const year = date.getUTCFullYear();
 
   return month >= 4 ? year : year - 1;
+}
+
+export function inferSchoolEnrollmentYear(
+  membership: Pick<Membership, "startDate" | "startYear"> | null,
+) {
+  if (!membership) {
+    return null;
+  }
+
+  if (membership.startDate) {
+    return getAcademicYearStartYear(membership.startDate);
+  }
+
+  return membership.startYear ?? null;
+}
+
+export function inferCurrentSchoolGrade(
+  membership:
+    | (Pick<Membership, "startDate" | "endDate" | "endState"> &
+        Partial<Pick<Membership, "startYear" | "endYear" | "role">>)
+    | null,
+  organizationType: OrganizationType,
+  now = new Date(),
+) {
+  if (!membership || !isSchoolOrganizationType(organizationType) || membership.endState === "ended") {
+    return null;
+  }
+
+  if (membership.role && membership.role !== "athlete") {
+    return null;
+  }
+
+  const currentAcademicYear = getAcademicYearStartYear(now);
+  let startAcademicYear: number | null = null;
+
+  if (membership.startDate) {
+    const startsBeforeNow = membership.startDate <= now;
+    const hasNotEnded = !membership.endDate || membership.endDate >= now;
+    if (!startsBeforeNow || !hasNotEnded) {
+      return null;
+    }
+    startAcademicYear = getAcademicYearStartYear(membership.startDate);
+  } else if (membership.startYear != null) {
+    const startsBeforeNow = membership.startYear <= currentAcademicYear;
+    const hasNotEnded = membership.endYear == null || membership.endYear >= currentAcademicYear;
+    if (!startsBeforeNow || !hasNotEnded) {
+      return null;
+    }
+    startAcademicYear = membership.startYear;
+  } else {
+    return null;
+  }
+
+  const grade = currentAcademicYear - startAcademicYear + 1;
+  const hasExplicitEnd = Boolean(membership.endDate || membership.endYear != null);
+  const maxGrade =
+    organizationType === "university"
+      ? hasExplicitEnd
+        ? 6
+        : 4
+      : hasExplicitEnd
+        ? 4
+        : 3;
+
+  return grade > 0 && grade <= maxGrade ? grade : null;
+}
+
+export function inferSchoolGraduationYear(
+  membership:
+    | (Pick<Membership, "endDate" | "endYear"> & Partial<Pick<Membership, "role">>)
+    | null,
+  organizationType: OrganizationType,
+) {
+  if (!membership || !isSchoolOrganizationType(organizationType)) {
+    return null;
+  }
+
+  if (membership.role && membership.role !== "athlete") {
+    return null;
+  }
+
+  if (membership.endDate) {
+    return membership.endDate.getUTCFullYear();
+  }
+
+  return membership.endYear ?? null;
 }
 
 export function inferCurrentUniversityGrade(
