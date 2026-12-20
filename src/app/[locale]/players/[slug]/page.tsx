@@ -1099,31 +1099,34 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                       <p className="mt-1 text-xs text-slate-500">{group.hint}</p>
                     </div>
                     <div className="divide-y divide-black/6">
-                      {group.players.map((related) => (
-                        <div className="flex min-h-14 items-center justify-between gap-3 py-3" key={related.id}>
-                          <div className="min-w-0">
-                            <Link
-                              className="font-bold text-[#0c1117] transition hover:underline"
-                              data-analytics-event="player_to_related_player_click"
-                              data-analytics-link-type="related_player"
-                              href={`/${locale}/players/${related.slug}`}
-                            >
-                              {localizePersonName(related, locale)}
-                            </Link>
-                            <p className="mt-0.5 truncate text-xs text-slate-500">
-                              {group.key === "shared" && related.sharedTeamStage
-                                ? dictionary.players.sharedTeamStages[related.sharedTeamStage]
-                                : related.latestCompetitionName
-                                  ? `${related.matchupCountLabel} · ${related.latestCompetitionName}`
-                                  : related.matchupCountLabel}
-                            </p>
-                          </div>
-                          {group.key === "shared" ? (
-                            related.canViewHeadToHead ? (
+                      {group.players.map((related) => {
+                        const subtitle =
+                          group.key === "shared" && related.sharedTeamStage
+                            ? dictionary.players.sharedTeamStages[related.sharedTeamStage]
+                            : related.latestCompetitionName;
+
+                        return (
+                          <div className="flex min-h-14 items-center justify-between gap-3 py-3" key={related.id}>
+                            <div className="min-w-0">
+                              <Link
+                                className="font-bold text-[#0c1117] transition hover:underline"
+                                data-analytics-event="player_to_related_player_click"
+                                data-analytics-link-type="related_player"
+                                href={`/${locale}/players/${related.slug}`}
+                              >
+                                {localizePersonName(related, locale)}
+                              </Link>
+                              {subtitle ? (
+                                <p className="mt-0.5 truncate text-xs text-slate-500">{subtitle}</p>
+                              ) : null}
+                            </div>
+                            {related.canViewHeadToHead ? (
                               <Link
                                 className="stat-num inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 font-mono text-xs font-bold text-[#0c1117] transition hover:border-[#0c1117] hover:bg-[#0c1117] hover:text-white"
                                 data-analytics-event="player_to_head_to_head_click"
-                                data-analytics-link-type="head_to_head_shared_team"
+                                data-analytics-link-type={
+                                  group.key === "shared" ? "head_to_head_shared_team" : "head_to_head"
+                                }
                                 href={`/${locale}/players/${player.slug}/head-to-head/${related.slug}`}
                                 title={dictionary.players.viewHeadToHead}
                               >
@@ -1134,20 +1137,10 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                               <span className="stat-num shrink-0 rounded-full bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-500">
                                 {related.matchupCountLabel}
                               </span>
-                            )
-                          ) : related.canViewHeadToHead ? (
-                            <Link
-                              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 px-3 py-1 text-xs font-bold text-[#0c1117] transition hover:border-[#0c1117] hover:bg-[#0c1117] hover:text-white"
-                              data-analytics-event="player_to_head_to_head_click"
-                              data-analytics-link-type="head_to_head"
-                              href={`/${locale}/players/${player.slug}/head-to-head/${related.slug}`}
-                            >
-                              <span>{dictionary.players.viewHeadToHead}</span>
-                              <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                            </Link>
-                          ) : null}
-                        </div>
-                      ))}
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 ))}
