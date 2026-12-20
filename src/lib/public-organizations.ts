@@ -5,9 +5,7 @@ export const publicOrganizationTypes: OrganizationType[] = [
   "high_school",
   "university",
   "prefecture_representative",
-  "student_union_select",
   "corporate_team",
-  "club",
 ];
 
 export function isPublicOrganizationType(type: OrganizationType | null | undefined) {

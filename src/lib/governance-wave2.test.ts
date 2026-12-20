@@ -14,13 +14,13 @@ test("publicOrganizationTypes excludes retired organization types and blocks ind
     "high_school",
     "university",
     "prefecture_representative",
-    "student_union_select",
     "corporate_team",
   ]);
 
   assert.equal(isPublicOrganizationType("university"), true);
   assert.equal(isPublicOrganizationType("corporate_team"), true);
   assert.equal(isPublicOrganizationType("club"), false);
+  assert.equal(isPublicOrganizationType("student_union_select"), false);
   assert.equal(isPublicOrganizationType("company"), false);
   assert.equal(isPublicOrganizationType("unknown"), false);
   assert.equal(isPublicOrganizationType("organizer"), false);
