@@ -38,7 +38,9 @@ export default async function CompetitionOgImage({
   const yearLabel = edition?.year ? `${edition.year}` : "";
   const podium = (edition?.teamCompetitionResults ?? []).map((row) => ({
     rank: row.finalRank ?? 0,
-    name: row.organization ? localizeOrganizationName(row.organization, locale) : (row.teamNameSnapshot ?? ""),
+    name: row.organization
+      ? `${localizeOrganizationName(row.organization, locale)}${row.squadLabel ? ` ${row.squadLabel}` : ""}`
+      : (row.teamNameSnapshot ?? ""),
     mark: row.finalMark ?? "",
     color: row.organization ? getTasukiTheme(row.organization.nameJa, row.organization.type).primary : "#334155",
   }));

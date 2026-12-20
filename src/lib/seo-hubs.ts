@@ -285,7 +285,7 @@ export async function getPersonalBestRankingData(discipline: EventDiscipline) {
 
 export async function getOrganizationCompareData(leftSlug: string, rightSlug: string) {
   const scopeVersion = await getScopeVersion("organization-detail");
-  return getCachedValue(`seo-compare:v2:${leftSlug}:${rightSlug}:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
+  return getCachedValue(`seo-compare:v3:${leftSlug}:${rightSlug}:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
     const [left, right] = await Promise.all([
       prisma.organization.findUnique({
         where: { slug: leftSlug },
@@ -294,7 +294,11 @@ export async function getOrganizationCompareData(leftSlug: string, rightSlug: st
           teamCompetitionResults: {
             where: { finalRank: { not: null }, competitionEdition: { isListed: true } },
             include: { competitionEdition: { include: { competition: true } } },
-            orderBy: [{ competitionEdition: { year: "desc" } }, { competitionEdition: { startsOn: "desc" } }],
+            orderBy: [
+              { competitionEdition: { year: "desc" } },
+              { competitionEdition: { startsOn: "desc" } },
+              { finalRank: "asc" },
+            ],
           },
         },
       }),
@@ -305,7 +309,11 @@ export async function getOrganizationCompareData(leftSlug: string, rightSlug: st
           teamCompetitionResults: {
             where: { finalRank: { not: null }, competitionEdition: { isListed: true } },
             include: { competitionEdition: { include: { competition: true } } },
-            orderBy: [{ competitionEdition: { year: "desc" } }, { competitionEdition: { startsOn: "desc" } }],
+            orderBy: [
+              { competitionEdition: { year: "desc" } },
+              { competitionEdition: { startsOn: "desc" } },
+              { finalRank: "asc" },
+            ],
           },
         },
       }),
@@ -313,8 +321,21 @@ export async function getOrganizationCompareData(leftSlug: string, rightSlug: st
 
     if (!left || !right) return null;
 
-    const rightByEdition = new Map(right.teamCompetitionResults.map((row) => [row.competitionEditionId, row]));
-    const sharedMeetings = left.teamCompetitionResults
+    // Pick best-ranked squad per edition for each organization so multi-squad entries (A/B/C) do not double-count H2H meetings.
+    const pickBestByEdition = <T extends { competitionEditionId: string; finalRank: number | null }>(rows: T[]) => {
+      const map = new Map<string, T>();
+      for (const row of rows) {
+        const existing = map.get(row.competitionEditionId);
+        if (!existing || (row.finalRank ?? 999) < (existing.finalRank ?? 999)) {
+          map.set(row.competitionEditionId, row);
+        }
+      }
+      return map;
+    };
+
+    const leftByEdition = pickBestByEdition(left.teamCompetitionResults);
+    const rightByEdition = pickBestByEdition(right.teamCompetitionResults);
+    const sharedMeetings = Array.from(leftByEdition.values())
       .filter((row) => rightByEdition.has(row.competitionEditionId))
       .map((leftRow) => ({
         edition: leftRow.competitionEdition,

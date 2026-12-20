@@ -435,6 +435,7 @@ model TeamCompetitionResult {
   id                   String                    @id @default(cuid())
   competitionEditionId String
   organizationId       String?
+  squadLabel           String                    @default("")
   teamNameSnapshot     String?
   finalRank            Int?
   finalMark            String?
@@ -450,7 +451,7 @@ model TeamCompetitionResult {
   source               Source?                   @relation(fields: [sourceId], references: [id])
   legSnapshots         TeamCompetitionLegSnapshot[]
 
-  @@unique([competitionEditionId, organizationId])
+  @@unique([competitionEditionId, organizationId, squadLabel], map: "TeamCompetitionResult_edition_org_squad_key")
   @@index([competitionEditionId, finalRank])
   @@index([organizationId, competitionEditionId])
 

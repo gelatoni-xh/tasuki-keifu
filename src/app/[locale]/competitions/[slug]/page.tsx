@@ -524,7 +524,9 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
     },
     performer: teamResults.slice(0, 10).map((result) => ({
       "@type": "SportsOrganization",
-      name: result.organization ? localizeOrganizationName(result.organization, locale) : (result.teamNameSnapshot ?? ""),
+      name: result.organization
+        ? `${localizeOrganizationName(result.organization, locale)}${result.squadLabel ? ` ${result.squadLabel}` : ""}`
+        : (result.teamNameSnapshot ?? ""),
       ...(result.organization ? { url: buildLocalizedUrl(locale, `/organizations/${result.organization.slug}`) } : {}),
     })),
     url: `https://tasukikeifu.com/${locale}/competitions/${edition.slug}`,
@@ -624,6 +626,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                           key={result.id}
                         >
                           {localizeOrganizationName(result.organization, locale)}
+                          {result.squadLabel ? ` ${result.squadLabel}` : ""}
                         </Link>
                       ) : (
                         <span
@@ -734,6 +737,11 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                                       href={`/${locale}/organizations/${result.organization.slug}`}
                                     >
                                       {localizeOrganizationName(result.organization, locale)}
+                                      {result.squadLabel ? (
+                                        <span className="ml-1.5 inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[0.7rem] font-bold text-slate-600">
+                                          {result.squadLabel}
+                                        </span>
+                                      ) : null}
                                     </Link>
                                   ) : (
                                     <span className="font-bold text-[#0c1117]">
@@ -772,8 +780,11 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                     locale={locale}
                     maxLeg={maxSnapshotLeg}
                     teams={teamResults.map((result) => ({
-                      id: result.organization?.id ?? result.id,
-                      name: result.organization ? localizeOrganizationName(result.organization, locale) : (result.teamNameSnapshot ?? dictionary.common.emptyDash),
+                      id: result.id,
+                      name: result.organization
+                        ? `${localizeOrganizationName(result.organization, locale)}${result.squadLabel ? ` ${result.squadLabel}` : ""}`
+                        : (result.teamNameSnapshot ?? dictionary.common.emptyDash),
+                      squadLabel: result.squadLabel || undefined,
                       color: result.organization ? getTasukiTheme(result.organization.nameJa, result.organization.type).primary : "#334155",
                       finalRank: result.finalRank,
                       snapshots: result.legSnapshots.map((s) => ({
@@ -812,6 +823,11 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                                     href={`/${locale}/organizations/${result.organization.slug}`}
                                   >
                                     {localizeOrganizationName(result.organization, locale)}
+                                    {result.squadLabel ? (
+                                      <span className="ml-1.5 inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[0.7rem] font-bold text-slate-600">
+                                        {result.squadLabel}
+                                      </span>
+                                    ) : null}
                                   </Link>
                                 ) : (
                                   <span className="font-bold text-[#0c1117]">

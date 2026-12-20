@@ -220,7 +220,15 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
 
     return `${start} - ${end}`;
   };
-  const highlightedEditions = ekidenResults.slice(0, 5).map((result) => localizeCompetitionEditionName(result.competitionEdition, locale));
+  const highlightedEditions = Array.from(
+    new Map(
+      ekidenResults.map((result) => [
+        result.competitionEditionId,
+        localizeCompetitionEditionName(result.competitionEdition, locale),
+      ]),
+    ).values(),
+  ).slice(0, 5);
+  const distinctEkidenEditionCount = new Set(ekidenResults.map((result) => result.competitionEditionId)).size;
   const highlightedPeople = organization.memberships
     .slice(0, 8)
     .map((membership) => membership.person)
@@ -251,7 +259,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
   const organizationStatItems = [
     { label: dictionary.organizations.affiliatedPlayers, value: organization.memberships.length },
     { label: dictionary.organizations.currentPeople, value: currentMemberships.length },
-    { label: dictionary.organizations.ekidenResults, value: ekidenResults.length },
+    { label: dictionary.organizations.ekidenResults, value: distinctEkidenEditionCount },
     { label: dictionary.organizations.featuredCompetitions, value: highlightedEditions.length },
   ];
   const siteEntityIds = getSiteEntityIds();
@@ -774,6 +782,11 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
                         <span className="text-slate-700">{localizeCompetitionEditionName(result.competitionEdition, locale)}</span>
                         <span className="font-bold text-[#0c1117]">
                           {localizeCompetitionEditionName(result.competitionEdition, locale)}
+                          {result.squadLabel ? (
+                            <span className="ml-1.5 inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[0.7rem] font-bold text-slate-600">
+                              {result.squadLabel}
+                            </span>
+                          ) : null}
                         </span>
                         <span>
                           <RankBadge
