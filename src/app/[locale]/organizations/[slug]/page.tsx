@@ -13,7 +13,12 @@ import { formatDate, formatMembershipRole, formatOrganizationType, formatRaceMar
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
 import { isCurrentMembership, isMembershipPeriodUnknown } from "@/lib/membership";
 import { shouldIndexOrganizationPage } from "@/lib/seo";
-import { localizeCompetitionEditionName, localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
+import {
+  localizeCompetitionEditionName,
+  localizeCompetitionName,
+  localizeOrganizationName,
+  localizePersonName,
+} from "@/lib/entity-localization";
 import { buildLocalizedOrganizationSeo } from "@/lib/seo-copy";
 import { buildLocalizedUrl, buildPageMetadata, getSiteEntityIds, htmlLangMap } from "@/lib/site";
 
@@ -766,39 +771,56 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
             {ekidenResults.length > 0 ? (
               <div className="mt-4 overflow-x-auto">
                 <div className="min-w-[640px]">
-                  <div className="grid grid-cols-[1.2fr_1.3fr_120px_140px] rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs font-bold uppercase tracking-[0.06em] text-slate-500">
+                  <div className="grid grid-cols-[1.6fr_0.9fr_120px_140px] rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs font-bold uppercase tracking-[0.06em] text-slate-500">
                     <span>{dictionary.organizations.competition}</span>
                     <span>{dictionary.organizations.edition}</span>
                     <span>{dictionary.organizations.finalRank}</span>
                     <span>{dictionary.organizations.finalMark}</span>
                   </div>
                   <div className="divide-y divide-black/6">
-                    {ekidenResults.map((result) => (
-                      <Link
-                        className="grid grid-cols-[1.2fr_1.3fr_120px_140px] items-center px-3.5 py-3 text-sm transition hover:bg-slate-50/70"
-                        href={`/${locale}/competitions/${result.competitionEdition.slug}`}
-                        key={result.id}
-                      >
-                        <span className="text-slate-700">{localizeCompetitionEditionName(result.competitionEdition, locale)}</span>
-                        <span className="font-bold text-[#0c1117]">
-                          {localizeCompetitionEditionName(result.competitionEdition, locale)}
-                          {result.squadLabel ? (
-                            <span className="ml-1.5 inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[0.7rem] font-bold text-slate-600">
-                              {result.squadLabel}
-                            </span>
-                          ) : null}
-                        </span>
-                        <span>
-                          <RankBadge
-                            rank={result.finalRank}
-                            label={formatRankWithNotes(result.finalRank, result.notes, locale) || dictionary.common.emptyDash}
-                          />
-                        </span>
-                        <span className="stat-num font-mono text-xs font-semibold text-[#0c1117]">
-                          {result.finalMark ? formatRaceMark(result.finalMark, locale) : dictionary.common.emptyDash}
-                        </span>
-                      </Link>
-                    ))}
+                    {ekidenResults.map((result) => {
+                      const ed = result.competitionEdition;
+                      const editionLabel =
+                        locale === "en"
+                          ? ed.editionNumber
+                            ? `${ed.year} · #${ed.editionNumber}`
+                            : `${ed.year}`
+                          : locale === "ko"
+                            ? ed.editionNumber
+                              ? `${ed.year}년・제${ed.editionNumber}회`
+                              : `${ed.year}년`
+                            : ed.editionNumber
+                              ? `${ed.year}年・第${ed.editionNumber}回`
+                              : `${ed.year}年`;
+                      return (
+                        <Link
+                          className="grid grid-cols-[1.6fr_0.9fr_120px_140px] items-center px-3.5 py-3 text-sm transition hover:bg-slate-50/70"
+                          href={`/${locale}/competitions/${ed.slug}`}
+                          key={result.id}
+                        >
+                          <span className="font-bold text-[#0c1117]">
+                            {localizeCompetitionName(ed.competition, locale)}
+                            {result.squadLabel ? (
+                              <span className="ml-1.5 inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[0.7rem] font-bold text-slate-600">
+                                {result.squadLabel}
+                              </span>
+                            ) : null}
+                          </span>
+                          <span className="stat-num font-mono text-xs font-semibold text-slate-600">
+                            {editionLabel}
+                          </span>
+                          <span>
+                            <RankBadge
+                              rank={result.finalRank}
+                              label={formatRankWithNotes(result.finalRank, result.notes, locale) || dictionary.common.emptyDash}
+                            />
+                          </span>
+                          <span className="stat-num font-mono text-xs font-semibold text-[#0c1117]">
+                            {result.finalMark ? formatRaceMark(result.finalMark, locale) : dictionary.common.emptyDash}
+                          </span>
+                        </Link>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
