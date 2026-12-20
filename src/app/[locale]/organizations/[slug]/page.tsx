@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, ExternalLink, GitBranch, Medal } from "lucide-react";
-import { OrganizationMembersPanel, type OrganizationMemberItem } from "@/components/organization-members-panel";
+import { OrganizationMembersPanel } from "@/components/organization-members-panel";
 import { RankBadge } from "@/components/rank-badge";
 import { SiteHeader } from "@/components/site-header";
 import { ShareBar } from "@/components/share-bar";
@@ -11,7 +11,13 @@ import { prisma } from "@/lib/prisma";
 import { getTasukiTheme, localizeTasukiMotif } from "@/lib/tasuki-colors";
 import { formatDate, formatMembershipRole, formatOrganizationType, formatRaceMark, formatRankWithNotes } from "@/lib/format";
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
-import { isCurrentMembership, isMembershipPeriodUnknown } from "@/lib/membership";
+import { isCurrentMembership, isMembershipPeriodUnknown, isSchoolOrganizationType } from "@/lib/membership";
+import {
+  buildCurrentMemberGroups,
+  buildFormerMemberGroups,
+  getRosterCopy,
+  type RosterMemberEntry,
+} from "@/lib/organization-roster";
 import { shouldIndexOrganizationPage } from "@/lib/seo";
 import {
   localizeCompetitionEditionName,
@@ -431,103 +437,88 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
     })
     .filter((group) => group.items.length > 0);
 
+  const isSchoolOrg = isSchoolOrganizationType(organization.type);
+  const toRosterEntry = (
+    membership: (typeof organization.memberships)[number],
+    linkType: string,
+    isFormer: boolean,
+    customPeriod?: string,
+  ): RosterMemberEntry => {
+    const name = localizePersonName(membership.person, locale);
+    return {
+      membership,
+      item: {
+        id: membership.id,
+        slug: membership.person.slug,
+        name,
+        searchText: [
+          name,
+          membership.person.displayNameJa,
+          membership.person.displayNameKana,
+          membership.person.displayNameRoman,
+          membership.person.displayNameZh,
+          membership.person.displayNameEn,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase(),
+        roleLabel: formatMembershipRole(membership.role, locale),
+        period:
+          customPeriod ??
+          formatMembershipSummary(
+            membership.startDate,
+            membership.startYear,
+            membership.endDate,
+            membership.endYear,
+            membership.endState,
+            isFormer,
+          ),
+        linkType,
+      },
+    };
+  };
+
+  const currentRosterEntries = currentMemberships.map((membership) =>
+    toRosterEntry(membership, "organization_current_player", false),
+  );
+  const formerRosterEntries = formerMemberships.map((membership) =>
+    toRosterEntry(membership, "organization_former_player", true),
+  );
+  const unknownRosterItems = unknownMemberships.map(
+    (membership) =>
+      toRosterEntry(
+        membership,
+        "organization_unknown_period_player",
+        false,
+        membership.startYear != null
+          ? `${membership.startYear} - ?`
+          : dictionary.organizations.unknownPeriodLabel,
+      ).item,
+  );
+
   const memberPanelTabs = [
     {
       key: "current" as const,
       label: dictionary.organizations.currentPeople,
-      items: currentMemberships.map<OrganizationMemberItem>((membership) => {
-        const name = localizePersonName(membership.person, locale);
-        return {
-          id: membership.id,
-          slug: membership.person.slug,
-          name,
-          searchText: [
-            name,
-            membership.person.displayNameJa,
-            membership.person.displayNameKana,
-            membership.person.displayNameRoman,
-            membership.person.displayNameZh,
-            membership.person.displayNameEn,
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase(),
-          roleLabel: formatMembershipRole(membership.role, locale),
-          period: formatMembershipSummary(
-            membership.startDate,
-            membership.startYear,
-            membership.endDate,
-            membership.endYear,
-            membership.endState,
-            false,
-          ),
-          linkType: "organization_current_player",
-        };
-      }),
+      items: currentRosterEntries.map((entry) => entry.item),
+      groups: buildCurrentMemberGroups(currentRosterEntries, organization.type, locale, now),
+      showGroupFilter: isSchoolOrg,
     },
     {
       key: "former" as const,
       label: dictionary.organizations.formerPeople,
-      items: formerMemberships.map<OrganizationMemberItem>((membership) => {
-        const name = localizePersonName(membership.person, locale);
-        return {
-          id: membership.id,
-          slug: membership.person.slug,
-          name,
-          searchText: [
-            name,
-            membership.person.displayNameJa,
-            membership.person.displayNameKana,
-            membership.person.displayNameRoman,
-            membership.person.displayNameZh,
-            membership.person.displayNameEn,
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase(),
-          roleLabel: formatMembershipRole(membership.role, locale),
-          period: formatMembershipSummary(
-            membership.startDate,
-            membership.startYear,
-            membership.endDate,
-            membership.endYear,
-            membership.endState,
-            true,
-          ),
-          linkType: "organization_former_player",
-        };
-      }),
+      items: formerRosterEntries.map((entry) => entry.item),
+      groups: buildFormerMemberGroups(formerRosterEntries, organization.type, locale),
+      initialVisibleGroupCount: isSchoolOrg ? 5 : undefined,
     },
     {
       key: "unknown" as const,
       label: dictionary.organizations.unknownPeriodPeople,
-      items: unknownMemberships.map<OrganizationMemberItem>((membership) => {
-        const name = localizePersonName(membership.person, locale);
-        return {
-          id: membership.id,
-          slug: membership.person.slug,
-          name,
-          searchText: [
-            name,
-            membership.person.displayNameJa,
-            membership.person.displayNameKana,
-            membership.person.displayNameRoman,
-            membership.person.displayNameZh,
-            membership.person.displayNameEn,
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase(),
-          roleLabel: formatMembershipRole(membership.role, locale),
-          period:
-            membership.startYear != null
-              ? `${membership.startYear} - ?`
-              : dictionary.organizations.unknownPeriodLabel,
-          linkType: "organization_unknown_period_player",
-        };
-      }),
+      items: unknownRosterItems,
     },
   ];
+
+  const rosterCopy = getRosterCopy(locale);
 
   const tasukiTheme = getTasukiTheme(organization.nameJa, organization.type);
 
@@ -736,9 +727,12 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
           <OrganizationMembersPanel
             locale={locale}
             tabs={memberPanelTabs}
+            accentColor={tasukiTheme.primary}
+            accentTint={tasukiTheme.tint}
             searchPlaceholder={dictionary.common.searchPlaceholder}
             emptyText={dictionary.organizations.emptyPeople}
             noMatchText={dictionary.common.noResultsHint}
+            rosterCopy={rosterCopy}
             showAllLabelTemplate={
               locale === "en"
                 ? "Show all ({count})"
