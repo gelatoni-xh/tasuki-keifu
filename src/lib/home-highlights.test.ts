@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getEkidenAwards, rankFeaturedTeams } from "./home-highlights";
+import { getEkidenAwards, rankFeaturedTeams, sortFeaturedTeamGroups } from "./home-highlights";
 
 test("recognizes both record spellings and keeps record holders without a win", () => {
   assert.deepEqual(getEkidenAwards("区間新記録"), ["sectionRecord"]);
@@ -47,4 +47,16 @@ test("excludes OP, missing and out-of-range ranks and limits recommendations to 
   ] }]);
   assert.equal(ranked.length, 5);
   assert.ok(ranked.every((team) => team.slug.startsWith("team-")));
+});
+
+test("sortFeaturedTeamGroups puts the most recently raced ekiden category first", () => {
+  const sorted = sortFeaturedTeamGroups([
+    { type: "university_ekiden", latestStartsOn: "2026-11-01T00:00:00.000Z" },
+    { type: "high_school_ekiden", latestStartsOn: "2026-12-20T00:00:00.000Z" },
+    { type: "corporate_ekiden", latestStartsOn: "2026-01-01T00:00:00.000Z" },
+  ]);
+  assert.deepEqual(
+    sorted.map((group) => group.type),
+    ["high_school_ekiden", "university_ekiden", "corporate_ekiden"],
+  );
 });

@@ -2,10 +2,20 @@ import type { CompetitionType } from "@prisma/client";
 import { getScopeVersion } from "@/lib/cache-invalidation";
 import { prisma } from "@/lib/prisma";
 import { publicCompetitionTypes } from "@/lib/public-competitions";
-import { getEkidenAwards, rankFeaturedTeams } from "@/lib/home-highlights";
+import {
+  getEkidenAwards,
+  rankFeaturedTeams,
+  sortFeaturedTeamGroups,
+  type FeaturedEkidenType,
+} from "@/lib/home-highlights";
 import { getCachedValue } from "@/lib/server-cache";
 
 const ekidenTypes: CompetitionType[] = ["university_ekiden", "high_school_ekiden", "corporate_ekiden", "mixed_ekiden"];
+const featuredEkidenTypes: readonly FeaturedEkidenType[] = [
+  "high_school_ekiden",
+  "university_ekiden",
+  "corporate_ekiden",
+];
 const HOME_DISCOVERY_CACHE_TTL_MS = 1000 * 60 * 60;
 
 const competitionName = { select: { nameJa: true, nameKana: true, nameRoman: true, nameZh: true, nameEn: true, type: true } } as const;
@@ -19,7 +29,7 @@ export async function getHomeDiscovery() {
   ]);
 
   return getCachedValue(
-    `home-discovery:v3:${competitionScopeVersion}:${playerScopeVersion}`,
+    `home-discovery:v4:${competitionScopeVersion}:${playerScopeVersion}`,
     HOME_DISCOVERY_CACHE_TTL_MS,
     async () => {
   const now = new Date();
@@ -92,7 +102,7 @@ export async function getHomeDiscovery() {
         skip += editions.length;
       }
     })(),
-    Promise.all((["university_ekiden"] as const).map(async (type) => {
+    Promise.all(featuredEkidenTypes.map(async (type) => {
       const editions = await prisma.competitionEdition.findMany({
         where: {
           isListed: true,
@@ -102,19 +112,41 @@ export async function getHomeDiscovery() {
         orderBy: [{ startsOn: "desc" }, { slug: "asc" }],
         take: 5,
         select: {
-          slug: true, officialName: true,
+          slug: true,
+          officialName: true,
+          shortName: true,
+          editionNumber: true,
+          year: true,
+          startsOn: true,
+          competition: competitionName,
           teamCompetitionResults: {
             where: { finalRank: { gte: 1, lte: 5 }, status: { notIn: ["conflicting", "missing"] } },
             select: { finalRank: true, notes: true, organization: organizationName },
           },
         },
       });
-      return { type, editions: editions.map(({ slug, officialName }) => ({ slug, officialName })), teams: rankFeaturedTeams(editions) };
+      const latestEdition = editions[0]
+        ? {
+            slug: editions[0].slug,
+            officialName: editions[0].officialName,
+            shortName: editions[0].shortName,
+            editionNumber: editions[0].editionNumber,
+            year: editions[0].year,
+            competition: editions[0].competition,
+          }
+        : null;
+      return {
+        type,
+        latestStartsOn: editions[0]?.startsOn?.toISOString() ?? null,
+        latestEdition,
+        editions: editions.map(({ slug, officialName }) => ({ slug, officialName })),
+        teams: rankFeaturedTeams(editions),
+      };
     })),
   ]);
   return {
     recentCompetitions: recentCompetitions.map((edition) => ({ ...edition, startsOn: edition.startsOn?.toISOString() ?? null })),
-    teamGroups: teamGroups.filter((group) => group.teams.length > 0),
+    teamGroups: sortFeaturedTeamGroups(teamGroups.filter((group) => group.teams.length > 0)),
     latestEkiden,
   };
   });

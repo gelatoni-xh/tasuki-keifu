@@ -1,9 +1,17 @@
 import { ArrowRight, Award, Building2, Calendar, Network, Sparkles } from "lucide-react";
 import Link from "@/components/app-link";
+import { FeaturedTeamsTabs, type FeaturedTeamTabGroup } from "@/components/featured-teams-tabs";
 import type { getHomeDiscovery } from "@/lib/home-discovery";
+import type { FeaturedEkidenType } from "@/lib/home-highlights";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { localizeCompetitionEditionName, localizeOrganizationName, localizePersonName, localizeRaceName } from "@/lib/entity-localization";
 import { getTasukiTheme, localizeTasukiMotif } from "@/lib/tasuki-colors";
+
+const ekidenToOrgType: Record<FeaturedEkidenType, "high_school" | "university" | "corporate_team"> = {
+  high_school_ekiden: "high_school",
+  university_ekiden: "university",
+  corporate_ekiden: "corporate_team",
+};
 
 type Props = { locale: Locale; discovery: Awaited<ReturnType<typeof getHomeDiscovery>> };
 
@@ -22,7 +30,26 @@ export function HomeHighlights({ locale, discovery }: Props) {
     }
   }
   const highlightedPlayers = [...players.entries()].slice(0, 12);
-  const featuredTeams = (teamGroups.find((group) => group.type === "university_ekiden")?.teams ?? []).slice(0, 12);
+  const featuredTeamGroups: FeaturedTeamTabGroup[] = teamGroups.map((group) => {
+    const orgType = ekidenToOrgType[group.type];
+    return {
+      type: group.type,
+      label: relationsLab.types[orgType],
+      latestEditionLabel: group.latestEdition
+        ? localizeCompetitionEditionName(group.latestEdition, locale)
+        : null,
+      latestEditionSlug: group.latestEdition?.slug ?? null,
+      teams: group.teams.slice(0, 12).map((team) => {
+        const theme = getTasukiTheme(team.nameJa, orgType);
+        return {
+          slug: team.slug,
+          name: localizeOrganizationName(team, locale),
+          primaryColor: theme.primary,
+          motif: localizeTasukiMotif(theme.motif, locale) ?? null,
+        };
+      }),
+    };
+  });
 
   return (
     <section className="grid gap-6 lg:grid-cols-12" aria-label={home.browseTitle}>
@@ -144,30 +171,7 @@ export function HomeHighlights({ locale, discovery }: Props) {
           </Link>
         </div>
 
-        <div className="mt-4 grid gap-2.5 sm:grid-cols-2 md:grid-cols-3">
-          {featuredTeams.map((team) => {
-            const theme = getTasukiTheme(team.nameJa, "university");
-            const motif = localizeTasukiMotif(theme.motif, locale);
-
-            return (
-              <Link
-                key={team.slug}
-                href={`/${locale}/organizations/${team.slug}`}
-                className="group relative overflow-hidden rounded-xl border border-slate-200/80 bg-white px-3.5 py-3 pl-5 shadow-2xs transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md"
-              >
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-y-0 left-0 w-1.5 transition-all group-hover:w-2"
-                  style={{ backgroundColor: theme.primary }}
-                />
-                <p className="truncate text-sm font-bold text-[#0c1117]">{localizeOrganizationName(team, locale)}</p>
-                {motif ? (
-                  <p className="mt-0.5 truncate text-[0.7rem] text-slate-500">{motif}</p>
-                ) : null}
-              </Link>
-            );
-          })}
-        </div>
+        <FeaturedTeamsTabs locale={locale} groups={featuredTeamGroups} />
       </article>
 
       {/* Relations Lab — Crisp Editorial Highlight Card — 5 cols */}
