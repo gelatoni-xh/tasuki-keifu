@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
 import type { Source } from "@prisma/client";
-import { ArrowLeft, ExternalLink, Medal, Network, Timer, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, Medal, Network, Timer, UserRound } from "lucide-react";
 import { CareerLineageBar } from "@/components/career-lineage-bar";
 import { PlayerRaceResultsExpander } from "@/components/player-race-results-expander";
 import { RankBadge } from "@/components/rank-badge";
@@ -47,11 +47,11 @@ const PLAYER_DETAIL_CACHE_TTL_MS = 1000 * 60 * 10;
 const pageLogger = createLogger("player-detail-page");
 
 const relationPreviewCopy = {
-  ja: { shared: "共通の所属先", rivals: "レースで競った選手", sharedHint: "同じ組織に所属した選手", rivalHint: "対戦回数が多い選手", all: "関係を詳しく見る" },
-  zh: { shared: "共同经历", rivals: "赛场交锋", sharedHint: "曾属于同一组织", rivalHint: "多次出现在同一赛场", all: "探索全部关系" },
-  "zh-Hant": { shared: "共同經歷", rivals: "賽場交鋒", sharedHint: "曾屬於同一組織", rivalHint: "多次出現在同一賽場", all: "探索全部關係" },
-  en: { shared: "Shared teams", rivals: "Race rivals", sharedHint: "Athletes with a shared organization", rivalHint: "Frequent head-to-head meetings", all: "Explore all connections" },
-  ko: { shared: "공통 소속", rivals: "경기 상대", sharedHint: "같은 조직에 소속된 선수", rivalHint: "여러 번 같은 경기에서 만난 선수", all: "모든 관계 보기" },
+  ja: { shared: "共通の所属先", rivals: "レースで競った選手", sharedHint: "同じ組織に所属した選手", rivalHint: "対戦回数が多い選手", all: "関係を詳しく見る", allWithCount: "全{count}人を見る" },
+  zh: { shared: "共同经历", rivals: "赛场交锋", sharedHint: "曾属于同一组织", rivalHint: "多次出现在同一赛场", all: "探索全部关系", allWithCount: "查看全部 {count} 人" },
+  "zh-Hant": { shared: "共同經歷", rivals: "賽場交鋒", sharedHint: "曾屬於同一組織", rivalHint: "多次出現在同一賽場", all: "探索全部關係", allWithCount: "查看全部 {count} 人" },
+  en: { shared: "Shared teams", rivals: "Race rivals", sharedHint: "Athletes with a shared organization", rivalHint: "Frequent head-to-head meetings", all: "Explore all connections", allWithCount: "View all {count}" },
+  ko: { shared: "공통 소속", rivals: "경기 상대", sharedHint: "같은 조직에 소속된 선수", rivalHint: "여러 번 같은 경기에서 만난 선수", all: "모든 관계 보기", allWithCount: "전체 {count}명 보기" },
 } as const;
 
 function compactJaName(value: string) {
@@ -430,8 +430,10 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
         matchupCountLabel: interpolate(dictionary.players.matchupCount, { count: entry.matchupCount }),
         sharedTeamStage: entry.context.sharedTeamStages[0] ?? null,
         canViewHeadToHead: entry.hasHeadToHeadDetail,
+        latestCompetitionName: entry.latestCompetitionName,
     }];
   });
+  const totalRelationCount = relationPayload.topRelations.length;
   const sharedPlayers = relatedPlayersWithTags.filter((related) => sharedRelationIds.has(related.id));
   const rivalPlayers = relatedPlayersWithTags.filter((related) => !sharedRelationIds.has(related.id));
   const previewCopy = relationPreviewCopy[locale];
@@ -482,11 +484,15 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
     totalRaceResults > 0 && interpolate(playerCopy.profileResults, { count: totalRaceResults }),
     keyCompetitionNames.length > 0 && interpolate(playerCopy.profileCompetitions, { competitions: new Intl.ListFormat(locale).format(keyCompetitionNames) }),
   ].filter(Boolean).join(" ");
-  const playerStatItems = [
+  const playerStatItems: Array<{ label: string; value: number; href?: string }> = [
     { label: playerCopy.careerTimeline, value: sortedMemberships.length },
     { label: playerCopy.personalBest, value: player.personalBests.length },
     { label: playerCopy.raceRecord, value: totalRaceResults },
-    { label: playerCopy.relatedCountLabel, value: relatedPlayersWithTags.length },
+    {
+      label: playerCopy.relatedCountLabel,
+      value: totalRelationCount,
+      href: totalRelationCount > 0 ? `/${locale}/players/${player.slug}/relations` : undefined,
+    },
   ];
   const siteEntityIds = getSiteEntityIds();
   const playerCanonicalUrl = buildLocalizedUrl(locale, `/players/${player.slug}`);
@@ -757,14 +763,28 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
               </div>
 
               <dl className="mt-6 grid grid-cols-2 gap-3 border-t border-slate-100 pt-6 sm:grid-cols-4">
-                {playerStatItems.map((item) => (
-                  <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3" key={item.label}>
-                    <dt className="font-mono text-[0.68rem] font-bold uppercase tracking-[0.14em] text-slate-500">
-                      {item.label}
-                    </dt>
-                    <dd className="stat-num mt-1 text-2xl font-extrabold text-[#0c1117]">{item.value}</dd>
-                  </div>
-                ))}
+                {playerStatItems.map((item) =>
+                  item.href ? (
+                    <Link
+                      key={item.label}
+                      href={item.href}
+                      className="group rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3 transition hover:border-[#0c1117] hover:bg-white"
+                    >
+                      <dt className="flex items-center justify-between gap-1 font-mono text-[0.68rem] font-bold uppercase tracking-[0.14em] text-slate-500">
+                        <span>{item.label}</span>
+                        <ArrowRight className="h-3 w-3 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#0c1117]" aria-hidden="true" />
+                      </dt>
+                      <dd className="stat-num mt-1 text-2xl font-extrabold text-[#0c1117]">{item.value}</dd>
+                    </Link>
+                  ) : (
+                    <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3" key={item.label}>
+                      <dt className="font-mono text-[0.68rem] font-bold uppercase tracking-[0.14em] text-slate-500">
+                        {item.label}
+                      </dt>
+                      <dd className="stat-num mt-1 text-2xl font-extrabold text-[#0c1117]">{item.value}</dd>
+                    </div>
+                  ),
+                )}
               </dl>
             </div>
           </header>
@@ -1062,7 +1082,9 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                   className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-[#0c1117] transition hover:border-[#0c1117] hover:bg-[#0c1117] hover:text-white"
                   href={`/${locale}/players/${player.slug}/relations`}
                 >
-                  {previewCopy.all}
+                  {totalRelationCount > 0
+                    ? interpolate(previewCopy.allWithCount, { count: totalRelationCount })
+                    : previewCopy.all}
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
@@ -1081,31 +1103,47 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                         <div className="flex min-h-14 items-center justify-between gap-3 py-3" key={related.id}>
                           <div className="min-w-0">
                             <Link
-                              className="font-bold text-[#0c1117] transition hover:text-[#0c1117]"
+                              className="font-bold text-[#0c1117] transition hover:underline"
                               data-analytics-event="player_to_related_player_click"
                               data-analytics-link-type="related_player"
                               href={`/${locale}/players/${related.slug}`}
                             >
                               {localizePersonName(related, locale)}
                             </Link>
-                            <p className="mt-0.5 text-xs text-slate-500">
+                            <p className="mt-0.5 truncate text-xs text-slate-500">
                               {group.key === "shared" && related.sharedTeamStage
                                 ? dictionary.players.sharedTeamStages[related.sharedTeamStage]
-                                : related.matchupCountLabel}
+                                : related.latestCompetitionName
+                                  ? `${related.matchupCountLabel} · ${related.latestCompetitionName}`
+                                  : related.matchupCountLabel}
                             </p>
                           </div>
                           {group.key === "shared" ? (
-                            <span className="stat-num shrink-0 rounded-full bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-500">
-                              {related.matchupCountLabel}
-                            </span>
+                            related.canViewHeadToHead ? (
+                              <Link
+                                className="stat-num inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 font-mono text-xs font-bold text-[#0c1117] transition hover:border-[#0c1117] hover:bg-[#0c1117] hover:text-white"
+                                data-analytics-event="player_to_head_to_head_click"
+                                data-analytics-link-type="head_to_head_shared_team"
+                                href={`/${locale}/players/${player.slug}/head-to-head/${related.slug}`}
+                                title={dictionary.players.viewHeadToHead}
+                              >
+                                <span>{related.matchupCountLabel}</span>
+                                <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                              </Link>
+                            ) : (
+                              <span className="stat-num shrink-0 rounded-full bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-500">
+                                {related.matchupCountLabel}
+                              </span>
+                            )
                           ) : related.canViewHeadToHead ? (
                             <Link
-                              className="shrink-0 rounded-full border border-slate-200 px-3 py-1 text-xs font-bold text-[#0c1117] transition hover:border-[#0c1117] hover:bg-[#0c1117] hover:text-white"
+                              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 px-3 py-1 text-xs font-bold text-[#0c1117] transition hover:border-[#0c1117] hover:bg-[#0c1117] hover:text-white"
                               data-analytics-event="player_to_head_to_head_click"
                               data-analytics-link-type="head_to_head"
                               href={`/${locale}/players/${player.slug}/head-to-head/${related.slug}`}
                             >
-                              {dictionary.players.viewHeadToHead}
+                              <span>{dictionary.players.viewHeadToHead}</span>
+                              <ArrowRight className="h-3 w-3" aria-hidden="true" />
                             </Link>
                           ) : null}
                         </div>
