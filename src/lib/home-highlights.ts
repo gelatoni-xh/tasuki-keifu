@@ -39,3 +39,16 @@ export function rankFeaturedTeams<Organization extends { slug: string; nameJa: s
     return left.organization.slug.localeCompare(right.organization.slug);
   }).slice(0, 5).map(({ organization, points }) => ({ ...organization, points }));
 }
+
+export type FeaturedEkidenType = "high_school_ekiden" | "university_ekiden" | "corporate_ekiden";
+
+export function sortFeaturedTeamGroups<T extends { type: FeaturedEkidenType; latestStartsOn: string | null }>(
+  groups: T[],
+) {
+  return [...groups].sort((left, right) => {
+    const rightTime = right.latestStartsOn ? Date.parse(right.latestStartsOn) : 0;
+    const leftTime = left.latestStartsOn ? Date.parse(left.latestStartsOn) : 0;
+    if (rightTime !== leftTime) return rightTime - leftTime;
+    return left.type.localeCompare(right.type);
+  });
+}
