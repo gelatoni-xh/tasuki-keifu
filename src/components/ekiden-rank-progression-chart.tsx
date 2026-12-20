@@ -15,6 +15,7 @@ import type { Locale } from "@/lib/i18n";
 export type EkidenRankSeriesTeam = {
   id: string;
   name: string;
+  squadLabel?: string;
   color: string;
   finalRank: number | null;
   snapshots: Array<{
@@ -345,6 +346,7 @@ export function EkidenRankProgressionChart({
                   name={team.name}
                   stroke={team.color}
                   strokeWidth={2.5}
+                  strokeDasharray={team.squadLabel && team.squadLabel !== "A" ? "6 4" : undefined}
                   dot={{ r: 3.5, strokeWidth: 1.5, fill: "#ffffff" }}
                   activeDot={{ r: 5.5 }}
                   connectNulls
