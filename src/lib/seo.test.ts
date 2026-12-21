@@ -47,6 +47,15 @@ test("shouldIndexPlayerPage indexes readable slugs with meaningful data", () => 
     }),
     false,
   );
+  assert.equal(
+    shouldIndexPlayerPage({
+      slug: "single-result-stub",
+      memberships: 1,
+      personalBests: 0,
+      results: 1,
+    }),
+    false,
+  );
 });
 
 test("shouldIndexOrganizationPage rejects fallback slugs and thin stubs", () => {
