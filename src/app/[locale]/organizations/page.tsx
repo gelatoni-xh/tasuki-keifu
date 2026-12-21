@@ -14,6 +14,8 @@ import { buildLocalizedUrl } from "@/lib/site";
 import { buildDirectoryMetadata, getDirectoryPage } from "@/lib/directory-metadata";
 import { localizeOrganizationName } from "@/lib/entity-localization";
 import { matchesMultilingualQuery } from "@/lib/multilingual-search";
+import { getScopeVersion } from "@/lib/cache-invalidation";
+import { getCachedValue } from "@/lib/server-cache";
 import { getTasukiTheme, localizeTasukiMotif } from "@/lib/tasuki-colors";
 
 type OrganizationsPageProps = {
@@ -82,6 +84,7 @@ export async function generateMetadata({ params, searchParams }: Pick<Organizati
 
 const allowedStatuses: DataStatus[] = ["verified", "pending", "conflicting", "missing"];
 const pageSize = 10;
+const ORGANIZATIONS_LIST_CACHE_TTL_MS = 1000 * 60 * 3;
 
 function getStatusPriority(status: DataStatus) {
   switch (status) {
@@ -152,68 +155,90 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
     : "";
   const prefecture = isJapanPrefecture(queryParams.prefecture) ? queryParams.prefecture : "";
   const requestedPage = getDirectoryPage(queryParams.page);
-  const organizations = await prisma.organization.findMany({
-    where: {
-      type: organizationType || { in: publicOrganizationTypes },
-      ...(status ? { status } : {}),
-      ...(prefecture ? { prefecture } : {}),
+  const organizationsListScopeVersion = await getScopeVersion("organizations-list");
+  const allOrganizations = await getCachedValue(
+    `organizations:list:all:${organizationsListScopeVersion}`,
+    ORGANIZATIONS_LIST_CACHE_TTL_MS,
+    async () => {
+      const rows = await prisma.organization.findMany({
+        where: {
+          type: { in: publicOrganizationTypes },
+        },
+        include: {
+          nameVariants: {
+            select: { value: true },
+          },
+          _count: {
+            select: { memberships: true, raceResults: true, teamCompetitionResults: true },
+          },
+        },
+      });
+
+      rows.sort((left, right) => {
+        const statusDelta = getStatusPriority(left.status) - getStatusPriority(right.status);
+        if (statusDelta !== 0) {
+          return statusDelta;
+        }
+
+        const membershipDelta = right._count.memberships - left._count.memberships;
+        if (membershipDelta !== 0) {
+          return membershipDelta;
+        }
+
+        const teamResultDelta = right._count.teamCompetitionResults - left._count.teamCompetitionResults;
+        if (teamResultDelta !== 0) {
+          return teamResultDelta;
+        }
+
+        const raceResultDelta = right._count.raceResults - left._count.raceResults;
+        if (raceResultDelta !== 0) {
+          return raceResultDelta;
+        }
+
+        const updatedAtDelta = right.updatedAt.getTime() - left.updatedAt.getTime();
+        if (updatedAtDelta !== 0) {
+          return updatedAtDelta;
+        }
+
+        return left.nameJa.localeCompare(right.nameJa, "ja");
+      });
+
+      return rows;
     },
-    include: {
-      nameVariants: {
-        select: { value: true },
-      },
-      _count: {
-        select: { memberships: true, raceResults: true, teamCompetitionResults: true },
-      },
-    },
-  });
-  const filteredOrganizations = query
-    ? organizations.filter((organization) =>
-        matchesMultilingualQuery(
-          [
-            organization.nameJa,
-            organization.nameKana,
-            organization.nameRoman,
-            organization.nameZh,
-            organization.nameEn,
-            organization.shortName,
-            organization.slug,
-            localizeOrganizationName(organization, "zh"),
-            localizeOrganizationName(organization, "en"),
-            localizeOrganizationName(organization, "ko"),
-            ...organization.nameVariants.map((variant) => variant.value),
-          ],
-          query,
-        ),
-      )
-    : organizations;
-  filteredOrganizations.sort((left, right) => {
-    const statusDelta = getStatusPriority(left.status) - getStatusPriority(right.status);
-    if (statusDelta !== 0) {
-      return statusDelta;
+  );
+  const filteredOrganizations = allOrganizations.filter((organization) => {
+    if (organizationType && organization.type !== organizationType) {
+      return false;
     }
 
-    const membershipDelta = right._count.memberships - left._count.memberships;
-    if (membershipDelta !== 0) {
-      return membershipDelta;
+    if (status && organization.status !== status) {
+      return false;
     }
 
-    const teamResultDelta = right._count.teamCompetitionResults - left._count.teamCompetitionResults;
-    if (teamResultDelta !== 0) {
-      return teamResultDelta;
+    if (prefecture && organization.prefecture !== prefecture) {
+      return false;
     }
 
-    const raceResultDelta = right._count.raceResults - left._count.raceResults;
-    if (raceResultDelta !== 0) {
-      return raceResultDelta;
+    if (!query) {
+      return true;
     }
 
-    const updatedAtDelta = right.updatedAt.getTime() - left.updatedAt.getTime();
-    if (updatedAtDelta !== 0) {
-      return updatedAtDelta;
-    }
-
-    return left.nameJa.localeCompare(right.nameJa, "ja");
+    return matchesMultilingualQuery(
+      [
+        organization.nameJa,
+        organization.nameKana,
+        organization.nameRoman,
+        organization.nameZh,
+        organization.nameEn,
+        organization.shortName,
+        organization.slug,
+        localizeOrganizationName(organization, "zh"),
+        localizeOrganizationName(organization, "en"),
+        localizeOrganizationName(organization, "ko"),
+        ...organization.nameVariants.map((variant) => variant.value),
+      ],
+      query,
+    );
   });
   const totalPages = Math.max(1, Math.ceil(filteredOrganizations.length / pageSize));
   const currentPage = Number.isFinite(requestedPage) ? Math.min(Math.max(requestedPage, 1), totalPages) : 1;

@@ -52,6 +52,13 @@ export function getLatestRaceResultOrganization(
   );
 }
 
+export function getJuniorHighSchoolMembership(memberships: MembershipWithOrganization[]) {
+  return (
+    memberships.find((membership) => membership.organization.type === "junior_high_school") ??
+    null
+  );
+}
+
 export function getHighSchoolMembership(memberships: MembershipWithOrganization[]) {
   return (
     memberships.find((membership) => membership.organization.type === "high_school") ??
