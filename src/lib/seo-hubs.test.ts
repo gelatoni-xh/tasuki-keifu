@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   FEATURED_COMPARE_PAIRS,
+  isForeignNationality,
   isSeoHubSlug,
   isSeoRankingSlug,
   parseComparePair,
   parseHakoneLegSlug,
   parsePbRankingSlug,
+  parseRankingScope,
   SEO_HUB_SLUGS,
   SEO_RANKING_SLUGS,
 } from "./seo-hubs";
@@ -37,4 +39,20 @@ test("FEATURED_COMPARE_PAIRS all parse cleanly into distinct left/right slugs", 
     assert.notEqual(parsed.leftSlug, parsed.rightSlug);
   }
   assert.equal(parseComparePair("invalid-pair"), null);
+});
+
+test("ranking scope parser and sparse nationality helper behave as expected", () => {
+  assert.equal(parseRankingScope(undefined, "jp"), "jp");
+  assert.equal(parseRankingScope("all", "jp"), "all");
+  assert.equal(parseRankingScope("jp", "all"), "jp");
+  assert.equal(parseRankingScope(["all", "jp"], "jp"), "all");
+  assert.equal(parseRankingScope("invalid", "all"), "all");
+
+  assert.equal(isForeignNationality(null), false);
+  assert.equal(isForeignNationality(undefined), false);
+  assert.equal(isForeignNationality(""), false);
+  assert.equal(isForeignNationality("JPN"), false);
+  assert.equal(isForeignNationality("jpn"), false);
+  assert.equal(isForeignNationality("KEN"), true);
+  assert.equal(isForeignNationality("USA"), true);
 });

@@ -18,6 +18,7 @@
     "maint:recompute-player-relations": "tsx scripts/maintenance/recompute-player-relations.ts",
     "maint:recompute-person-types": "tsx scripts/maintenance/recompute-person-types.ts",
     "maint:audit-unconfirmed-organizations": "tsx scripts/maintenance/audit-unconfirmed-organizations.ts",
+    "maint:audit-ranking-nationalities": "tsx scripts/audit-ranking-nationalities.ts",
     "maint:plan-unconfirmed-organization-cleanup": "tsx scripts/maintenance/plan-unconfirmed-organization-cleanup.ts",
     "maint:cleanup-unconfirmed-organizations": "tsx scripts/maintenance/cleanup-unconfirmed-organizations.ts",
     "prisma:generate": "prisma generate",
