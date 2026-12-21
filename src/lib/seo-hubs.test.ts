@@ -28,6 +28,7 @@ test("SEO hub and ranking slug parsers validate canonical slugs", () => {
   assert.equal(parseHakoneLegSlug("hakone-leg-5"), 5);
   assert.equal(parseHakoneLegSlug("hakone-leg-11"), null);
   assert.equal(parsePbRankingSlug("pb-10000m")?.discipline, "m10000");
+  assert.equal(parsePbRankingSlug("pb-marathon")?.discipline, "marathon");
   assert.equal(parsePbRankingSlug("pb-400m"), null);
 });
 

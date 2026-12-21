@@ -38,7 +38,7 @@ export const HAKONE_LEG_RANKING_SLUGS = [
   "hakone-leg-10",
 ] as const;
 
-export const PB_RANKING_SLUGS = ["pb-5000m", "pb-10000m", "pb-half-marathon"] as const;
+export const PB_RANKING_SLUGS = ["pb-5000m", "pb-10000m", "pb-half-marathon", "pb-marathon"] as const;
 
 export const SEO_RANKING_SLUGS = [...HAKONE_LEG_RANKING_SLUGS, ...PB_RANKING_SLUGS] as const;
 export type SeoRankingSlug = (typeof SEO_RANKING_SLUGS)[number];
@@ -111,6 +111,7 @@ export function parsePbRankingSlug(slug: string): { discipline: EventDiscipline;
   if (slug === "pb-5000m") return { discipline: "m5000", label: "5000m" };
   if (slug === "pb-10000m") return { discipline: "m10000", label: "10000m" };
   if (slug === "pb-half-marathon") return { discipline: "half_marathon", label: "Half Marathon" };
+  if (slug === "pb-marathon") return { discipline: "marathon", label: "Marathon" };
   return null;
 }
 
@@ -211,19 +212,13 @@ export async function getRankingsIndexData() {
     Promise.all(
       PB_RANKING_SLUGS.map(async (slug) => {
         const spec = parsePbRankingSlug(slug)!;
-        const [jpRows, overallRows] = await Promise.all([
-          getPersonalBestRankingData(spec.discipline, "jp"),
-          getPersonalBestRankingData(spec.discipline, "all"),
-        ]);
-        const overallTop = overallRows[0] ?? null;
+        const jpRows = await getPersonalBestRankingData(spec.discipline);
         return {
           slug,
           discipline: spec.discipline,
           label: spec.label,
           totalCount: jpRows.length,
           top3: jpRows.slice(0, 3),
-          overallReference:
-            overallTop && isForeignNationality(overallTop.person.nationality) ? overallTop : null,
         };
       }),
     ),
@@ -287,14 +282,14 @@ export async function getHakoneLegRankingData(leg: number, scope: RankingScope =
   });
 }
 
-export async function getPersonalBestRankingData(discipline: EventDiscipline, scope: RankingScope = "jp") {
+export async function getPersonalBestRankingData(discipline: EventDiscipline) {
   const scopeVersion = await getScopeVersion("player-detail");
-  return getCachedValue(`seo-ranking:pb-${discipline}:${scope}:v2:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
+  return getCachedValue(`seo-ranking:pb-${discipline}:jp:v3:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
     const records = await prisma.personalBest.findMany({
       where: {
         discipline,
         markMillis: { gt: 0 },
-        ...(scope === "jp" ? { person: JAPANESE_PERSON_WHERE } : {}),
+        person: JAPANESE_PERSON_WHERE,
       },
       include: {
         person: {
