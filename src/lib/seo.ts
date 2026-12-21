@@ -110,11 +110,7 @@ export function shouldIndexPlayerPage({
   }
 
   const seoTier = getPlayerSeoTier({ memberships, personalBests, results });
-  if (isIndexableSeoTier(seoTier)) {
-    return true;
-  }
-
-  return memberships >= 1 || personalBests >= 1 || results >= 1;
+  return isIndexableSeoTier(seoTier);
 }
 
 export function shouldIndexOrganizationPage({
