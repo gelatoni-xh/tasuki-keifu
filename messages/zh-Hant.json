@@ -264,7 +264,15 @@
     "listDescription": "查看已收錄的賽事屆次和比賽結果。",
     "resultCount": "{count}項",
     "searchPlaceholder": "按賽事名、屆次搜尋",
+    "categoryFilter": "賽事分類",
     "competitionFilter": "主賽事",
+    "categories": {
+      "university_ekiden": "大學驛傳",
+      "corporate_ekiden": "實業團驛傳",
+      "school_mixed_ekiden": "高中・國中・都道府縣驛傳",
+      "track_meet": "場地賽",
+      "road_marathon": "公路賽・馬拉松"
+    },
     "backToList": "返回賽事一覽",
     "edition": "屆次",
     "date": "日期",
