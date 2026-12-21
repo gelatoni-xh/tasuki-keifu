@@ -1,7 +1,7 @@
 import { localizeJapanPrefecture } from "@/lib/japan-prefectures";
 import type { Metadata } from "next";
 import Link from "@/components/app-link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Source } from "@prisma/client";
 import { ArrowLeft, ArrowRight, ExternalLink, Medal, Network, Timer, UserRound } from "lucide-react";
 import { CareerLineageBar } from "@/components/career-lineage-bar";
@@ -25,6 +25,7 @@ import {
   inferCurrentUniversityGrade,
   sortMembershipsByStartDate,
 } from "@/lib/membership";
+import { resolveFormerPersonSlug } from "@/lib/person-slug";
 import { getPlayerRelations } from "@/lib/player-relations/get-player-relations";
 import { isPublicCompetitionType } from "@/lib/public-competitions";
 import { getPlayerSeoTier, shouldIndexPlayerPage } from "@/lib/seo";
@@ -323,6 +324,10 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
   );
 
   if (!player) {
+    const redirectSlug = await resolveFormerPersonSlug(slug);
+    if (redirectSlug && redirectSlug !== slug) {
+      permanentRedirect(`/${locale}/players/${redirectSlug}`);
+    }
     pageLogger.info("page_not_found", {
       path: `/${locale}/players/${slug}`,
       locale,
