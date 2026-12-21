@@ -3,7 +3,7 @@ import { localizeJapanPrefecture } from "@/lib/japan-prefectures";
 import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, ExternalLink, Info } from "lucide-react";
 import { CompetitionEditionSwitcher } from "@/components/competition-edition-switcher";
 import { EkidenRankProgressionChart } from "@/components/ekiden-rank-progression-chart";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
@@ -12,6 +12,7 @@ import { ShareBar } from "@/components/share-bar";
 import { RaceResultsTable } from "@/components/race-results-table";
 import { buildCompetitionSeoTitle } from "@/lib/competition-seo";
 import { buildCompetitionRacePath } from "@/lib/competition-races";
+import { resolveLocalizedInclusionNote } from "@/lib/competition-inclusion";
 import { compareRaceUnits, formatCompetitionDate } from "@/lib/competition-display";
 import { getScopeVersion } from "@/lib/cache-invalidation";
 import { createLogger } from "@/lib/logger";
@@ -556,6 +557,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
     ],
   };
   const isNationalPrefecturalEkiden = edition.competition.slug.startsWith("national-prefectural-ekiden-");
+  const inclusionNote = resolveLocalizedInclusionNote(edition.inclusionNote, edition.competition.inclusionNote, locale);
   const hidesRepresentativeArea = hasEkidenTeamResults && teamResults.every((result) => result.notes?.startsWith("都道府県代表"));
   const teamResultsGridClass = hidesRepresentativeArea
     ? "grid grid-cols-[1.2fr_100px_140px]"
@@ -664,6 +666,21 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
               nextLabel={dictionary.competitions.nextPage}
             />
           </header>
+
+          {inclusionNote ? (
+            <aside
+              role="note"
+              className="flex items-start gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/70 px-4 py-3.5 text-sm leading-6 text-amber-950 shadow-2xs"
+            >
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+              <div className="min-w-0">
+                <span className="mr-2 inline-flex items-center rounded-md bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
+                  {dictionary.competitions.inclusionScopeLabel}
+                </span>
+                <span className="text-amber-950/90">{inclusionNote}</span>
+              </div>
+            </aside>
+          ) : null}
 
           <section className="space-y-5">
             <nav className="rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-2xs" aria-label={dictionary.competitions.tabNav}>

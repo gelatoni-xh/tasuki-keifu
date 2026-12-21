@@ -6,8 +6,17 @@
     "title": "Relations Lab",
     "description": "Athlete connections across schools, universities and corporate teams.",
     "open": "Open lab",
-    "types": { "high_school": "High school", "university": "University", "corporate_team": "Corporate team" },
-    "tabs": { "network": "Connection map", "intersection": "Shared athletes", "flow": "Cohort flow", "path": "Career connections" },
+    "types": {
+      "high_school": "High school",
+      "university": "University",
+      "corporate_team": "Corporate team"
+    },
+    "tabs": {
+      "network": "Connection map",
+      "intersection": "Shared athletes",
+      "flow": "Cohort flow",
+      "path": "Career connections"
+    },
     "summary": "{people} athletes · {organizations} organizations",
     "relationshipNote": "Shared affiliations may be from different periods",
     "organizationMinimum": "Organization size",
@@ -289,7 +298,8 @@
     "emptyTeamResults": "No team-level results have been recorded for this edition yet.",
     "emptyTitle": "No competitions match these filters yet.",
     "emptyDescription": "Try changing the search terms.",
-    "emptyResults": "No results have been recorded for this race unit yet."
+    "emptyResults": "No results have been recorded for this race unit yet.",
+    "inclusionScopeLabel": "Inclusion Scope"
   },
   "organizations": {
     "archiveKicker": "Organizations & Teams",

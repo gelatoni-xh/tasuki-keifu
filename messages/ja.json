@@ -6,8 +6,17 @@
     "title": "つながりラボ",
     "description": "高校・大学・実業団を結ぶ、選手たちのつながり。",
     "open": "ラボへ",
-    "types": { "high_school": "高校", "university": "大学", "corporate_team": "実業団" },
-    "tabs": { "network": "つながりマップ", "intersection": "共通の選手", "flow": "世代別の流れ", "path": "経歴のつながり" },
+    "types": {
+      "high_school": "高校",
+      "university": "大学",
+      "corporate_team": "実業団"
+    },
+    "tabs": {
+      "network": "つながりマップ",
+      "intersection": "共通の選手",
+      "flow": "世代別の流れ",
+      "path": "経歴のつながり"
+    },
     "summary": "選手 {people} 人 · 組織 {organizations} 件",
     "relationshipNote": "同じ所属経験でも在籍時期は異なる場合があります",
     "organizationMinimum": "組織の収録人数",
@@ -289,7 +298,8 @@
     "emptyTeamResults": "この大会回のチーム結果はまだ収録されていません。",
     "emptyTitle": "条件に一致する大会はまだありません。",
     "emptyDescription": "検索条件を変更してください。",
-    "emptyResults": "この競技単位の結果はまだ収録されていません。"
+    "emptyResults": "この競技単位の結果はまだ収録されていません。",
+    "inclusionScopeLabel": "収録基準"
   },
   "organizations": {
     "archiveKicker": "組織・チーム名鑑",
