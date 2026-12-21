@@ -84,3 +84,35 @@ export async function resolveFormerPersonSlug(slug: string): Promise<string | nu
     return null;
   }
 }
+
+export async function resolveFormerOrganizationSlug(slug: string): Promise<string | null> {
+  if (!slug) {
+    return null;
+  }
+
+  try {
+    const { prisma } = await import("@/lib/prisma");
+    const match = await prisma.nameVariant.findFirst({
+      where: {
+        value: slug,
+        language: FORMER_SLUG_LANGUAGE,
+        type: "former",
+        organizationId: { not: null },
+      },
+      select: {
+        organization: {
+          select: { slug: true },
+        },
+      },
+    });
+
+    const targetSlug = match?.organization?.slug ?? null;
+    if (!targetSlug || targetSlug === slug) {
+      return null;
+    }
+
+    return targetSlug;
+  } catch {
+    return null;
+  }
+}

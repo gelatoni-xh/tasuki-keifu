@@ -1,12 +1,13 @@
 import { localizeJapanPrefecture } from "@/lib/japan-prefectures";
 import type { Metadata } from "next";
 import Link from "@/components/app-link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowLeft, ArrowRight, ExternalLink, GitBranch, Medal } from "lucide-react";
 import { OrganizationMembersPanel } from "@/components/organization-members-panel";
 import { RankBadge } from "@/components/rank-badge";
 import { SiteHeader } from "@/components/site-header";
 import { ShareBar } from "@/components/share-bar";
+import { resolveFormerOrganizationSlug } from "@/lib/person-slug";
 import { prisma } from "@/lib/prisma";
 import { getTasukiTheme, localizeTasukiMotif } from "@/lib/tasuki-colors";
 import { formatDate, formatMembershipRole, formatOrganizationType, formatRaceMark, formatRankWithNotes } from "@/lib/format";
@@ -195,6 +196,10 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
   });
 
   if (!organization) {
+    const redirectSlug = await resolveFormerOrganizationSlug(slug);
+    if (redirectSlug && redirectSlug !== slug) {
+      permanentRedirect(`/${locale}/organizations/${redirectSlug}`);
+    }
     notFound();
   }
 
