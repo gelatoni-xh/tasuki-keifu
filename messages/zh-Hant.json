@@ -6,8 +6,17 @@
     "title": "關係實驗室",
     "description": "高中、大學與實業團之間的選手聯繫。",
     "open": "進入實驗室",
-    "types": { "high_school": "高中", "university": "大學", "corporate_team": "實業團" },
-    "tabs": { "network": "圈層地圖", "intersection": "圈子交集", "flow": "世代流向", "path": "經歷連接" },
+    "types": {
+      "high_school": "高中",
+      "university": "大學",
+      "corporate_team": "實業團"
+    },
+    "tabs": {
+      "network": "圈層地圖",
+      "intersection": "圈子交集",
+      "flow": "世代流向",
+      "path": "經歷連接"
+    },
     "summary": "{people} 名選手 · {organizations} 個組織",
     "relationshipNote": "同組織經歷不一定同期",
     "organizationMinimum": "組織人數",
@@ -289,7 +298,8 @@
     "emptyTeamResults": "這一屆的隊伍成績還沒有收錄。",
     "emptyTitle": "還沒有符合條件的賽事。",
     "emptyDescription": "請調整搜尋條件。",
-    "emptyResults": "這個比賽單元還沒有收錄結果。"
+    "emptyResults": "這個比賽單元還沒有收錄結果。",
+    "inclusionScopeLabel": "收錄說明"
   },
   "organizations": {
     "archiveKicker": "組織與隊伍名錄",

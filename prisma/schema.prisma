@@ -387,9 +387,11 @@ model Competition {
   type        CompetitionType?
   organizer   String?
   region      String?
-  websiteUrl  String?
-  notes       String?
-  createdAt   DateTime             @default(now())
+  websiteUrl    String?
+  notes         String?
+  /// 五语（ja/zh/zh-Hant/en/ko）赛事默认收录/筛选口径说明；全量赛事留空
+  inclusionNote Json?
+  createdAt     DateTime             @default(now())
   updatedAt   DateTime             @updatedAt
 
   editions     CompetitionEdition[]
@@ -413,6 +415,8 @@ model CompetitionEdition {
   /// 是否在公开大会列表、首页推荐和 sitemap 中展示；历史单条纪录壳子可设为 false 隐藏
   isListed      Boolean      @default(true)
   notes         String?
+  /// 五语（ja/zh/zh-Hant/en/ko）届次级收录/筛选口径说明；非空时优先于 Competition.inclusionNote
+  inclusionNote Json?
   sourceId      String?
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
