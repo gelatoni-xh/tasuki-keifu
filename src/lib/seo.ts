@@ -96,7 +96,6 @@ export function isIndexableSeoTier(seoTier: SeoTier) {
 
 export function shouldIndexPlayerPage({
   slug,
-  memberships,
   personalBests,
   results,
 }: {
@@ -109,8 +108,7 @@ export function shouldIndexPlayerPage({
     return false;
   }
 
-  const seoTier = getPlayerSeoTier({ memberships, personalBests, results });
-  return isIndexableSeoTier(seoTier);
+  return results >= 15 || (results >= 8 && personalBests >= 3) || (results >= 10 && personalBests >= 2);
 }
 
 export function shouldIndexOrganizationPage({

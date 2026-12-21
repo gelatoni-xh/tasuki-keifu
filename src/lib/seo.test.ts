@@ -56,6 +56,33 @@ test("shouldIndexPlayerPage indexes readable slugs with meaningful data", () => 
     }),
     false,
   );
+  assert.equal(
+    shouldIndexPlayerPage({
+      slug: "mid-tier-player",
+      memberships: 2,
+      personalBests: 1,
+      results: 6,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldIndexPlayerPage({
+      slug: "elite-high-schooler",
+      memberships: 1,
+      personalBests: 2,
+      results: 10,
+    }),
+    true,
+  );
+  assert.equal(
+    shouldIndexPlayerPage({
+      slug: "veteran-runner",
+      memberships: 2,
+      personalBests: 0,
+      results: 15,
+    }),
+    true,
+  );
 });
 
 test("shouldIndexOrganizationPage rejects fallback slugs and thin stubs", () => {
