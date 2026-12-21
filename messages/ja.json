@@ -264,7 +264,15 @@
     "listDescription": "収録済みの大会・開催回と結果を確認できます。",
     "resultCount": "{count}件",
     "searchPlaceholder": "大会名・開催回で検索",
+    "categoryFilter": "カテゴリ",
     "competitionFilter": "大会シリーズ",
+    "categories": {
+      "university_ekiden": "大学駅伝",
+      "corporate_ekiden": "実業団駅伝",
+      "school_mixed_ekiden": "高校・中学・都道府県駅伝",
+      "track_meet": "トラック競技会",
+      "road_marathon": "ロードレース・マラソン"
+    },
     "backToList": "大会一覧へ",
     "edition": "開催回",
     "date": "日付",

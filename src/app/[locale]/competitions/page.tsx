@@ -7,7 +7,14 @@ import { PaginationBar } from "@/components/pagination-bar";
 import { prisma } from "@/lib/prisma";
 import { formatCompetitionDate } from "@/lib/competition-display";
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
-import { publicCompetitionTypes } from "@/lib/public-competitions";
+import {
+  COMPETITION_CATEGORY_KEYS,
+  getCompetitionCategoryForType,
+  isCompetitionCategoryKey,
+  matchesCompetitionCategory,
+  publicCompetitionTypes,
+  type CompetitionCategoryKey,
+} from "@/lib/public-competitions";
 import { buildLocalizedUrl } from "@/lib/site";
 import { buildDirectoryMetadata, getDirectoryPage } from "@/lib/directory-metadata";
 import { localizeCompetitionEditionName, localizeCompetitionName } from "@/lib/entity-localization";
@@ -21,6 +28,7 @@ type CompetitionsPageProps = {
   }>;
   searchParams: Promise<{
     q?: string;
+    category?: string;
     competition?: string;
     page?: string;
   }>;
@@ -73,7 +81,7 @@ export async function generateMetadata({ params, searchParams }: Pick<Competitio
     locale: localeParam,
     keywords: copy.keywords,
     page: queryParams.page,
-    hasFilters: Boolean(queryParams.q || queryParams.competition),
+    hasFilters: Boolean(queryParams.q || queryParams.category || queryParams.competition),
   });
 }
 
@@ -127,6 +135,7 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
   const locale = localeParam;
   const dictionary = getDictionary(locale);
   const query = queryParams.q?.trim() ?? "";
+  const requestedCategory = queryParams.category?.trim() ?? "";
   const competitionSlug = queryParams.competition?.trim() ?? "";
   const requestedPage = getDirectoryPage(queryParams.page);
   const competitionsListScopeVersion = await getScopeVersion("competitions-list");
@@ -156,7 +165,7 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
         orderBy: [{ year: "desc" }, { startsOn: "desc" }, { officialName: "asc" }],
       }),
   );
-  const competitionOptions = Array.from(
+  const allCompetitionOptions = Array.from(
     new Map(
       editions
         .map((edition) => edition.competition)
@@ -164,8 +173,32 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
         .map((competition) => [competition.slug, competition]),
     ).values(),
   );
+  const selectedCompetition = competitionSlug
+    ? allCompetitionOptions.find((competition) => competition.slug === competitionSlug) ?? null
+    : null;
+  const activeCategory: CompetitionCategoryKey | "" = isCompetitionCategoryKey(requestedCategory)
+    ? requestedCategory
+    : (getCompetitionCategoryForType(selectedCompetition?.type) ?? "");
+  const effectiveCompetitionSlug =
+    selectedCompetition && (!activeCategory || matchesCompetitionCategory(selectedCompetition.type, activeCategory))
+      ? selectedCompetition.slug
+      : "";
+  const categoryCompetitionCounts = new Map<CompetitionCategoryKey, number>();
+  const groupedCompetitionOptions = COMPETITION_CATEGORY_KEYS.map((categoryKey) => {
+    const items = allCompetitionOptions.filter((competition) => matchesCompetitionCategory(competition.type, categoryKey));
+    categoryCompetitionCounts.set(categoryKey, items.length);
+    return {
+      key: categoryKey,
+      label: dictionary.competitions.categories[categoryKey],
+      items,
+    };
+  }).filter((group) => group.items.length > 0);
+  const visibleCompetitionOptions = activeCategory
+    ? allCompetitionOptions.filter((competition) => matchesCompetitionCategory(competition.type, activeCategory))
+    : allCompetitionOptions;
   const filteredEditions = editions.filter((edition) => {
-    const matchesCompetition = !competitionSlug || edition.competition.slug === competitionSlug;
+    const matchesCategory = !activeCategory || matchesCompetitionCategory(edition.competition.type, activeCategory);
+    const matchesCompetition = !effectiveCompetitionSlug || edition.competition.slug === effectiveCompetitionSlug;
     const matchesQuery =
       !query ||
       matchesMultilingualQuery(
@@ -183,12 +216,19 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
         query,
       );
 
-    return matchesCompetition && matchesQuery;
+    return matchesCategory && matchesCompetition && matchesQuery;
   });
   const totalPages = Math.max(1, Math.ceil(filteredEditions.length / pageSize));
   const currentPage = Number.isFinite(requestedPage) ? Math.min(Math.max(requestedPage, 1), totalPages) : 1;
   if (queryParams.page !== undefined && (queryParams.page !== String(currentPage) || currentPage === 1)) {
-    redirect(buildCompetitionsPath(locale, { q: queryParams.q, competition: queryParams.competition, page: currentPage > 1 ? currentPage : undefined }));
+    redirect(
+      buildCompetitionsPath(locale, {
+        q: queryParams.q,
+        category: activeCategory || undefined,
+        competition: effectiveCompetitionSlug || undefined,
+        page: currentPage > 1 ? currentPage : undefined,
+      }),
+    );
   }
   const paginatedEditions = filteredEditions.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const paginationItems = getPaginationItems(currentPage, totalPages);
@@ -209,7 +249,7 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
   return (
     <PageShell
       locale={locale}
-      path={buildCompetitionsPath(locale, { q: query, competition: competitionSlug })}
+      path={buildCompetitionsPath(locale, { q: query, category: activeCategory || undefined, competition: effectiveCompetitionSlug || undefined })}
       jsonLd={competitionsListJsonLd}
       mainClassName="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:py-10"
     >
@@ -235,10 +275,52 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
           </header>
 
           <form
-            key={`${query}|${competitionSlug}`}
+            key={`${query}|${activeCategory}|${effectiveCompetitionSlug}`}
             action={`/${locale}/competitions`}
-            className="panel"
+            className="panel space-y-4"
           >
+            {activeCategory ? <input name="category" type="hidden" value={activeCategory} /> : null}
+
+            <div className="space-y-2">
+              <span className="filter-label">{dictionary.competitions.categoryFilter}</span>
+              <nav aria-label={dictionary.competitions.categoryFilter} className="flex flex-wrap gap-2">
+                <Link
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+                    !activeCategory
+                      ? "border-[#0c1117] bg-[#0c1117] text-white shadow-2xs"
+                      : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-[#0c1117]"
+                  }`}
+                  href={buildCompetitionsPath(locale, { q: query || undefined })}
+                >
+                  <span>{dictionary.common.all}</span>
+                  <span className={`font-mono text-[0.7rem] ${!activeCategory ? "text-slate-300" : "text-slate-400"}`}>
+                    {allCompetitionOptions.length}
+                  </span>
+                </Link>
+                {groupedCompetitionOptions.map((group) => {
+                  const isActive = activeCategory === group.key;
+                  const count = categoryCompetitionCounts.get(group.key) ?? 0;
+
+                  return (
+                    <Link
+                      key={group.key}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+                        isActive
+                          ? "border-[#0c1117] bg-[#0c1117] text-white shadow-2xs"
+                          : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-[#0c1117]"
+                      }`}
+                      href={buildCompetitionsPath(locale, { q: query || undefined, category: group.key })}
+                    >
+                      <span>{group.label}</span>
+                      <span className={`font-mono text-[0.7rem] ${isActive ? "text-slate-300" : "text-slate-400"}`}>
+                        {count}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+
             <div className="grid gap-3 lg:grid-cols-[1fr_0.85fr_auto_auto]">
               <label className="filter-field">
                 <span className="filter-label">{dictionary.common.search}</span>
@@ -256,13 +338,23 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
 
               <label className="filter-field">
                 <span className="filter-label">{dictionary.competitions.competitionFilter}</span>
-                <select className="filter-input" defaultValue={competitionSlug} name="competition">
+                <select className="filter-input" defaultValue={effectiveCompetitionSlug} name="competition">
                   <option value="">{dictionary.common.all}</option>
-                  {competitionOptions.map((competition) => (
-                    <option key={competition.id} value={competition.slug}>
-                      {localizeCompetitionName(competition, locale)}
-                    </option>
-                  ))}
+                  {activeCategory
+                    ? visibleCompetitionOptions.map((competition) => (
+                        <option key={competition.id} value={competition.slug}>
+                          {localizeCompetitionName(competition, locale)}
+                        </option>
+                      ))
+                    : groupedCompetitionOptions.map((group) => (
+                        <optgroup key={group.key} label={group.label}>
+                          {group.items.map((competition) => (
+                            <option key={competition.id} value={competition.slug}>
+                              {localizeCompetitionName(competition, locale)}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
                 </select>
               </label>
 
@@ -339,7 +431,14 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
               summary={interpolate(dictionary.competitions.pageSummary, { current: currentPage, total: totalPages })}
               previousLabel={dictionary.competitions.previousPage}
               nextLabel={dictionary.competitions.nextPage}
-              buildHref={(page) => buildCompetitionsPath(locale, { q: query, competition: competitionSlug, page })}
+              buildHref={(page) =>
+                buildCompetitionsPath(locale, {
+                  q: query || undefined,
+                  category: activeCategory || undefined,
+                  competition: effectiveCompetitionSlug || undefined,
+                  page,
+                })
+              }
             />
           ) : null}
     </PageShell>

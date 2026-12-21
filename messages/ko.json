@@ -264,7 +264,15 @@
     "listDescription": "수록된 대회 회차와 결과를 확인할 수 있습니다.",
     "resultCount": "{count}개",
     "searchPlaceholder": "대회명, 회차로 검색",
+    "categoryFilter": "카테고리",
     "competitionFilter": "메인 대회",
+    "categories": {
+      "university_ekiden": "대학 역전",
+      "corporate_ekiden": "실업단 역전",
+      "school_mixed_ekiden": "고교・중학・도도부현 역전",
+      "track_meet": "트랙 경기회",
+      "road_marathon": "로드레이스・마라톤"
+    },
     "backToList": "대회 목록으로",
     "edition": "회차",
     "date": "날짜",
