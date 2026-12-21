@@ -14,18 +14,78 @@ import {
   getHakoneLegRankingData,
   getPersonalBestRankingData,
   HAKONE_LEG_RANKING_SLUGS,
+  isForeignNationality,
   isRankingSlugEnabled,
   isSeoRankingSlug,
   parseHakoneLegSlug,
   parsePbRankingSlug,
+  parseRankingScope,
   PB_RANKING_SLUGS,
+  type RankingScope,
 } from "@/lib/seo-hubs";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
 import { buildLocalizedUrl, buildPageMetadata } from "@/lib/site";
 
 export const revalidate = 1800;
 
-type Props = { params: Promise<{ locale: string; slug: string }> };
+type Props = {
+  params: Promise<{ locale: string; slug: string }>;
+  searchParams: Promise<{ scope?: string | string[] }>;
+};
+
+function getScopeCopy(locale: Locale) {
+  switch (locale) {
+    case "zh":
+      return {
+        jpPb: "日本选手历代",
+        allPb: "综合（含外籍）",
+        allHakone: "综合（公式纪录）",
+        jpHakone: "日本选手历代",
+        dateCol: "达成日期",
+      };
+    case "zh-Hant":
+      return {
+        jpPb: "日本選手歷代",
+        allPb: "綜合（含外籍）",
+        allHakone: "綜合（公式紀錄）",
+        jpHakone: "日本選手歷代",
+        dateCol: "達成日期",
+      };
+    case "ko":
+      return {
+        jpPb: "일본 선수 역대",
+        allPb: "종합(외국인 포함)",
+        allHakone: "종합(공식 기록)",
+        jpHakone: "일본 선수 역대",
+        dateCol: "달성일",
+      };
+    case "en":
+      return {
+        jpPb: "Japanese All-Time",
+        allPb: "Overall (incl. Intl.)",
+        allHakone: "Overall (Official)",
+        jpHakone: "Japanese All-Time",
+        dateCol: "Date",
+      };
+    default:
+      return {
+        jpPb: "日本人歴代",
+        allPb: "総合（外国人含む）",
+        allHakone: "総合（公式記録）",
+        jpHakone: "日本人歴代",
+        dateCol: "達成日",
+      };
+  }
+}
+
+function buildScopeHref(locale: Locale, slug: string, scope: RankingScope, defaultScope: RankingScope) {
+  return scope === defaultScope ? `/${locale}/rankings/${slug}` : `/${locale}/rankings/${slug}?scope=${scope}`;
+}
+
+function formatAchievedDate(value: Date | null | undefined): string {
+  if (!value) return "-";
+  return value.toISOString().slice(0, 10);
+}
 
 function buildRankingMeta(slug: string, locale: Locale) {
   const leg = parseHakoneLegSlug(slug);
@@ -133,11 +193,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-export default async function RankingPage({ params }: Props) {
+export default async function RankingPage({ params, searchParams }: Props) {
   const { locale, slug } = await params;
+  const resolvedSearchParams = await searchParams;
   if (!isLocale(locale) || !isSeoRankingSlug(slug) || !isRankingSlugEnabled(slug)) notFound();
 
   const meta = buildRankingMeta(slug, locale);
+  const scopeCopy = getScopeCopy(locale);
   const leg = parseHakoneLegSlug(slug);
   const pbSpec = parsePbRankingSlug(slug);
 
@@ -168,20 +230,39 @@ export default async function RankingPage({ params }: Props) {
   };
 
   if (leg !== null) {
-    const rows = await getHakoneLegRankingData(leg);
+    const scope = parseRankingScope(resolvedSearchParams.scope, "all");
+    const rows = await getHakoneLegRankingData(leg, scope);
     const fastest = rows[0];
+    const japaneseBest =
+      scope === "all" && fastest && isForeignNationality(fastest.person.nationality)
+        ? (await getHakoneLegRankingData(leg, "jp"))[0] ?? null
+        : null;
     const fastestName = fastest ? localizePersonName(fastest.person, locale) : "-";
     const fastestOrg = fastest?.organization ? localizeOrganizationName(fastest.organization, locale) : "";
-    const summary = fastest
+    const jpBestName = japaneseBest ? localizePersonName(japaneseBest.person, locale) : "";
+    const jpBestOrg = japaneseBest?.organization ? localizeOrganizationName(japaneseBest.organization, locale) : "";
+    const jpBestSentence = japaneseBest
       ? locale === "zh"
-        ? `箱根驿传第${leg}区历代最快纪录为 ${fastest.mark}，由 ${fastestName}（${fastestOrg}，${localizeCompetitionEditionName(fastest.race.competitionEdition, locale)}）创造。`
+        ? ` 日本选手最高纪录为 ${japaneseBest.mark}，由 ${jpBestName}（${jpBestOrg}，${localizeCompetitionEditionName(japaneseBest.race.competitionEdition, locale)}）创造。`
         : locale === "zh-Hant"
-          ? `箱根驛傳第${leg}區歷代最快紀錄為 ${fastest.mark}，由 ${fastestName}（${fastestOrg}）創造。`
+          ? ` 日本選手最高紀錄為 ${japaneseBest.mark}，由 ${jpBestName}（${jpBestOrg}）創造。`
           : locale === "ko"
-            ? `하코네 역전 ${leg}구 역대 최고 기록은 ${fastestName}(${fastestOrg})의 ${fastest.mark}입니다.`
+            ? ` 일본인 최고 기록은 ${jpBestName}(${jpBestOrg})의 ${japaneseBest.mark}입니다.`
             : locale === "en"
-              ? `The all-time fastest Hakone Ekiden Leg ${leg} mark is ${fastest.mark} by ${fastestName} (${fastestOrg}).`
-              : `箱根駅伝${leg}区の歴代最速記録は、${fastestName}（${fastestOrg}・${localizeCompetitionEditionName(fastest.race.competitionEdition, locale)}）の ${fastest.mark} です。`
+              ? ` Top Japanese mark: ${japaneseBest.mark} by ${jpBestName} (${jpBestOrg}).`
+              : ` 日本人最高記録は、${jpBestName}（${jpBestOrg}・${localizeCompetitionEditionName(japaneseBest.race.competitionEdition, locale)}）の ${japaneseBest.mark} です。`
+      : "";
+    const summary = fastest
+      ? (locale === "zh"
+          ? `箱根驿传第${leg}区${scope === "jp" ? "日本选手" : ""}历代最快纪录为 ${fastest.mark}，由 ${fastestName}（${fastestOrg}，${localizeCompetitionEditionName(fastest.race.competitionEdition, locale)}）创造。`
+          : locale === "zh-Hant"
+            ? `箱根驛傳第${leg}區${scope === "jp" ? "日本選手" : ""}歷代最快紀錄為 ${fastest.mark}，由 ${fastestName}（${fastestOrg}）創造。`
+            : locale === "ko"
+              ? `하코네 역전 ${leg}구 ${scope === "jp" ? "일본 선수 " : ""}역대 최고 기록은 ${fastestName}(${fastestOrg})의 ${fastest.mark}입니다.`
+              : locale === "en"
+                ? `The all-time fastest ${scope === "jp" ? "Japanese " : ""}Hakone Ekiden Leg ${leg} mark is ${fastest.mark} by ${fastestName} (${fastestOrg}).`
+                : `箱根駅伝${leg}区の${scope === "jp" ? "日本人" : ""}歴代最速記録は、${fastestName}（${fastestOrg}・${localizeCompetitionEditionName(fastest.race.competitionEdition, locale)}）の ${fastest.mark} です。`) +
+        jpBestSentence
       : "";
 
     return (
@@ -215,20 +296,37 @@ export default async function RankingPage({ params }: Props) {
             <div className="mt-4">
               <ShareBar locale={locale} url={buildLocalizedUrl(locale, `/rankings/${slug}`)} title={meta.title} />
             </div>
-            <div className="mt-5 flex flex-wrap gap-2">
-              {HAKONE_LEG_RANKING_SLUGS.map((otherSlug, idx) => (
-                <Link
-                  key={otherSlug}
-                  href={`/${locale}/rankings/${otherSlug}`}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                    otherSlug === slug
-                      ? "bg-[#0c1117] text-white"
-                      : "border border-slate-200 bg-white text-slate-700 hover:border-[#0c1117] hover:text-[#0c1117]"
-                  }`}
-                >
-                  {locale === "en" ? `Leg ${idx + 1}` : locale === "ko" ? `${idx + 1}구` : locale === "zh-Hant" ? `${idx + 1}區` : `${idx + 1}区`}
-                </Link>
-              ))}
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-2">
+                {HAKONE_LEG_RANKING_SLUGS.map((otherSlug, idx) => (
+                  <Link
+                    key={otherSlug}
+                    href={buildScopeHref(locale, otherSlug, scope, "all")}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                      otherSlug === slug
+                        ? "bg-[#0c1117] text-white"
+                        : "border border-slate-200 bg-white text-slate-700 hover:border-[#0c1117] hover:text-[#0c1117]"
+                    }`}
+                  >
+                    {locale === "en" ? `Leg ${idx + 1}` : locale === "ko" ? `${idx + 1}구` : locale === "zh-Hant" ? `${idx + 1}區` : `${idx + 1}区`}
+                  </Link>
+                ))}
+              </div>
+              <div className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-1">
+                {(["all", "jp"] as const).map((option) => (
+                  <Link
+                    key={option}
+                    href={buildScopeHref(locale, slug, option, "all")}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                      scope === option
+                        ? "bg-[#0c1117] text-white shadow-xs"
+                        : "text-slate-600 hover:text-[#0c1117]"
+                    }`}
+                  >
+                    {option === "all" ? scopeCopy.allHakone : scopeCopy.jpHakone}
+                  </Link>
+                ))}
+              </div>
             </div>
           </section>
 
@@ -252,9 +350,16 @@ export default async function RankingPage({ params }: Props) {
                         <RankBadge rank={idx + 1} variant="circle" />
                       </td>
                       <td className="py-3 pr-3">
-                        <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/players/${row.person.slug}`}>
-                          {localizePersonName(row.person, locale)}
-                        </Link>
+                        <div className="inline-flex items-center gap-1.5">
+                          <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/players/${row.person.slug}`}>
+                            {localizePersonName(row.person, locale)}
+                          </Link>
+                          {isForeignNationality(row.person.nationality) ? (
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-500">
+                              {row.person.nationality}
+                            </span>
+                          ) : null}
+                        </div>
                       </td>
                       <td className="py-3 pr-3">
                         {row.organization ? (
@@ -292,7 +397,8 @@ export default async function RankingPage({ params }: Props) {
   }
 
   // PB Ranking
-  const records = await getPersonalBestRankingData(pbSpec!.discipline);
+  const scope = parseRankingScope(resolvedSearchParams.scope, "jp");
+  const records = await getPersonalBestRankingData(pbSpec!.discipline, scope);
   return (
     <PageShell locale={locale} path={`/rankings/${slug}`} jsonLd={breadcrumbJsonLd} mainClassName="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6">
         <section className="panel">
@@ -317,44 +423,61 @@ export default async function RankingPage({ params }: Props) {
           </div>
           <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-[#0c1117] sm:text-3xl">{meta.h1}</h1>
           <p className="mt-2 text-sm text-slate-600">{meta.description}</p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            {PB_RANKING_SLUGS.map((pbSlug) => {
-              const tabLabel =
-                pbSlug === "pb-5000m"
-                  ? locale === "zh"
-                    ? "5000米"
-                    : locale === "zh-Hant"
-                      ? "5000公尺"
-                      : "5000m"
-                  : pbSlug === "pb-10000m"
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2">
+              {PB_RANKING_SLUGS.map((pbSlug) => {
+                const tabLabel =
+                  pbSlug === "pb-5000m"
                     ? locale === "zh"
-                      ? "10000米"
+                      ? "5000米"
                       : locale === "zh-Hant"
-                        ? "10000公尺"
-                        : "10000m"
-                    : locale === "ja"
-                      ? "ハーフマラソン"
-                      : locale === "zh"
-                        ? "半程马拉松"
+                        ? "5000公尺"
+                        : "5000m"
+                    : pbSlug === "pb-10000m"
+                      ? locale === "zh"
+                        ? "10000米"
                         : locale === "zh-Hant"
-                          ? "半程馬拉松"
-                          : locale === "ko"
-                            ? "하프 마라톤"
-                            : "Half Marathon";
-              return (
+                          ? "10000公尺"
+                          : "10000m"
+                      : locale === "ja"
+                        ? "ハーフマラソン"
+                        : locale === "zh"
+                          ? "半程马拉松"
+                          : locale === "zh-Hant"
+                            ? "半程馬拉松"
+                            : locale === "ko"
+                              ? "하프 마라톤"
+                              : "Half Marathon";
+                return (
+                  <Link
+                    key={pbSlug}
+                    href={buildScopeHref(locale, pbSlug, scope, "jp")}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                      pbSlug === slug
+                        ? "bg-[#0c1117] text-white"
+                        : "border border-slate-200 bg-white text-slate-700 hover:border-[#0c1117] hover:text-[#0c1117]"
+                    }`}
+                  >
+                    {tabLabel}
+                  </Link>
+                );
+              })}
+            </div>
+            <div className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-1">
+              {(["jp", "all"] as const).map((option) => (
                 <Link
-                  key={pbSlug}
-                  href={`/${locale}/rankings/${pbSlug}`}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                    pbSlug === slug
-                      ? "bg-[#0c1117] text-white"
-                      : "border border-slate-200 bg-white text-slate-700 hover:border-[#0c1117] hover:text-[#0c1117]"
+                  key={option}
+                  href={buildScopeHref(locale, slug, option, "jp")}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    scope === option
+                      ? "bg-[#0c1117] text-white shadow-xs"
+                      : "text-slate-600 hover:text-[#0c1117]"
                   }`}
                 >
-                  {tabLabel}
+                  {option === "jp" ? scopeCopy.jpPb : scopeCopy.allPb}
                 </Link>
-              );
-            })}
+              ))}
+            </div>
           </div>
         </section>
 
@@ -365,6 +488,7 @@ export default async function RankingPage({ params }: Props) {
                 <th className="py-2.5 pr-3">{locale === "en" ? "Rank" : locale === "ko" ? "순위" : locale === "zh" || locale === "zh-Hant" ? "排名" : "順位"}</th>
                 <th className="py-2.5 pr-3">{locale === "en" ? "Athlete" : locale === "ko" ? "선수" : locale === "zh" ? "选手" : locale === "zh-Hant" ? "選手" : "選手"}</th>
                 <th className="py-2.5 pr-3">{locale === "en" ? "Affiliation" : locale === "ko" ? "소속" : locale === "zh" ? "所属" : locale === "zh-Hant" ? "所屬" : "所属"}</th>
+                <th className="hidden py-2.5 pr-3 sm:table-cell">{scopeCopy.dateCol}</th>
                 <th className="py-2.5 text-right">PB</th>
               </tr>
             </thead>
@@ -388,9 +512,16 @@ export default async function RankingPage({ params }: Props) {
                       </span>
                     </td>
                     <td className="py-3 pr-3">
-                      <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/players/${rec.person.slug}`}>
-                        {localizePersonName(rec.person, locale)}
-                      </Link>
+                      <div className="inline-flex items-center gap-1.5">
+                        <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/players/${rec.person.slug}`}>
+                          {localizePersonName(rec.person, locale)}
+                        </Link>
+                        {isForeignNationality(rec.person.nationality) ? (
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-500">
+                            {rec.person.nationality}
+                          </span>
+                        ) : null}
+                      </div>
                     </td>
                     <td className="py-3 pr-3">
                       {org ? (
@@ -404,6 +535,9 @@ export default async function RankingPage({ params }: Props) {
                       ) : (
                         <span className="text-slate-400">-</span>
                       )}
+                    </td>
+                    <td className="hidden py-3 pr-3 font-mono text-xs tabular-nums text-slate-500 sm:table-cell">
+                      {formatAchievedDate(rec.achievedOn)}
                     </td>
                     <td className="py-3 text-right font-mono text-sm font-semibold tabular-nums text-[#0c1117]">{rec.mark}</td>
                   </tr>

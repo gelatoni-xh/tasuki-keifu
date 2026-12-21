@@ -43,6 +43,23 @@ export const PB_RANKING_SLUGS = ["pb-5000m", "pb-10000m", "pb-half-marathon"] as
 export const SEO_RANKING_SLUGS = [...HAKONE_LEG_RANKING_SLUGS, ...PB_RANKING_SLUGS] as const;
 export type SeoRankingSlug = (typeof SEO_RANKING_SLUGS)[number];
 
+export type RankingScope = "jp" | "all";
+
+export function parseRankingScope(value: string | string[] | undefined, defaultScope: RankingScope): RankingScope {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (raw === "jp" || raw === "all") return raw;
+  return defaultScope;
+}
+
+export function isForeignNationality(nationality: string | null | undefined): boolean {
+  const normalized = nationality?.trim().toUpperCase();
+  return Boolean(normalized && normalized !== "JPN");
+}
+
+const JAPANESE_PERSON_WHERE = {
+  OR: [{ nationality: null }, { nationality: "JPN" }],
+};
+
 export const ENABLED_SEO_RANKING_SLUGS: readonly SeoRankingSlug[] = [
   ...(ENABLE_HAKONE_LEG_RANKINGS ? HAKONE_LEG_RANKING_SLUGS : []),
   ...(ENABLE_PB_RANKINGS ? PB_RANKING_SLUGS : []),
@@ -194,25 +211,37 @@ export async function getRankingsIndexData() {
     Promise.all(
       PB_RANKING_SLUGS.map(async (slug) => {
         const spec = parsePbRankingSlug(slug)!;
-        const rows = await getPersonalBestRankingData(spec.discipline);
+        const [jpRows, overallRows] = await Promise.all([
+          getPersonalBestRankingData(spec.discipline, "jp"),
+          getPersonalBestRankingData(spec.discipline, "all"),
+        ]);
+        const overallTop = overallRows[0] ?? null;
         return {
           slug,
           discipline: spec.discipline,
           label: spec.label,
-          totalCount: rows.length,
-          top3: rows.slice(0, 3),
+          totalCount: jpRows.length,
+          top3: jpRows.slice(0, 3),
+          overallReference:
+            overallTop && isForeignNationality(overallTop.person.nationality) ? overallTop : null,
         };
       }),
     ),
     Promise.all(
       HAKONE_LEG_RANKING_SLUGS.map(async (slug) => {
         const leg = parseHakoneLegSlug(slug)!;
-        const rows = await getHakoneLegRankingData(leg);
+        const rows = await getHakoneLegRankingData(leg, "all");
+        const record = rows[0] ?? null;
+        const japaneseRecord =
+          record && isForeignNationality(record.person.nationality)
+            ? (await getHakoneLegRankingData(leg, "jp"))[0] ?? null
+            : null;
         return {
           slug,
           leg,
           totalCount: rows.length,
-          record: rows[0] ?? null,
+          record,
+          japaneseRecord,
         };
       }),
     ),
@@ -224,13 +253,14 @@ export async function getRankingsIndexData() {
   };
 }
 
-export async function getHakoneLegRankingData(leg: number) {
+export async function getHakoneLegRankingData(leg: number, scope: RankingScope = "all") {
   const scopeVersion = await getScopeVersion("competition-detail");
-  return getCachedValue(`seo-ranking:hakone-leg-${leg}:top10:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
+  return getCachedValue(`seo-ranking:hakone-leg-${leg}:top10:${scope}:v2:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
     const results = await prisma.raceResult.findMany({
       where: {
         markMillis: { gt: 0 },
         mark: { not: null },
+        ...(scope === "jp" ? { person: JAPANESE_PERSON_WHERE } : {}),
         race: {
           leg,
           competitionEdition: {
@@ -257,13 +287,14 @@ export async function getHakoneLegRankingData(leg: number) {
   });
 }
 
-export async function getPersonalBestRankingData(discipline: EventDiscipline) {
+export async function getPersonalBestRankingData(discipline: EventDiscipline, scope: RankingScope = "jp") {
   const scopeVersion = await getScopeVersion("player-detail");
-  return getCachedValue(`seo-ranking:pb-${discipline}:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
+  return getCachedValue(`seo-ranking:pb-${discipline}:${scope}:v2:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
     const records = await prisma.personalBest.findMany({
       where: {
         discipline,
         markMillis: { gt: 0 },
+        ...(scope === "jp" ? { person: JAPANESE_PERSON_WHERE } : {}),
       },
       include: {
         person: {
