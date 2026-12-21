@@ -20,6 +20,7 @@ import {
   formatMembershipPeriod,
   getCurrentMembership,
   getHighSchoolMembership,
+  getJuniorHighSchoolMembership,
   getUniversityMembership,
   inferCurrentUniversityGrade,
   sortMembershipsByStartDate,
@@ -146,6 +147,11 @@ export async function generateMetadata({ params }: PlayerDetailPageProps): Promi
   const currentMembership = getCurrentMembership(player.memberships);
   const university = getUniversityMembership(player.memberships);
   const highSchool = getHighSchoolMembership(player.memberships);
+  const juniorHighSchool = getJuniorHighSchoolMembership(player.memberships);
+  const originSchoolsLabel = [highSchool?.organization, juniorHighSchool?.organization]
+    .filter((organization): organization is NonNullable<typeof organization> => Boolean(organization))
+    .map((organization) => formatOrganizationLabel(organization))
+    .join(" / ");
   const organizationVariants = Array.from(
     new Set(
       player.memberships.flatMap((membership) => buildOrganizationNameVariants(membership.organization)),
@@ -169,7 +175,7 @@ export async function generateMetadata({ params }: PlayerDetailPageProps): Promi
       `${player.displayNameJa}の現在の所属、大学、高校、記録、大会成績を確認できる人物資料ページです。`,
       currentMembership?.organization ? `現在の所属は${formatOrganizationLabel(currentMembership.organization)}です。` : null,
       university?.organization ? `大学は${formatOrganizationLabel(university.organization)}です。` : null,
-      highSchool?.organization ? `出身校は${formatOrganizationLabel(highSchool.organization)}です。` : null,
+      originSchoolsLabel ? `出身校は${originSchoolsLabel}です。` : null,
       player.personalBests.length > 0 ? `主要PBを${player.personalBests.length}件収録。` : null,
       player._count.raceResults > 0 ? `大会成績を${player._count.raceResults}件収録。` : null,
       "所属変遷、関連大会、データ出典もあわせて確認できます。",
@@ -366,6 +372,10 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
   const currentMembership = getCurrentMembership(player.memberships);
   const university = getUniversityMembership(player.memberships);
   const highSchool = getHighSchoolMembership(player.memberships);
+  const juniorHighSchool = getJuniorHighSchoolMembership(player.memberships);
+  const originSchools = [highSchool?.organization, juniorHighSchool?.organization].filter(
+    (organization): organization is NonNullable<typeof organization> => Boolean(organization),
+  );
   const currentUniversityGrade = inferCurrentUniversityGrade(university);
   const sortedRaceResults = [...raceResults].sort((a, b) => {
     const dateA = a.race.startsAt ?? a.race.competitionEdition.startsOn;
@@ -523,7 +533,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
           name: localizeJapanPrefecture(player.hometown, locale),
         }
       : undefined,
-    alumniOf: [highSchool?.organization, university?.organization]
+    alumniOf: [juniorHighSchool?.organization, highSchool?.organization, university?.organization]
       .filter((organization): organization is NonNullable<typeof organization> => Boolean(organization))
       .map((organization) => {
         const orgUrl = buildLocalizedUrl(locale, `/organizations/${organization.slug}`);
@@ -591,7 +601,11 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
     ],
   };
 
-  const primaryOrgForTheme = currentMembership?.organization ?? university?.organization ?? highSchool?.organization;
+  const primaryOrgForTheme =
+    currentMembership?.organization ??
+    university?.organization ??
+    highSchool?.organization ??
+    juniorHighSchool?.organization;
   const tasukiTheme = getTasukiTheme(primaryOrgForTheme?.nameJa, primaryOrgForTheme?.type);
   const stageOrder: Record<string, number> = {
     junior_high_school: 1,
@@ -747,6 +761,22 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                         {localizeOrganizationName(highSchool.organization, locale)}
                       </Link>
                     ) : null}
+                    {juniorHighSchool?.organization &&
+                    juniorHighSchool.organization.id !== currentMembership?.organization?.id &&
+                    juniorHighSchool.organization.id !== university?.organization?.id &&
+                    juniorHighSchool.organization.id !== highSchool?.organization?.id ? (
+                      <Link
+                        href={`/${locale}/organizations/${juniorHighSchool.organization.slug}`}
+                        className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-700 transition hover:border-slate-400 hover:text-[#0c1117]"
+                      >
+                        <span
+                          className="inline-block h-2 w-2 -skew-x-12 rounded-[1px]"
+                          style={{ backgroundColor: getTasukiTheme(juniorHighSchool.organization.nameJa, juniorHighSchool.organization.type).primary }}
+                          aria-hidden="true"
+                        />
+                        {localizeOrganizationName(juniorHighSchool.organization, locale)}
+                      </Link>
+                    ) : null}
                     {highlightedCompetitionEditions.map((edition) => (
                       <Link
                         className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-slate-700 transition hover:border-[#0c1117] hover:text-[#0c1117]"
@@ -833,9 +863,14 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                 </div>
                 <div className="flex justify-between gap-4 py-2.5">
                   <dt className="text-slate-500">{dictionary.players.highSchool}</dt>
-                  <dd className="font-semibold text-[#0c1117]">
-                    {highSchool?.organization ? (
-                      <OrganizationInlineLink locale={locale} organization={highSchool.organization} />
+                  <dd className="flex flex-wrap items-center justify-end gap-x-1.5 gap-y-1 font-semibold text-[#0c1117]">
+                    {originSchools.length > 0 ? (
+                      originSchools.map((organization, index) => (
+                        <span className="inline-flex items-center gap-1.5" key={organization.id}>
+                          {index > 0 ? <span className="text-slate-300">/</span> : null}
+                          <OrganizationInlineLink locale={locale} organization={organization} />
+                        </span>
+                      ))
                     ) : (
                       dictionary.common.emptyDash
                     )}

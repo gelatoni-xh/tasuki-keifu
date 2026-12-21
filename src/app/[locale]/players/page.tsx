@@ -19,10 +19,13 @@ import {
 import { buildLocalizedUrl } from "@/lib/site";
 import { buildDirectoryMetadata, getDirectoryPage } from "@/lib/directory-metadata";
 import { buildPersonSearchWhere } from "@/lib/multilingual-search";
+import { getScopeVersion } from "@/lib/cache-invalidation";
+import { getCachedValue } from "@/lib/server-cache";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
 import {
   getCurrentMembership,
   getHighSchoolMembership,
+  getJuniorHighSchoolMembership,
   getLatestRaceResultOrganization,
   getUniversityMembership,
 } from "@/lib/membership";
@@ -94,6 +97,7 @@ export async function generateMetadata({ params, searchParams }: Pick<PlayersPag
 
 const allowedStatuses: DataStatus[] = ["verified", "pending", "conflicting", "missing"];
 const pageSize = 10;
+const PLAYERS_LIST_CACHE_TTL_MS = 1000 * 60 * 3;
 
 function buildPlayersPath(locale: string, params: Record<string, string | number | undefined>) {
   const searchParams = new URLSearchParams();
@@ -211,54 +215,71 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
     ...(playerWhereFilters.length > 0 ? { AND: playerWhereFilters } : {}),
   };
 
+  const playersListScopeVersion = !hasActiveFilters ? await getScopeVersion("players-list") : null;
+
   const [organizationOptions, totalPlayers] = await Promise.all([
     organizationType ? getOrganizationFilterOptions(organizationType, locale) : Promise.resolve([]),
-    prisma.person.count({
-      where: playerWhere,
-    }),
+    !hasActiveFilters && playersListScopeVersion
+      ? getCachedValue(
+          `players:list:default-count:${playersListScopeVersion}`,
+          PLAYERS_LIST_CACHE_TTL_MS,
+          () => prisma.person.count({ where: playerWhere }),
+        )
+      : prisma.person.count({
+          where: playerWhere,
+        }),
   ]);
   const totalPages = Math.max(1, Math.ceil(totalPlayers / pageSize));
   const currentPage = Number.isFinite(requestedPage) ? Math.min(Math.max(requestedPage, 1), totalPages) : 1;
   if (queryParams.page !== undefined && (queryParams.page !== String(currentPage) || currentPage === 1)) {
     redirect(buildPlayersPath(locale, { q: queryParams.q, organizationType: queryParams.organizationType, organization: queryParams.organization, status: queryParams.status, hometown: queryParams.hometown, page: currentPage > 1 ? currentPage : undefined }));
   }
-  const paginatedPlayers = await prisma.person.findMany({
-    where: playerWhere,
-    orderBy: [
-      { personalBests: { _count: "desc" } },
-      { raceResults: { _count: "desc" } },
-      { memberships: { _count: "desc" } },
-      { updatedAt: "desc" },
-      { displayNameJa: "asc" },
-    ],
-    skip: (currentPage - 1) * pageSize,
-    take: pageSize,
-    include: {
-      memberships: {
-        include: {
-          organization: true,
-        },
-        orderBy: [{ endDate: "desc" }, { startDate: "desc" }, { createdAt: "desc" }],
-      },
-      raceResults: {
-        where: { organizationId: { not: null }, race: { startsAt: { not: null } } },
-        include: {
-          organization: true,
-          race: { select: { startsAt: true } },
-        },
-        orderBy: [{ race: { startsAt: "desc" } }, { createdAt: "desc" }],
-        take: 1,
-      },
-      personalBests: {
-        where: {
-          discipline: {
-            in: ["m5000", "m10000", "half_marathon"],
+  const loadPaginatedPlayers = () =>
+    prisma.person.findMany({
+      where: playerWhere,
+      orderBy: [
+        { personalBests: { _count: "desc" } },
+        { raceResults: { _count: "desc" } },
+        { memberships: { _count: "desc" } },
+        { updatedAt: "desc" },
+        { displayNameJa: "asc" },
+      ],
+      skip: (currentPage - 1) * pageSize,
+      take: pageSize,
+      include: {
+        memberships: {
+          include: {
+            organization: true,
           },
+          orderBy: [{ endDate: "desc" }, { startDate: "desc" }, { createdAt: "desc" }],
         },
-        orderBy: [{ discipline: "asc" }],
+        raceResults: {
+          where: { organizationId: { not: null }, race: { startsAt: { not: null } } },
+          include: {
+            organization: true,
+            race: { select: { startsAt: true } },
+          },
+          orderBy: [{ race: { startsAt: "desc" } }, { createdAt: "desc" }],
+          take: 1,
+        },
+        personalBests: {
+          where: {
+            discipline: {
+              in: ["m5000", "m10000", "half_marathon"],
+            },
+          },
+          orderBy: [{ discipline: "asc" }],
+        },
       },
-    },
-  });
+    });
+  const paginatedPlayers =
+    !hasActiveFilters && playersListScopeVersion
+      ? await getCachedValue(
+          `players:list:default-page:${currentPage}:${playersListScopeVersion}`,
+          PLAYERS_LIST_CACHE_TTL_MS,
+          loadPaginatedPlayers,
+        )
+      : await loadPaginatedPlayers();
   const paginationParams = {
     q: query,
     organizationType,
@@ -320,6 +341,7 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
                 allLabel={dictionary.common.all}
                 organizationLabel={dictionary.players.organizationFilter}
                 organizationOptions={organizationOptions}
+                organizationSearchPlaceholder={dictionary.common.organizationFilterPlaceholder}
                 organizationTypeLabel={dictionary.players.organizationTypeFilter}
                 organizationTypes={publicOrganizationTypes.map((type) => ({
                   label: formatOrganizationType(type, locale),
@@ -373,7 +395,16 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
                   const displayedOrganization = currentMembership?.organization ?? getLatestRaceResultOrganization(player.raceResults);
                   const university = getUniversityMembership(player.memberships);
                   const highSchool = getHighSchoolMembership(player.memberships);
-                  const themeOrg = displayedOrganization ?? university?.organization ?? highSchool?.organization;
+                  const juniorHighSchool = getJuniorHighSchoolMembership(player.memberships);
+                  const schoolHistorySummary = [university, highSchool, juniorHighSchool]
+                    .filter((membership): membership is NonNullable<typeof membership> => Boolean(membership))
+                    .map((membership) => localizeOrganizationName(membership.organization, locale))
+                    .join(" / ");
+                  const themeOrg =
+                    displayedOrganization ??
+                    university?.organization ??
+                    highSchool?.organization ??
+                    juniorHighSchool?.organization;
                   const tasukiTheme = getTasukiTheme(themeOrg?.nameJa, themeOrg?.type);
                   const pbSummary = player.personalBests
                     .filter((pb) => ["m5000", "m10000", "half_marathon"].includes(pb.discipline))
@@ -416,9 +447,7 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
                         <span className="mr-1 text-[0.68rem] font-medium text-slate-400 md:mb-0.5 md:mr-0 md:block md:text-[0.7rem]">
                           {dictionary.players.schoolHistory}
                         </span>
-                        <span className="md:block">{university ? localizeOrganizationName(university.organization, locale) : dictionary.common.emptyDash}</span>
-                        <span className="mx-1 text-slate-300 md:hidden">/</span>
-                        <span className="text-slate-500 md:block">{highSchool ? localizeOrganizationName(highSchool.organization, locale) : dictionary.common.emptyDash}</span>
+                        {schoolHistorySummary || dictionary.common.emptyDash}
                       </span>
                       <span className="stat-num min-w-0 font-mono text-xs font-medium text-slate-700">
                         <span className="mr-1 font-sans text-[0.68rem] font-medium text-slate-400 md:mb-0.5 md:mr-0 md:block md:text-[0.7rem]">

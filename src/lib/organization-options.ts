@@ -9,6 +9,7 @@ import { getCachedValue } from "@/lib/server-cache";
 export type OrganizationFilterOption = {
   id: string;
   label: string;
+  searchText: string;
   slug: string;
   type: OrganizationType;
 };
@@ -48,12 +49,32 @@ export async function getOrganizationFilterOptions(
         orderBy: [{ nameJa: "asc" }],
       });
 
-      return organizations.map((organization) => ({
-        id: organization.id,
-        label: locale === "ja" && organization.shortName ? organization.shortName : localizeOrganizationName(organization, locale),
-        slug: organization.slug,
-        type: organization.type,
-      }));
+      return organizations.map((organization) => {
+        const label =
+          locale === "ja" && organization.shortName
+            ? organization.shortName
+            : localizeOrganizationName(organization, locale);
+
+        return {
+          id: organization.id,
+          label,
+          searchText: [
+            label,
+            organization.nameJa,
+            organization.shortName,
+            organization.nameKana,
+            organization.nameRoman,
+            organization.nameZh,
+            organization.nameEn,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .replace(/\s+/g, "")
+            .toLocaleLowerCase(),
+          slug: organization.slug,
+          type: organization.type,
+        };
+      });
     },
   );
 }

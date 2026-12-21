@@ -12,6 +12,8 @@ import { buildLocalizedUrl } from "@/lib/site";
 import { buildDirectoryMetadata, getDirectoryPage } from "@/lib/directory-metadata";
 import { localizeCompetitionEditionName, localizeCompetitionName } from "@/lib/entity-localization";
 import { matchesMultilingualQuery } from "@/lib/multilingual-search";
+import { getScopeVersion } from "@/lib/cache-invalidation";
+import { getCachedValue } from "@/lib/server-cache";
 
 type CompetitionsPageProps = {
   params: Promise<{
@@ -76,6 +78,7 @@ export async function generateMetadata({ params, searchParams }: Pick<Competitio
 }
 
 const pageSize = 10;
+const COMPETITIONS_LIST_CACHE_TTL_MS = 1000 * 60 * 5;
 
 function buildCompetitionsPath(locale: string, params: Record<string, string | number | undefined>) {
   const searchParams = new URLSearchParams();
@@ -126,27 +129,33 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
   const query = queryParams.q?.trim() ?? "";
   const competitionSlug = queryParams.competition?.trim() ?? "";
   const requestedPage = getDirectoryPage(queryParams.page);
-  const editions = await prisma.competitionEdition.findMany({
-    where: {
-      isListed: true,
-      competition: {
-        type: {
-          in: publicCompetitionTypes,
-        },
-      },
-    },
-    include: {
-      competition: true,
-      races: {
-        include: {
-          _count: {
-            select: { raceResults: true },
+  const competitionsListScopeVersion = await getScopeVersion("competitions-list");
+  const editions = await getCachedValue(
+    `competitions:list:all:${competitionsListScopeVersion}`,
+    COMPETITIONS_LIST_CACHE_TTL_MS,
+    () =>
+      prisma.competitionEdition.findMany({
+        where: {
+          isListed: true,
+          competition: {
+            type: {
+              in: publicCompetitionTypes,
+            },
           },
         },
-      },
-    },
-    orderBy: [{ year: "desc" }, { startsOn: "desc" }, { officialName: "asc" }],
-  });
+        include: {
+          competition: true,
+          races: {
+            include: {
+              _count: {
+                select: { raceResults: true },
+              },
+            },
+          },
+        },
+        orderBy: [{ year: "desc" }, { startsOn: "desc" }, { officialName: "asc" }],
+      }),
+  );
   const competitionOptions = Array.from(
     new Map(
       editions
