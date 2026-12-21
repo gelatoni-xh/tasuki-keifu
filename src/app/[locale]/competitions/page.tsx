@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowRight, Search, X } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { PaginationBar } from "@/components/pagination-bar";
+import { CompetitionCascadingSelector } from "@/components/competition-cascading-selector";
 import { prisma } from "@/lib/prisma";
 import { formatCompetitionDate } from "@/lib/competition-display";
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
@@ -193,9 +194,26 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
       items,
     };
   }).filter((group) => group.items.length > 0);
-  const visibleCompetitionOptions = activeCategory
-    ? allCompetitionOptions.filter((competition) => matchesCompetitionCategory(competition.type, activeCategory))
-    : allCompetitionOptions;
+  const selectorGroups = groupedCompetitionOptions.map((group) => ({
+    key: group.key,
+    label: group.label,
+    items: group.items.map((competition) => ({
+      id: competition.id,
+      slug: competition.slug,
+      label: localizeCompetitionName(competition, locale),
+      searchText: [
+        competition.nameJa,
+        competition.nameZh,
+        competition.nameEn,
+        competition.slug,
+        localizeCompetitionName(competition, locale),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .replace(/\s+/g, "")
+        .toLocaleLowerCase(),
+    })),
+  }));
   const filteredEditions = editions.filter((edition) => {
     const matchesCategory = !activeCategory || matchesCompetitionCategory(edition.competition.type, activeCategory);
     const matchesCompetition = !effectiveCompetitionSlug || edition.competition.slug === effectiveCompetitionSlug;
@@ -279,8 +297,6 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
             action={`/${locale}/competitions`}
             className="panel space-y-4"
           >
-            {activeCategory ? <input name="category" type="hidden" value={activeCategory} /> : null}
-
             <div className="space-y-2">
               <span className="filter-label">{dictionary.competitions.categoryFilter}</span>
               <nav aria-label={dictionary.competitions.categoryFilter} className="flex flex-wrap gap-2">
@@ -336,27 +352,15 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
                 </div>
               </label>
 
-              <label className="filter-field">
-                <span className="filter-label">{dictionary.competitions.competitionFilter}</span>
-                <select className="filter-input" defaultValue={effectiveCompetitionSlug} name="competition">
-                  <option value="">{dictionary.common.all}</option>
-                  {activeCategory
-                    ? visibleCompetitionOptions.map((competition) => (
-                        <option key={competition.id} value={competition.slug}>
-                          {localizeCompetitionName(competition, locale)}
-                        </option>
-                      ))
-                    : groupedCompetitionOptions.map((group) => (
-                        <optgroup key={group.key} label={group.label}>
-                          {group.items.map((competition) => (
-                            <option key={competition.id} value={competition.slug}>
-                              {localizeCompetitionName(competition, locale)}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                </select>
-              </label>
+              <CompetitionCascadingSelector
+                allLabel={dictionary.common.all}
+                categoryLabel={dictionary.competitions.categoryFilter}
+                groups={selectorGroups}
+                searchPlaceholder={dictionary.competitions.searchPlaceholder}
+                selectedCategory={activeCategory}
+                selectedCompetition={effectiveCompetitionSlug}
+                seriesLabel={dictionary.competitions.competitionFilter}
+              />
 
               <button
                 className="inline-flex cursor-pointer items-center justify-center gap-2 self-end rounded-[0.65rem] bg-[#0c1117] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800"
