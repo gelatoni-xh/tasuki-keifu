@@ -15,7 +15,8 @@ export function buildCompetitionSeoTitle(name: string, year: number, locale: Loc
     normalizedName.matchAll(/(?:^|[^0-9])((?:19|20)[0-9]{2})(?![0-9])/g),
     (match) => Number(match[1]),
   ).filter((value) => value !== year);
-  const titleName = hasYear || otherYears.length > 0 ? name : `${name} ${year}`;
+  const titleName =
+    hasYear || otherYears.length > 0 ? name : locale === "ja" ? `${name}${year}` : `${name} ${year}`;
 
   return {
     title: `${titleName} | ${COMPETITION_TITLE_SUFFIX[locale]}`,

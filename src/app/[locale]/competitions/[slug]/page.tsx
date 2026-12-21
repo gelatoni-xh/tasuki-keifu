@@ -54,6 +54,12 @@ function buildCompetitionKeywordVariants(edition: {
     variants.push(`${baseName} ${edition.editionNumber}回`, `${baseName}${edition.editionNumber}回`);
   }
 
+  if (baseName.includes("高校駅伝")) {
+    variants.push(`高校駅伝${edition.year}`, `高校駅伝 ${edition.year}`, "都大路", `都大路 ${edition.year}`, "都大路 高校駅伝");
+  } else if (baseName.includes("ニューイヤー駅伝") || baseName.includes("実業団対抗駅伝")) {
+    variants.push(`ニューイヤー駅伝${edition.year}`, "実業団駅伝");
+  }
+
   return Array.from(new Set(variants.filter(Boolean)));
 }
 
@@ -114,8 +120,9 @@ export async function generateMetadata({ params, searchParams }: CompetitionEdit
       });
     }
     title = jaTitle.title;
+    const isHighSchoolEkiden = edition.competition.nameJa.includes("高校駅伝");
     description = [
-      `${edition.year}年開催の${displayName}の結果ページです。`,
+      `${edition.year}年開催の${displayName}${isHighSchoolEkiden ? `（高校駅伝${edition.year}・都大路）` : ""}の結果ページです。`,
       `${localizeCompetitionName(edition.competition, locale)}の出場選手、順位、記録をまとめて確認できます。`,
       `開催日は${formatCompetitionDate(edition.startsOn) || "未確認"}。`,
       `${raceCount}件の競技単位、${resultCount}件の個人成績、${teamResultCount}件のチーム成績を収録しています。`,
