@@ -172,13 +172,13 @@ export async function generateMetadata({ params }: PlayerDetailPageProps): Promi
         ? `${player.displayNameJa} | ${titleFacts.join(" | ")} | 記録・大会成績`
         : `${player.displayNameJa} | 所属・記録・大会成績`;
     description = [
-      `${player.displayNameJa}の現在の所属、大学、高校、記録、大会成績を確認できる人物資料ページです。`,
+      `${player.displayNameJa}の現在の所属・進路・出身高校・大学・PB・大会成績を確認できる人物資料ページです。`,
       currentMembership?.organization ? `現在の所属は${formatOrganizationLabel(currentMembership.organization)}です。` : null,
       university?.organization ? `大学は${formatOrganizationLabel(university.organization)}です。` : null,
       originSchoolsLabel ? `出身校は${originSchoolsLabel}です。` : null,
       player.personalBests.length > 0 ? `主要PBを${player.personalBests.length}件収録。` : null,
       player._count.raceResults > 0 ? `大会成績を${player._count.raceResults}件収録。` : null,
-      "所属変遷、関連大会、データ出典もあわせて確認できます。",
+      "高校・大学・実業団の進路と所属変遷、関連大会、データ出典もあわせて確認できます。",
     ]
       .filter(Boolean)
       .join(" ");
@@ -189,6 +189,7 @@ export async function generateMetadata({ params }: PlayerDetailPageProps): Promi
       ...organizationVariants,
       ...organizationVariants.map((name) => `${player.displayNameJa} ${name}`),
       `${player.displayNameJa} 現在`,
+      `${player.displayNameJa} 進路`,
       `${player.displayNameJa} 大学`,
       `${player.displayNameJa} 高校`,
       `${player.displayNameJa} 出身`,
