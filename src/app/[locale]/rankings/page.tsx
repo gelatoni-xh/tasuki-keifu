@@ -25,15 +25,14 @@ function getRankingsIndexCopy(locale: Locale) {
       return {
         metaTitle: "历代纪录排行榜汇总 | 日本男子 PB TOP 50 · 箱根驿传 1–10 区区间纪录",
         metaDescription:
-          "襷の系譜官方核验历代纪录总入口：汇总日本男子 5000米 / 10000米 / 半程马拉松历代 TOP 50，以及箱根驿传 1区至10区历代最快区间纪录 TOP 10。",
+          "襷の系譜官方核验历代纪录总入口：汇总日本男子 5000米 / 10000米 / 半程马拉松 / 马拉松历代 TOP 50，以及箱根驿传 1区至10区历代最快区间纪录 TOP 10。",
         eyebrow: "官方核验纪录库",
         h1: "历代纪录排行榜",
         subtitle:
           "全部榜单均对照日本田协（JAAF）与关东学生陆连（KGRR）官方纪录逐条核验。点击任意项目可查看完整榜单与选手履历。",
         pbSectionTitle: "日本男子 个人最好成绩（PB）历代 TOP 50",
-        pbSectionSub: "默认展示日本男子历代前 50 名及所属高校/大学/实业团，详情页可切换查看含外籍选手的综合榜。",
+        pbSectionSub: "收录日本男子 5000米 / 10000米 / 半程马拉松 / 马拉松历代前 50 名及所属高校/大学/实业团。",
         viewTop50: "查看完整 TOP 50",
-        overallRefLabel: "参考·综合第1",
         japaneseBestLabel: "日本人最高",
         hakoneSectionTitle: "箱根驿传 1区〜10区 历代区间纪录 TOP 10",
         hakoneSectionSub: "收录往路 1–5 区与复路 6–10 区官方历代前 10 最快区间成绩，含 2020 年前历史名纪录。",
@@ -45,6 +44,7 @@ function getRankingsIndexCopy(locale: Locale) {
           m5000: "5000米",
           m10000: "10000米",
           half_marathon: "半程马拉松",
+          marathon: "马拉松",
         },
         ctaHakone: "第103届箱根驿传 2027 专题",
         ctaGrid: "挑战「襷九宫格」每日九宫格",
@@ -55,15 +55,14 @@ function getRankingsIndexCopy(locale: Locale) {
       return {
         metaTitle: "歷代紀錄排行榜彙整 | 日本男子 PB TOP 50 · 箱根驛傳 1–10 區區間紀錄",
         metaDescription:
-          "襷の系譜官方核驗歷代紀錄總入口：彙整日本男子 5000公尺 / 10000公尺 / 半程馬拉松歷代 TOP 50，以及箱根驛傳 1區至10區歷代最快區間紀錄 TOP 10。",
+          "襷の系譜官方核驗歷代紀錄總入口：彙整日本男子 5000公尺 / 10000公尺 / 半程馬拉松 / 馬拉松歷代 TOP 50，以及箱根驛傳 1區至10區歷代最快區間紀錄 TOP 10。",
         eyebrow: "官方核驗紀錄庫",
         h1: "歷代紀錄排行榜",
         subtitle:
           "全部榜單均對照日本田協（JAAF）與關東學生陸連（KGRR）官方紀錄逐條核驗。點擊任意項目可查看完整榜單與選手履歷。",
         pbSectionTitle: "日本男子 個人最佳成績（PB）歷代 TOP 50",
-        pbSectionSub: "預設顯示日本男子歷代前 50 名及所屬學校/實業團，詳情頁可切換查看含外籍選手的綜合榜。",
+        pbSectionSub: "收錄日本男子 5000公尺 / 10000公尺 / 半程馬拉松 / 馬拉松歷代前 50 名及所屬學校/實業團。",
         viewTop50: "查看完整 TOP 50",
-        overallRefLabel: "參考・綜合第1",
         japaneseBestLabel: "日本人最高",
         hakoneSectionTitle: "箱根驛傳 1區〜10區 歷代區間紀錄 TOP 10",
         hakoneSectionSub: "收錄往路 1–5 區與復路 6–10 區官方歷代前 10 最快區間成績。",
@@ -75,6 +74,7 @@ function getRankingsIndexCopy(locale: Locale) {
           m5000: "5000公尺",
           m10000: "10000公尺",
           half_marathon: "半程馬拉松",
+          marathon: "馬拉松",
         },
         ctaHakone: "第103屆箱根驛傳 2027 專題",
         ctaGrid: "挑戰「襷九宮格」每日九宮格",
@@ -85,15 +85,14 @@ function getRankingsIndexCopy(locale: Locale) {
       return {
         metaTitle: "역대 기록 랭킹 모음 | 일본 남자 PB TOP 50 · 하코네 역전 1–10구 기록",
         metaDescription:
-          "공식 기록 기반으로 검증된 일본 남자 5000m·10000m·하프 마라톤 역대 PB TOP 50 및 하코네 역전 1구~10구 역대 구간 기록 TOP 10을 한눈에 확인하세요.",
+          "공식 기록 기반으로 검증된 일본 남자 5000m·10000m·하프 마라톤·마라톤 역대 PB TOP 50 및 하코네 역전 1구~10구 역대 구간 기록 TOP 10을 한눈에 확인하세요.",
         eyebrow: "공식 검증 기록 아카이브",
         h1: "역대 기록 랭킹",
         subtitle:
           "모든 순위는 일본육상연맹(JAAF) 및 관동학생육상연맹(KGRR) 공식 기록을 기준으로 검증되었습니다.",
         pbSectionTitle: "일본 남자 개인 최고 기록(PB) 역대 TOP 50",
-        pbSectionSub: "기본적으로 일본 남자 역대 상위 50명을 표시하며, 상세 페이지에서 외국인 포함 종합 순위로 전환할 수 있습니다.",
+        pbSectionSub: "일본 남자 5000m·10000m·하프 마라톤·마라톤 역대 상위 50명과 소속 팀을 정리했습니다.",
         viewTop50: "전체 TOP 50 보기",
-        overallRefLabel: "참고 · 종합 1위",
         japaneseBestLabel: "일본인 최고",
         hakoneSectionTitle: "하코네 역전 1구~10구 역대 구간 기록 TOP 10",
         hakoneSectionSub: "왕로 1–5구와 복로 6–10구 공식 역대 상위 10위 구간 기록을 정리했습니다.",
@@ -105,6 +104,7 @@ function getRankingsIndexCopy(locale: Locale) {
           m5000: "5000m",
           m10000: "10000m",
           half_marathon: "하프 마라톤",
+          marathon: "마라톤",
         },
         ctaHakone: "제103회 하코네 역전 2027 특집",
         ctaGrid: "타스키 그리드 3×3 퀴즈 도전",
@@ -115,15 +115,14 @@ function getRankingsIndexCopy(locale: Locale) {
       return {
         metaTitle: "All-Time Rankings Index | Japan Men's PB Top 50 & Hakone Ekiden Leg Records",
         metaDescription:
-          "Official verified all-time Japanese long-distance rankings: Men's 5000m, 10000m, and Half Marathon Top 50 PBs plus Hakone Ekiden Legs 1–10 all-time fastest splits.",
+          "Official verified all-time Japanese long-distance rankings: Men's 5000m, 10000m, Half Marathon, and Marathon Top 50 PBs plus Hakone Ekiden Legs 1–10 all-time fastest splits.",
         eyebrow: "OFFICIAL VERIFIED ARCHIVE",
         h1: "All-Time Rankings",
         subtitle:
           "Every leaderboard is verified against primary JAAF and KGRR official records. Select any discipline or Hakone leg to inspect the complete table.",
         pbSectionTitle: "Japan Men's All-Time PB Rankings (TOP 50)",
-        pbSectionSub: "Defaults to Japanese men's all-time top 50 across 5000m, 10000m, and Half Marathon; toggle overall rankings on each detail page.",
+        pbSectionSub: "Japanese men's all-time top 50 across 5000m, 10000m, Half Marathon, and Marathon.",
         viewTop50: "View Full TOP 50",
-        overallRefLabel: "Overall #1",
         japaneseBestLabel: "Top Japanese",
         hakoneSectionTitle: "Hakone Ekiden Legs 1–10 All-Time Records (TOP 10)",
         hakoneSectionSub: "Official top 10 fastest splits for every Outbound (1–5) and Inbound (6–10) leg.",
@@ -135,6 +134,7 @@ function getRankingsIndexCopy(locale: Locale) {
           m5000: "5000m",
           m10000: "10000m",
           half_marathon: "Half Marathon",
+          marathon: "Marathon",
         },
         ctaHakone: "103rd Hakone Ekiden 2027 Hub",
         ctaGrid: "Play Tasuki Grid 3×3",
@@ -145,15 +145,14 @@ function getRankingsIndexCopy(locale: Locale) {
       return {
         metaTitle: "歴代記録ランキング一覧 | 日本男子PB TOP50・箱根駅伝1〜10区歴代記録",
         metaDescription:
-          "日本男子5000m・10000m・ハーフマラソン歴代自己ベスト（PB）TOP50、および箱根駅伝1区〜10区公式歴代区間記録TOP10の総合入口ページ。",
+          "日本男子5000m・10000m・ハーフマラソン・マラソン歴代自己ベスト（PB）TOP50、および箱根駅伝1区〜10区公式歴代区間記録TOP10の総合入口ページ。",
         eyebrow: "公式検証アーカイブ",
         h1: "歴代記録ランキング",
         subtitle:
           "日本陸連（JAAF）・関東学連（KGRR）の公式記録に基づき検証した歴代ランキング一覧です。各種目・各区から詳細テーブルへ進めます。",
         pbSectionTitle: "日本男子 自己ベスト（PB）歴代ランキング TOP50",
-        pbSectionSub: "5000m・10000m・ハーフマラソンの日本人歴代上位50傑を収録。各詳細ページで外国人選手を含む総合ランキングへ切替可能です。",
+        pbSectionSub: "5000m・10000m・ハーフマラソン・マラソンの日本人歴代上位50傑を収録しています。",
         viewTop50: "TOP50 をすべて見る",
-        overallRefLabel: "参考・総合1位",
         japaneseBestLabel: "日本人最高",
         hakoneSectionTitle: "箱根駅伝 1区〜10区 歴代区間記録 TOP10",
         hakoneSectionSub: "往路1〜5区・復路6〜10区の公式歴代上位10傑。2020年以前の歴史的名記録も網羅。",
@@ -165,6 +164,7 @@ function getRankingsIndexCopy(locale: Locale) {
           m5000: "5000m",
           m10000: "10000m",
           half_marathon: "ハーフマラソン",
+          marathon: "マラソン",
         },
         ctaHakone: "第103回箱根駅伝 2027 特集へ",
         ctaGrid: "襷グリッド（毎日3×3クイズ）で遊ぶ",
@@ -241,7 +241,7 @@ export default async function RankingsIndexPage({ params }: Props) {
             <p className="mt-1 text-sm text-slate-500">{copy.pbSectionSub}</p>
           </div>
 
-          <div className="grid gap-5 md:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             {pbRankings.map((item) => {
               const discTitle =
                 copy.disciplineLabels[item.discipline as keyof typeof copy.disciplineLabels] ?? item.label;
@@ -291,20 +291,6 @@ export default async function RankingsIndexPage({ params }: Props) {
                         );
                       })}
                     </ol>
-                    {item.overallReference ? (
-                      <Link
-                        href={`/${locale}/rankings/${item.slug}?scope=all`}
-                        className="mt-2.5 flex items-center justify-between gap-2 rounded-lg bg-slate-50/90 px-2.5 py-1.5 text-[11px] text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
-                      >
-                        <span className="truncate">
-                          {copy.overallRefLabel}: {localizePersonName(item.overallReference.person, locale)}
-                          {item.overallReference.person.nationality ? ` (${item.overallReference.person.nationality})` : ""}
-                        </span>
-                        <span className="shrink-0 font-mono font-semibold tabular-nums text-slate-700">
-                          {item.overallReference.mark}
-                        </span>
-                      </Link>
-                    ) : null}
                   </div>
 
                   <Link

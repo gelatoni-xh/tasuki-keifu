@@ -131,11 +131,11 @@ function buildRankingMeta(slug: string, locale: Locale) {
 
   const pb = parsePbRankingSlug(slug)!;
   const discLabel: Record<Locale, Record<string, string>> = {
-    ja: { m5000: "5000m", m10000: "10000m", half_marathon: "ハーフマラソン" },
-    zh: { m5000: "5000米", m10000: "10000米", half_marathon: "半程马拉松" },
-    "zh-Hant": { m5000: "5000公尺", m10000: "10000公尺", half_marathon: "半程馬拉松" },
-    ko: { m5000: "5000m", m10000: "10000m", half_marathon: "하프 마라톤" },
-    en: { m5000: "5000m", m10000: "10000m", half_marathon: "Half Marathon" },
+    ja: { m5000: "5000m", m10000: "10000m", half_marathon: "ハーフマラソン", marathon: "マラソン" },
+    zh: { m5000: "5000米", m10000: "10000米", half_marathon: "半程马拉松", marathon: "马拉松" },
+    "zh-Hant": { m5000: "5000公尺", m10000: "10000公尺", half_marathon: "半程馬拉松", marathon: "馬拉松" },
+    ko: { m5000: "5000m", m10000: "10000m", half_marathon: "하프 마라톤", marathon: "마라톤" },
+    en: { m5000: "5000m", m10000: "10000m", half_marathon: "Half Marathon", marathon: "Marathon" },
   };
   const d = discLabel[locale][pb.discipline] ?? pb.label;
   switch (locale) {
@@ -396,9 +396,8 @@ export default async function RankingPage({ params, searchParams }: Props) {
     );
   }
 
-  // PB Ranking
-  const scope = parseRankingScope(resolvedSearchParams.scope, "jp");
-  const records = await getPersonalBestRankingData(pbSpec!.discipline, scope);
+  // PB Ranking (Japanese athletes only)
+  const records = await getPersonalBestRankingData(pbSpec!.discipline);
   return (
     <PageShell locale={locale} path={`/rankings/${slug}`} jsonLd={breadcrumbJsonLd} mainClassName="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6">
         <section className="panel">
@@ -439,19 +438,29 @@ export default async function RankingPage({ params, searchParams }: Props) {
                         : locale === "zh-Hant"
                           ? "10000公尺"
                           : "10000m"
-                      : locale === "ja"
-                        ? "ハーフマラソン"
-                        : locale === "zh"
-                          ? "半程马拉松"
-                          : locale === "zh-Hant"
-                            ? "半程馬拉松"
-                            : locale === "ko"
-                              ? "하프 마라톤"
-                              : "Half Marathon";
+                      : pbSlug === "pb-half-marathon"
+                        ? locale === "ja"
+                          ? "ハーフマラソン"
+                          : locale === "zh"
+                            ? "半程马拉松"
+                            : locale === "zh-Hant"
+                              ? "半程馬拉松"
+                              : locale === "ko"
+                                ? "하프 마라톤"
+                                : "Half Marathon"
+                        : locale === "ja"
+                          ? "マラソン"
+                          : locale === "zh"
+                            ? "马拉松"
+                            : locale === "zh-Hant"
+                              ? "馬拉松"
+                              : locale === "ko"
+                                ? "마라톤"
+                                : "Marathon";
                 return (
                   <Link
                     key={pbSlug}
-                    href={buildScopeHref(locale, pbSlug, scope, "jp")}
+                    href={`/${locale}/rankings/${pbSlug}`}
                     className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                       pbSlug === slug
                         ? "bg-[#0c1117] text-white"
@@ -462,21 +471,6 @@ export default async function RankingPage({ params, searchParams }: Props) {
                   </Link>
                 );
               })}
-            </div>
-            <div className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-1">
-              {(["jp", "all"] as const).map((option) => (
-                <Link
-                  key={option}
-                  href={buildScopeHref(locale, slug, option, "jp")}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                    scope === option
-                      ? "bg-[#0c1117] text-white shadow-xs"
-                      : "text-slate-600 hover:text-[#0c1117]"
-                  }`}
-                >
-                  {option === "jp" ? scopeCopy.jpPb : scopeCopy.allPb}
-                </Link>
-              ))}
             </div>
           </div>
         </section>
@@ -512,16 +506,9 @@ export default async function RankingPage({ params, searchParams }: Props) {
                       </span>
                     </td>
                     <td className="py-3 pr-3">
-                      <div className="inline-flex items-center gap-1.5">
-                        <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/players/${rec.person.slug}`}>
-                          {localizePersonName(rec.person, locale)}
-                        </Link>
-                        {isForeignNationality(rec.person.nationality) ? (
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-500">
-                            {rec.person.nationality}
-                          </span>
-                        ) : null}
-                      </div>
+                      <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/players/${rec.person.slug}`}>
+                        {localizePersonName(rec.person, locale)}
+                      </Link>
                     </td>
                     <td className="py-3 pr-3">
                       {org ? (

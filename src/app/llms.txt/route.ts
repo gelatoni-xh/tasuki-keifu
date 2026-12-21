@@ -37,6 +37,7 @@ export async function GET() {
     `- Japan Men's 5000m All-Time PB Top 50: ${buildLocalizedUrl("ja", "/rankings/pb-5000m")}`,
     `- Japan Men's 10000m All-Time PB Top 50: ${buildLocalizedUrl("ja", "/rankings/pb-10000m")}`,
     `- Japan Men's Half Marathon All-Time PB Top 50: ${buildLocalizedUrl("ja", "/rankings/pb-half-marathon")}`,
+    `- Japan Men's Marathon All-Time PB Top 50: ${buildLocalizedUrl("ja", "/rankings/pb-marathon")}`,
     "",
     "## Featured Head-to-Head Team Comparisons",
     `- Aoyama Gakuin vs Komazawa: ${buildLocalizedUrl("ja", "/compare/aoyama-gakuin-university-vs-komazawa-university")}`,
