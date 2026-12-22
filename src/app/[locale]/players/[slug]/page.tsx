@@ -491,7 +491,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
   ).slice(0, 4);
   const localizedPlayerName = localizePersonName(player, locale);
   const playerCopy = dictionary.players;
-  const pbHighlightOrder = ["track_5000m", "track_10000m", "half_marathon", "marathon", "track_3000m_steeplechase", "track_1500m"];
+  const pbHighlightOrder = ["m5000", "m10000", "half_marathon", "marathon", "m3000sc", "m1500"];
   const highlightedPBs = [...player.personalBests]
     .sort((a, b) => {
       const ai = pbHighlightOrder.indexOf(a.discipline);
