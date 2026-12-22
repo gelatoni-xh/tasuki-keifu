@@ -102,6 +102,7 @@ enum EventDiscipline {
   m10000
   ten_mile
   half_marathon
+  road_30k
   marathon
   ekiden_leg
 
