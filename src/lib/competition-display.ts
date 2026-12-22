@@ -8,6 +8,7 @@ const DISCIPLINE_DISTANCE_ORDER: Record<string, number> = {
   m10000: 10000,
   ten_mile: 16093,
   half_marathon: 21098,
+  road_30k: 30000,
   marathon: 42195,
   ekiden_leg: Number.MAX_SAFE_INTEGER,
 };
