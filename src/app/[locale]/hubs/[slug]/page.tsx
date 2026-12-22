@@ -7,7 +7,7 @@ import { ShareBar } from "@/components/share-bar";
 import { Hakone103RosterSection } from "@/components/hakone-103-roster-section";
 import { NewYear71RosterSection } from "@/components/new-year-71-roster-section";
 import { isLocale, type Locale } from "@/lib/i18n";
-import { localizeCompetitionEditionName, localizeOrganizationName } from "@/lib/entity-localization";
+import { localizeCompetitionEditionName, localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
 import {
   ENABLE_HAKONE_LEG_RANKINGS,
   FEATURED_COMPARE_PAIRS,
@@ -20,7 +20,7 @@ import {
   parseComparePair,
   type SeoHubSlug,
 } from "@/lib/seo-hubs";
-import { buildLocalizedUrl, buildPageMetadata } from "@/lib/site";
+import { buildLocalizedUrl, buildPageMetadata, getSiteEntityIds, htmlLangMap } from "@/lib/site";
 
 export const revalidate = 1800;
 
@@ -261,6 +261,17 @@ export default async function SeoHubPage({ params }: Props) {
 
   const meta = HUB_META[slug][locale];
   const labels = getSectionLabels(locale);
+  const siteEntityIds = getSiteEntityIds();
+  const hubCanonicalUrl = buildLocalizedUrl(locale, `/hubs/${slug}`);
+
+  const parseMarkSeconds = (mark: string | null): number => {
+    if (!mark) return Number.POSITIVE_INFINITY;
+    const parts = mark.trim().split(":").map(Number);
+    if (parts.some((n) => Number.isNaN(n))) return Number.POSITIVE_INFINITY;
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    return Number.POSITIVE_INFINITY;
+  };
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
@@ -312,8 +323,72 @@ export default async function SeoHubPage({ params }: Props) {
     for (const r of data.latestHakone?.teamCompetitionResults ?? []) if (r.organization) mergeRank(r.organization.slug, "lastHakoneRank", r.finalRank);
     for (const r of data.qualifier103?.teamCompetitionResults ?? []) if (r.organization) mergeRank(r.organization.slug, "qualifierRank", r.finalRank);
 
+    const featuredFreshmen = (() => {
+      const perTeamCount = new Map<string, number>();
+      const allFirstYears = entry103.teams.flatMap((team) =>
+        team.runners
+          .filter((runner) => runner.grade === 1 && !runner.slug.startsWith("person-"))
+          .map((runner) => ({
+            runner,
+            team,
+            score: Math.min(parseMarkSeconds(runner.pb10000), parseMarkSeconds(runner.pb5000) * 2.12),
+          })),
+      );
+      allFirstYears.sort((a, b) => a.score - b.score);
+      const picked: typeof allFirstYears = [];
+      for (const item of allFirstYears) {
+        const count = perTeamCount.get(item.team.slug) ?? 0;
+        if (count >= 2) continue;
+        perTeamCount.set(item.team.slug, count + 1);
+        picked.push(item);
+        if (picked.length >= 24) break;
+      }
+      return picked;
+    })();
+
+    const hakoneDateModified = [data.latestHakone, data.qualifier103, data.izumo38, data.allJapan58]
+      .filter((ed): ed is NonNullable<typeof ed> => Boolean(ed && "updatedAt" in ed && ed.updatedAt))
+      .map((ed) => (ed as { updatedAt: Date }).updatedAt.getTime())
+      .reduce((max, t) => Math.max(max, t), 0);
+
+    const hakoneEventJsonLd = {
+      "@context": "https://schema.org",
+      "@type": "SportsEvent",
+      "@id": `${hubCanonicalUrl}#event`,
+      name: meta.h1,
+      description: answerSummary,
+      inLanguage: htmlLangMap[locale],
+      sport: "Ekiden",
+      startDate: "2027-01-02T08:00:00+09:00",
+      endDate: "2027-01-03T14:00:00+09:00",
+      eventStatus: "https://schema.org/EventScheduled",
+      location: {
+        "@type": "Place",
+        name: locale === "ja" ? "東京・大手町〜箱根・芦ノ湖" : "Otemachi, Tokyo – Lake Ashi, Hakone",
+        address: { "@type": "PostalAddress", addressCountry: "JP" },
+      },
+      url: hubCanonicalUrl,
+      mainEntityOfPage: {
+        "@type": "WebPage",
+        "@id": hubCanonicalUrl,
+        dateModified: hakoneDateModified > 0 ? new Date(hakoneDateModified).toISOString() : undefined,
+        isPartOf: { "@id": siteEntityIds.dataset },
+      },
+    };
+
+    const freshmenHeading =
+      locale === "zh"
+        ? "第103届箱根驿传 焦点一年级选手（官方名单精选）"
+        : locale === "zh-Hant"
+          ? "第103屆箱根驛傳 焦點一年級選手（官方名單精選）"
+          : locale === "ko"
+            ? "제103회 하코네 역전 주목 1학년 선수"
+            : locale === "en"
+              ? "103rd Hakone Ekiden First-Year Runners to Watch"
+              : "第103回箱根駅伝 注目1年生エントリー選手";
+
     return (
-      <PageShell locale={locale} path={`/hubs/${slug}`} jsonLd={breadcrumbJsonLd}>
+      <PageShell locale={locale} path={`/hubs/${slug}`} jsonLd={[breadcrumbJsonLd, hakoneEventJsonLd]}>
           <section className="panel">
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">{meta.badge}</p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#0c1117] sm:text-4xl">{meta.h1}</h1>
@@ -353,6 +428,55 @@ export default async function SeoHubPage({ params }: Props) {
             highSchoolPipelines={entry103.highSchoolPipelines}
             seasonContext={seasonContext}
           />
+
+          {featuredFreshmen.length > 0 ? (
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-lg font-bold text-[#0c1117]">{freshmenHeading}</h2>
+                <span className="font-mono text-xs text-slate-400">TOP {featuredFreshmen.length}</span>
+              </div>
+              <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {featuredFreshmen.map(({ runner, team }) => {
+                  const runnerName = localizePersonName(
+                    {
+                      displayNameJa: runner.nameJa,
+                      displayNameKana: runner.displayNameKana,
+                      displayNameZh: runner.nameZh,
+                      displayNameEn: runner.nameEn,
+                    },
+                    locale,
+                  );
+                  const teamName = localizeOrganizationName(team, locale);
+                  const hsName = runner.highSchool ? localizeOrganizationName(runner.highSchool, locale) : null;
+                  const pbLabel = runner.pb10000
+                    ? `10000m ${runner.pb10000}`
+                    : runner.pb5000
+                      ? `5000m ${runner.pb5000}`
+                      : null;
+                  return (
+                    <Link
+                      key={runner.personId}
+                      href={`/${locale}/players/${runner.slug}`}
+                      className="flex flex-col justify-between gap-1.5 rounded-xl border border-slate-200/90 bg-slate-50/60 px-3.5 py-2.5 transition hover:border-[#0c1117] hover:bg-white"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-sm text-[#0c1117] truncate">{runnerName}</span>
+                        {pbLabel ? (
+                          <span className="shrink-0 font-mono text-[0.7rem] font-semibold text-slate-600 tabular-nums">
+                            {pbLabel}
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="truncate text-xs text-slate-500">
+                        {teamName}
+                        {hsName ? ` · ${hsName}` : ""}
+                      </p>
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
 
           <div className="grid gap-6 lg:grid-cols-2">
             <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
@@ -552,8 +676,37 @@ export default async function SeoHubPage({ params }: Props) {
               ? "New Year Ekiden Recent Champions (2020–2026)"
               : "ニューイヤー駅伝 歴代上位3チーム（2020〜2026）";
 
+    const nyDateModified = nyData.latestEdition && "updatedAt" in nyData.latestEdition && nyData.latestEdition.updatedAt
+      ? (nyData.latestEdition as { updatedAt: Date }).updatedAt.toISOString()
+      : undefined;
+
+    const nyEventJsonLd = {
+      "@context": "https://schema.org",
+      "@type": "SportsEvent",
+      "@id": `${hubCanonicalUrl}#event`,
+      name: meta.h1,
+      description: nySummary,
+      inLanguage: htmlLangMap[locale],
+      sport: "Ekiden",
+      startDate: "2027-01-01T09:15:00+09:00",
+      endDate: "2027-01-01T14:30:00+09:00",
+      eventStatus: "https://schema.org/EventScheduled",
+      location: {
+        "@type": "Place",
+        name: locale === "ja" ? "群馬県庁前発着（全7区間・100.0km）" : "Gunma Prefectural Office, Maebashi, Japan (7 legs, 100.0 km)",
+        address: { "@type": "PostalAddress", addressRegion: "Gunma", addressCountry: "JP" },
+      },
+      url: hubCanonicalUrl,
+      mainEntityOfPage: {
+        "@type": "WebPage",
+        "@id": hubCanonicalUrl,
+        dateModified: nyDateModified,
+        isPartOf: { "@id": siteEntityIds.dataset },
+      },
+    };
+
     return (
-      <PageShell locale={locale} path={`/hubs/${slug}`} jsonLd={breadcrumbJsonLd}>
+      <PageShell locale={locale} path={`/hubs/${slug}`} jsonLd={[breadcrumbJsonLd, nyEventJsonLd]}>
         <section className="panel">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">{meta.badge}</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#0c1117] sm:text-4xl">{meta.h1}</h1>

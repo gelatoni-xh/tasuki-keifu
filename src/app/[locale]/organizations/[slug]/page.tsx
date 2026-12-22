@@ -317,6 +317,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
     mainEntityOfPage: {
       "@type": "WebPage",
       "@id": orgCanonicalUrl,
+      dateModified: organization.updatedAt.toISOString(),
       isPartOf: { "@id": siteEntityIds.dataset },
     },
   };

@@ -491,15 +491,42 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
   ).slice(0, 4);
   const localizedPlayerName = localizePersonName(player, locale);
   const playerCopy = dictionary.players;
+  const pbHighlightOrder = ["track_5000m", "track_10000m", "half_marathon", "marathon", "track_3000m_steeplechase", "track_1500m"];
+  const highlightedPBs = [...player.personalBests]
+    .sort((a, b) => {
+      const ai = pbHighlightOrder.indexOf(a.discipline);
+      const bi = pbHighlightOrder.indexOf(b.discipline);
+      return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+    })
+    .slice(0, 3)
+    .map((pb) => `${formatDiscipline(pb.discipline, locale)} ${pb.mark}`);
+  const highlightedPBsSentence =
+    highlightedPBs.length > 0
+      ? locale === "ja"
+        ? `主な自己ベストは${highlightedPBs.join("・")}。`
+        : locale === "zh"
+          ? `主要个人最好成绩（PB）为 ${highlightedPBs.join("、")}。`
+          : locale === "zh-Hant"
+            ? `主要個人最佳成績（PB）為 ${highlightedPBs.join("、")}。`
+            : locale === "ko"
+              ? `주요 개인 최고 기록(PB)은 ${highlightedPBs.join(", ")}입니다.`
+              : `Personal bests include ${highlightedPBs.join(", ")}.`
+      : null;
   const playerSummary = [
     interpolate(playerCopy.profileIntro, { name: localizedPlayerName }),
     currentMembership && interpolate(playerCopy.profileAffiliation, { organization: localizeOrganizationName(currentMembership.organization, locale) }),
     university && interpolate(playerCopy.profileUniversity, { organization: localizeOrganizationName(university.organization, locale) }),
     highSchool && interpolate(playerCopy.profileHighSchool, { organization: localizeOrganizationName(highSchool.organization, locale) }),
-    player.personalBests.length > 0 && interpolate(playerCopy.profilePBs, { count: player.personalBests.length }),
+    highlightedPBsSentence ?? (player.personalBests.length > 0 && interpolate(playerCopy.profilePBs, { count: player.personalBests.length })),
     totalRaceResults > 0 && interpolate(playerCopy.profileResults, { count: totalRaceResults }),
     keyCompetitionNames.length > 0 && interpolate(playerCopy.profileCompetitions, { competitions: new Intl.ListFormat(locale).format(keyCompetitionNames) }),
   ].filter(Boolean).join(" ");
+  const latestModifiedMs = Math.max(
+    player.updatedAt.getTime(),
+    ...player.personalBests.map((pb) => pb.updatedAt.getTime()),
+    ...sortedRaceResults.slice(0, 10).map((result) => result.updatedAt.getTime()),
+  );
+  const playerDateModified = new Date(latestModifiedMs).toISOString();
   const playerStatItems: Array<{ label: string; value: number; href?: string }> = [
     { label: playerCopy.careerTimeline, value: sortedMemberships.length },
     { label: playerCopy.personalBest, value: player.personalBests.length },
@@ -566,6 +593,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
     mainEntityOfPage: {
       "@type": "WebPage",
       "@id": playerCanonicalUrl,
+      dateModified: playerDateModified,
       isPartOf: { "@id": siteEntityIds.dataset },
     },
   };
