@@ -1,6 +1,7 @@
 import { formatDiscipline } from "@/lib/format";
 import { ImageResponse } from "next/og";
 import { getDictionary, isLocale } from "@/lib/i18n";
+import { getDisplayMembership } from "@/lib/membership";
 import { localizeOrganizationName, localizePersonName, localizeRaceName } from "@/lib/entity-localization";
 import { buildOgOptions, getOgBrandSubtitle, loadOgFonts, OG_CONTENT_TYPE, OG_SIZE } from "@/lib/og-image";
 import {
@@ -64,14 +65,15 @@ export default async function RankingOgImage({
               ? `2026 Japan Men's ${label} Rankings`
               : `2026年 日本男子 ${label} 年度ランキング`;
     const rows = await getSeasonBestRankingData(seasonSpec.year, seasonSpec.discipline);
-    podium = rows.slice(0, 3).map((r, i) => ({
-      rank: i + 1,
-      name: localizePersonName(r.person, locale),
-      team: r.person.memberships[0]?.organization
-        ? localizeOrganizationName(r.person.memberships[0].organization, locale)
-        : "",
-      mark: r.mark ?? "-",
-    }));
+    podium = rows.slice(0, 3).map((r, i) => {
+      const org = getDisplayMembership(r.person.memberships)?.organization ?? null;
+      return {
+        rank: i + 1,
+        name: localizePersonName(r.person, locale),
+        team: org ? localizeOrganizationName(org, locale) : "",
+        mark: r.mark ?? "-",
+      };
+    });
   } else if (pbSpec) {
     const label = formatDiscipline(pbSpec.discipline, locale);
     badge = `${label} · ${getDictionary(locale).common.topCount.replace("{count}", "50")}`;
@@ -86,14 +88,15 @@ export default async function RankingOgImage({
               ? `Japan Men's ${label} All-Time PBs`
               : `日本男子 ${label} 歴代PBランキング`;
     const rows = await getPersonalBestRankingData(pbSpec.discipline);
-    podium = rows.slice(0, 3).map((r, i) => ({
-      rank: i + 1,
-      name: localizePersonName(r.person, locale),
-      team: r.person.memberships[0]?.organization
-        ? localizeOrganizationName(r.person.memberships[0].organization, locale)
-        : "",
-      mark: r.mark ?? "-",
-    }));
+    podium = rows.slice(0, 3).map((r, i) => {
+      const org = getDisplayMembership(r.person.memberships)?.organization ?? null;
+      return {
+        rank: i + 1,
+        name: localizePersonName(r.person, locale),
+        team: org ? localizeOrganizationName(org, locale) : "",
+        mark: r.mark ?? "-",
+      };
+    });
   }
 
   const subtitle = getOgBrandSubtitle(locale);

@@ -6,6 +6,7 @@ import { PageShell } from "@/components/page-shell";
 import { RankBadge } from "@/components/rank-badge";
 import { ShareBar } from "@/components/share-bar";
 import { getDictionary, interpolate, isLocale, type Locale } from "@/lib/i18n";
+import { getDisplayMembership } from "@/lib/membership";
 import {
   localizeCompetitionEditionName,
   localizeOrganizationName,
@@ -271,7 +272,7 @@ export default async function RankingsIndexPage({ params }: Props) {
 
                       <ol className="mt-3 divide-y divide-slate-100">
                         {item.top3.map((row, idx) => {
-                          const org = row.person.memberships[0]?.organization ?? null;
+                          const org = getDisplayMembership(row.person.memberships)?.organization ?? null;
                           const accent = org ? getTasukiTheme(org.nameJa, org.type).primary : "#64748b";
                           return (
                             <li key={row.id} className="flex items-center justify-between gap-3 py-2.5">
@@ -346,7 +347,7 @@ export default async function RankingsIndexPage({ params }: Props) {
 
                     <ol className="mt-3 divide-y divide-slate-100">
                       {item.top3.map((row, idx) => {
-                        const org = row.person.memberships[0]?.organization ?? null;
+                        const org = getDisplayMembership(row.person.memberships)?.organization ?? null;
                         const accent = org ? getTasukiTheme(org.nameJa, org.type).primary : "#64748b";
                         return (
                           <li key={row.id} className="flex items-center justify-between gap-3 py-2.5">
