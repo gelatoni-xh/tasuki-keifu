@@ -32,6 +32,8 @@ function getRankingsIndexCopy(locale: Locale) {
           "全部榜单均对照日本田协（JAAF）与关东学生陆连（KGRR）官方纪录逐条核验。点击任意项目可查看完整榜单与选手履历。",
         pbSectionTitle: "日本男子 个人最好成绩（PB）历代 TOP 50",
         pbSectionSub: "收录日本男子 5000米 / 10000米 / 半程马拉松 / 马拉松历代前 50 名及所属高校/大学/实业团。",
+        season2026SectionTitle: "2026 年度 日本男子排行榜 TOP 50（室外）",
+        season2026SectionSub: "对照世界田联（World Athletics）官方 2026 赛季室外认证成绩收录，按选手个人最佳去重排名。",
         viewTop50: "查看完整 TOP 50",
         japaneseBestLabel: "日本人最高",
         hakoneSectionTitle: "箱根驿传 1区〜10区 历代区间纪录 TOP 10",
@@ -62,6 +64,8 @@ function getRankingsIndexCopy(locale: Locale) {
           "全部榜單均對照日本田協（JAAF）與關東學生陸連（KGRR）官方紀錄逐條核驗。點擊任意項目可查看完整榜單與選手履歷。",
         pbSectionTitle: "日本男子 個人最佳成績（PB）歷代 TOP 50",
         pbSectionSub: "收錄日本男子 5000公尺 / 10000公尺 / 半程馬拉松 / 馬拉松歷代前 50 名及所屬學校/實業團。",
+        season2026SectionTitle: "2026 年度 日本男子排行榜 TOP 50（室外）",
+        season2026SectionSub: "對照世界田總（World Athletics）官方 2026 賽季室外認證成績收錄，按選手個人最佳去重排名。",
         viewTop50: "查看完整 TOP 50",
         japaneseBestLabel: "日本人最高",
         hakoneSectionTitle: "箱根驛傳 1區〜10區 歷代區間紀錄 TOP 10",
@@ -92,6 +96,8 @@ function getRankingsIndexCopy(locale: Locale) {
           "모든 순위는 일본육상연맹(JAAF) 및 관동학생육상연맹(KGRR) 공식 기록을 기준으로 검증되었습니다.",
         pbSectionTitle: "일본 남자 개인 최고 기록(PB) 역대 TOP 50",
         pbSectionSub: "일본 남자 5000m·10000m·하프 마라톤·마라톤 역대 상위 50명과 소속 팀을 정리했습니다.",
+        season2026SectionTitle: "2026 시즌 일본 남자 랭킹 TOP 50 (실외)",
+        season2026SectionSub: "세계육상연맹(World Athletics) 2026 시즌 실외 공인 기록 기준 선수별 최고 기록 상위 50명입니다.",
         viewTop50: "전체 TOP 50 보기",
         japaneseBestLabel: "일본인 최고",
         hakoneSectionTitle: "하코네 역전 1구~10구 역대 구간 기록 TOP 10",
@@ -122,6 +128,8 @@ function getRankingsIndexCopy(locale: Locale) {
           "Every leaderboard is verified against primary JAAF and KGRR official records. Select any discipline or Hakone leg to inspect the complete table.",
         pbSectionTitle: "Japan Men's All-Time PB Rankings (TOP 50)",
         pbSectionSub: "Japanese men's all-time top 50 across 5000m, 10000m, Half Marathon, and Marathon.",
+        season2026SectionTitle: "2026 Japan Men's Season Rankings (Outdoor TOP 50)",
+        season2026SectionSub: "Official 2026 World Athletics outdoor/regular season bests for Japanese men (best by athlete).",
         viewTop50: "View Full TOP 50",
         japaneseBestLabel: "Top Japanese",
         hakoneSectionTitle: "Hakone Ekiden Legs 1–10 All-Time Records (TOP 10)",
@@ -152,6 +160,8 @@ function getRankingsIndexCopy(locale: Locale) {
           "日本陸連（JAAF）・関東学連（KGRR）の公式記録に基づき検証した歴代ランキング一覧です。各種目・各区から詳細テーブルへ進めます。",
         pbSectionTitle: "日本男子 自己ベスト（PB）歴代ランキング TOP50",
         pbSectionSub: "5000m・10000m・ハーフマラソン・マラソンの日本人歴代上位50傑を収録しています。",
+        season2026SectionTitle: "2026年 日本男子 年度ランキング TOP50（屋外）",
+        season2026SectionSub: "World Athletics 公認の2026年屋外・ロード記録（選手別最高記録）上位50傑を収録しています。",
         viewTop50: "TOP50 をすべて見る",
         japaneseBestLabel: "日本人最高",
         hakoneSectionTitle: "箱根駅伝 1区〜10区 歴代区間記録 TOP10",
@@ -194,7 +204,7 @@ export default async function RankingsIndexPage({ params }: Props) {
   if (!isLocale(locale) || !ENABLE_PUBLIC_RANKINGS) notFound();
 
   const copy = getRankingsIndexCopy(locale);
-  const { pbRankings, hakoneLegs } = await getRankingsIndexData();
+  const { season2026Rankings, pbRankings, hakoneLegs } = await getRankingsIndexData();
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -231,6 +241,82 @@ export default async function RankingsIndexPage({ params }: Props) {
             <ShareBar locale={locale} url={buildLocalizedUrl(locale, "/rankings")} title={copy.metaTitle} />
           </div>
         </section>
+
+        {/* Section 0: 2026 Japan Men's Season Rankings (Outdoor TOP 50) */}
+        {season2026Rankings.some((item) => item.totalCount > 0) ? (
+          <section className="space-y-4">
+            <div>
+              <h2 className="text-xl font-extrabold tracking-tight text-[#0c1117] sm:text-2xl">
+                {copy.season2026SectionTitle}
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">{copy.season2026SectionSub}</p>
+            </div>
+
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+              {season2026Rankings.map((item) => {
+                const discTitle =
+                  copy.disciplineLabels[item.discipline as keyof typeof copy.disciplineLabels] ?? item.label;
+                return (
+                  <div
+                    key={item.slug}
+                    className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition hover:border-slate-300 hover:shadow-sm"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <h3 className="text-lg font-extrabold text-[#0c1117]">{discTitle}</h3>
+                        <span className="rounded-full bg-[#8a1f2d]/10 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#8a1f2d]">
+                          2026 · {interpolate(getDictionary(locale).common.topCount, { count: item.totalCount })}
+                        </span>
+                      </div>
+
+                      <ol className="mt-3 divide-y divide-slate-100">
+                        {item.top3.map((row, idx) => {
+                          const org = row.person.memberships[0]?.organization ?? null;
+                          const accent = org ? getTasukiTheme(org.nameJa, org.type).primary : "#64748b";
+                          return (
+                            <li key={row.id} className="flex items-center justify-between gap-3 py-2.5">
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                <RankBadge rank={idx + 1} variant="circle" />
+                                <div className="min-w-0">
+                                  <Link
+                                    href={`/${locale}/players/${row.person.slug}`}
+                                    className="block truncate text-sm font-semibold text-[#0c1117] hover:underline"
+                                  >
+                                    {localizePersonName(row.person, locale)}
+                                  </Link>
+                                  {org ? (
+                                    <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                                      <span
+                                        className="h-2 w-2 shrink-0 rounded-full"
+                                        style={{ backgroundColor: accent }}
+                                      />
+                                      <span className="truncate">{localizeOrganizationName(org, locale)}</span>
+                                    </div>
+                                  ) : null}
+                                </div>
+                              </div>
+                              <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-[#0c1117]">
+                                {row.mark}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    </div>
+
+                    <Link
+                      href={`/${locale}/rankings/${item.slug}`}
+                      className="mt-4 inline-flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-[#0c1117] transition hover:bg-[#0c1117] hover:text-white"
+                    >
+                      <span>{copy.viewTop50}</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
 
         {/* Section 1: Japan Men's PB Top 50 */}
         <section className="space-y-4">

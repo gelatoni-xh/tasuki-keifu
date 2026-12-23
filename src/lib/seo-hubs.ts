@@ -20,7 +20,9 @@ const HUB_CACHE_TTL_MS = 1000 * 60 * 15;
  */
 export const ENABLE_HAKONE_LEG_RANKINGS = true;
 export const ENABLE_PB_RANKINGS = true;
-export const ENABLE_PUBLIC_RANKINGS = ENABLE_HAKONE_LEG_RANKINGS || ENABLE_PB_RANKINGS;
+export const ENABLE_SEASON_2026_RANKINGS = true;
+export const ENABLE_PUBLIC_RANKINGS =
+  ENABLE_HAKONE_LEG_RANKINGS || ENABLE_PB_RANKINGS || ENABLE_SEASON_2026_RANKINGS;
 
 export const SEO_HUB_SLUGS = ["hakone-2027", "new-year-ekiden-2027"] as const;
 export type SeoHubSlug = (typeof SEO_HUB_SLUGS)[number];
@@ -40,7 +42,18 @@ export const HAKONE_LEG_RANKING_SLUGS = [
 
 export const PB_RANKING_SLUGS = ["pb-5000m", "pb-10000m", "pb-half-marathon", "pb-marathon"] as const;
 
-export const SEO_RANKING_SLUGS = [...HAKONE_LEG_RANKING_SLUGS, ...PB_RANKING_SLUGS] as const;
+export const SEASON_2026_RANKING_SLUGS = [
+  "2026-5000m",
+  "2026-10000m",
+  "2026-half-marathon",
+  "2026-marathon",
+] as const;
+
+export const SEO_RANKING_SLUGS = [
+  ...HAKONE_LEG_RANKING_SLUGS,
+  ...PB_RANKING_SLUGS,
+  ...SEASON_2026_RANKING_SLUGS,
+] as const;
 export type SeoRankingSlug = (typeof SEO_RANKING_SLUGS)[number];
 
 export type RankingScope = "jp" | "all";
@@ -63,6 +76,7 @@ const JAPANESE_PERSON_WHERE = {
 export const ENABLED_SEO_RANKING_SLUGS: readonly SeoRankingSlug[] = [
   ...(ENABLE_HAKONE_LEG_RANKINGS ? HAKONE_LEG_RANKING_SLUGS : []),
   ...(ENABLE_PB_RANKINGS ? PB_RANKING_SLUGS : []),
+  ...(ENABLE_SEASON_2026_RANKINGS ? SEASON_2026_RANKING_SLUGS : []),
 ];
 
 export function isRankingSlugEnabled(slug: string): boolean {
@@ -112,6 +126,16 @@ export function parsePbRankingSlug(slug: string): { discipline: EventDiscipline;
   if (slug === "pb-10000m") return { discipline: "m10000", label: "10000m" };
   if (slug === "pb-half-marathon") return { discipline: "half_marathon", label: "Half Marathon" };
   if (slug === "pb-marathon") return { discipline: "marathon", label: "Marathon" };
+  return null;
+}
+
+export function parseSeasonRankingSlug(
+  slug: string,
+): { year: number; discipline: EventDiscipline; label: string } | null {
+  if (slug === "2026-5000m") return { year: 2026, discipline: "m5000", label: "5000m" };
+  if (slug === "2026-10000m") return { year: 2026, discipline: "m10000", label: "10000m" };
+  if (slug === "2026-half-marathon") return { year: 2026, discipline: "half_marathon", label: "Half Marathon" };
+  if (slug === "2026-marathon") return { year: 2026, discipline: "marathon", label: "Marathon" };
   return null;
 }
 
@@ -208,7 +232,21 @@ export async function getHakone2027HubData() {
 }
 
 export async function getRankingsIndexData() {
-  const [pbResults, legResults] = await Promise.all([
+  const [season2026Results, pbResults, legResults] = await Promise.all([
+    Promise.all(
+      SEASON_2026_RANKING_SLUGS.map(async (slug) => {
+        const spec = parseSeasonRankingSlug(slug)!;
+        const rows = await getSeasonBestRankingData(spec.year, spec.discipline);
+        return {
+          slug,
+          year: spec.year,
+          discipline: spec.discipline,
+          label: spec.label,
+          totalCount: rows.length,
+          top3: rows.slice(0, 3),
+        };
+      }),
+    ),
     Promise.all(
       PB_RANKING_SLUGS.map(async (slug) => {
         const spec = parsePbRankingSlug(slug)!;
@@ -243,6 +281,7 @@ export async function getRankingsIndexData() {
   ]);
 
   return {
+    season2026Rankings: season2026Results,
     pbRankings: pbResults,
     hakoneLegs: legResults,
   };
@@ -302,6 +341,35 @@ export async function getPersonalBestRankingData(discipline: EventDiscipline) {
         },
       },
       orderBy: [{ markMillis: "asc" }, { achievedOn: "desc" }],
+      take: 50,
+    });
+
+    return records;
+  });
+}
+
+export async function getSeasonBestRankingData(year: number, discipline: EventDiscipline) {
+  const scopeVersion = await getScopeVersion("player-detail");
+  return getCachedValue(`seo-ranking:season-${year}-${discipline}:jp:outdoor:v1:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
+    const records = await prisma.seasonBest.findMany({
+      where: {
+        seasonYear: year,
+        discipline,
+        isIndoor: false,
+        markMillis: { gt: 0 },
+        person: JAPANESE_PERSON_WHERE,
+      },
+      include: {
+        person: {
+          include: {
+            memberships: {
+              include: { organization: true },
+              orderBy: [{ startYear: "desc" }, { startDate: "desc" }],
+            },
+          },
+        },
+      },
+      orderBy: [{ markMillis: "asc" }, { achievedOn: "asc" }],
       take: 50,
     });
 

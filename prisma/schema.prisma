@@ -216,6 +216,8 @@ model Person {
   memberships          Membership[]
   /// 当前 PB 快照
   personalBests        PersonalBest[]
+  /// 年度 SB 快照
+  seasonBests          SeasonBest[]
   /// 比赛结果
   raceResults          RaceResult[]
   /// 名称变体
@@ -372,6 +374,34 @@ model PersonalBest {
 
   @@index([personId])
   @@index([discipline])
+
+  @@schema("public")
+}
+
+/// 年度赛季最好成绩（SB）快照表：用于日本男子年度排行榜等官方核验榜单
+model SeasonBest {
+  id              String          @id @default(cuid())
+  seasonYear      Int
+  personId        String
+  discipline      EventDiscipline
+  mark            String
+  markMillis      Int
+  achievedOn      DateTime?
+  competitionName String?
+  venue           String?
+  isIndoor        Boolean         @default(false)
+  status          DataStatus      @default(verified)
+  notes           String?
+  sourceId        String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  person          Person          @relation(fields: [personId], references: [id], onDelete: Cascade)
+  source          Source?         @relation(fields: [sourceId], references: [id])
+
+  @@unique([seasonYear, personId, discipline, isIndoor])
+  @@index([seasonYear, discipline, isIndoor, markMillis])
+  @@index([personId])
 
   @@schema("public")
 }
@@ -642,6 +672,7 @@ model Source {
 
   memberships  Membership[]
   personalBests PersonalBest[]
+  seasonBests  SeasonBest[]
   editions      CompetitionEdition[]
   races         Race[]
   raceResults   RaceResult[]
