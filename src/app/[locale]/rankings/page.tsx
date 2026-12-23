@@ -263,9 +263,9 @@ export default async function RankingsIndexPage({ params }: Props) {
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                        <h3 className="text-lg font-extrabold text-[#0c1117]">{discTitle}</h3>
-                        <span className="rounded-full bg-[#8a1f2d]/10 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#8a1f2d]">
-                          2026 · {interpolate(getDictionary(locale).common.topCount, { count: item.totalCount })}
+                        <h3 className="min-w-0 truncate text-base font-extrabold text-[#0c1117]">{discTitle}</h3>
+                        <span className="shrink-0 whitespace-nowrap rounded-full bg-[#8a1f2d]/10 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#8a1f2d]">
+                          {interpolate(getDictionary(locale).common.topCount, { count: item.totalCount })}
                         </span>
                       </div>
 
@@ -338,8 +338,8 @@ export default async function RankingsIndexPage({ params }: Props) {
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                      <h3 className="text-lg font-extrabold text-[#0c1117]">{discTitle}</h3>
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-bold text-slate-600">
+                      <h3 className="min-w-0 truncate text-base font-extrabold text-[#0c1117]">{discTitle}</h3>
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-bold text-slate-600">
                         {interpolate(getDictionary(locale).common.topCount, { count: item.totalCount })}
                       </span>
                     </div>
