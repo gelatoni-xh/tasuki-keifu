@@ -454,7 +454,7 @@ export function Hakone103PowerDiagnostics({ locale, teams, seasonContext }: Prop
             <div key={group.grade} className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs">
               <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
                 <span className="text-sm font-extrabold text-[#0c1117]">{t.gradeName(group.grade)}</span>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-600">
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-600">
                   {t.runnersUnit(group.runnerCount)}
                 </span>
               </div>

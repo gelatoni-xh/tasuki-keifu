@@ -70,7 +70,7 @@ export function CareerLineageBar({ locale, title, steps }: CareerLineageBarProps
           <span className="inline-block h-4 w-1.5 -skew-x-12 rounded-[1px] bg-[#0c1117]" aria-hidden="true" />
           <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-[#0c1117]">{title}</h2>
         </div>
-        <span className="font-mono text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-slate-400">
+        <span className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] tabular-nums text-slate-400">
           {formatStageCount(steps.length, locale)}
         </span>
       </div>

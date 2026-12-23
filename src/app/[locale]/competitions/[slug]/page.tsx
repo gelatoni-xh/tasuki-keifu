@@ -605,7 +605,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
 
           <header className="panel">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="rounded-full bg-[#0c1117] px-3 py-1 font-mono text-[0.7rem] font-bold text-white">
+              <span className="rounded-full bg-[#0c1117] px-3 py-1 text-[0.7rem] font-bold text-white">
                 {localizeCompetitionName(edition.competition, locale)}
               </span>
               {edition.competition.type ? (
@@ -656,10 +656,10 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                 </div>
               </div>
               <div className="flex shrink-0 flex-wrap gap-2 text-xs font-semibold text-slate-600">
-                <span className="stat-num whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 font-mono">
+                <span className="stat-num whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5">
                   {interpolate(dictionary.competitions.raceCount, { count: sortedRaces.length })}
                 </span>
-                <span className="stat-num whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 font-mono">
+                <span className="stat-num whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5">
                   {dictionary.competitions.resultCountLabel}: {resultCount}
                 </span>
               </div>
@@ -713,25 +713,25 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                 <h2 className="text-xl font-extrabold text-[#0c1117]">{dictionary.competitions.tabOverview}</h2>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-4">
-                    <p className="font-mono text-[0.68rem] font-bold uppercase tracking-[0.12em] text-slate-500">
+                    <p className="text-[0.68rem] font-bold uppercase tracking-[0.12em] text-slate-500">
                       {dictionary.competitions.teamResults}
                     </p>
                     <p className="stat-num mt-2 font-mono text-3xl font-extrabold text-[#0c1117]">{teamResults.length}</p>
                   </div>
                   <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-4">
-                    <p className="font-mono text-[0.68rem] font-bold uppercase tracking-[0.12em] text-slate-500">
+                    <p className="text-[0.68rem] font-bold uppercase tracking-[0.12em] text-slate-500">
                       {dictionary.competitions.teamSnapshots}
                     </p>
                     <p className="stat-num mt-2 font-mono text-3xl font-extrabold text-[#0c1117]">{totalTeamSnapshotCount}</p>
                   </div>
                   <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-4">
-                    <p className="font-mono text-[0.68rem] font-bold uppercase tracking-[0.12em] text-slate-500">
+                    <p className="text-[0.68rem] font-bold uppercase tracking-[0.12em] text-slate-500">
                       {dictionary.competitions.raceUnits}
                     </p>
                     <p className="stat-num mt-2 font-mono text-3xl font-extrabold text-[#0c1117]">{sortedRaces.length}</p>
                   </div>
                   <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-4">
-                    <p className="font-mono text-[0.68rem] font-bold uppercase tracking-[0.12em] text-slate-500">
+                    <p className="text-[0.68rem] font-bold uppercase tracking-[0.12em] text-slate-500">
                       {dictionary.competitions.resultCountLabel}
                     </p>
                     <p className="stat-num mt-2 font-mono text-3xl font-extrabold text-[#0c1117]">{resultCount}</p>

@@ -570,7 +570,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[0.7rem] font-bold uppercase tracking-[0.14em]"
+                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.7rem] font-bold uppercase tracking-[0.14em]"
                       style={{ backgroundColor: tasukiTheme.primary, color: tasukiTheme.onPrimary }}
                     >
                       {formatOrganizationType(organization.type, locale)}
@@ -647,7 +647,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
               <dl className="mt-6 grid grid-cols-2 gap-3 border-t border-slate-100 pt-6 sm:grid-cols-4">
                 {organizationStatItems.map((item) => (
                   <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3" key={item.label}>
-                    <dt className="font-mono text-[0.68rem] font-bold uppercase tracking-[0.14em] text-slate-500">
+                    <dt className="text-[0.68rem] font-bold uppercase tracking-[0.14em] text-slate-500">
                       {item.label}
                     </dt>
                     <dd className="stat-num mt-1 text-2xl font-extrabold text-[#0c1117]">{item.value}</dd>
@@ -687,7 +687,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
                   const maxCount = Math.max(1, ...group.items.map((item) => item.count));
                   return (
                     <div key={group.type} className="space-y-3">
-                      <h3 className="font-mono text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
+                      <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
                         {group.title}
                       </h3>
                       <div className="space-y-2.5">

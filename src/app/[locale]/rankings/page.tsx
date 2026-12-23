@@ -230,7 +230,7 @@ export default async function RankingsIndexPage({ params }: Props) {
         <section className="panel">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-3xl">
-              <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
                 {copy.eyebrow}
               </p>
               <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[#0c1117] sm:text-4xl">
@@ -264,7 +264,7 @@ export default async function RankingsIndexPage({ params }: Props) {
                     <div>
                       <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
                         <h3 className="min-w-0 truncate text-base font-extrabold text-[#0c1117]">{discTitle}</h3>
-                        <span className="shrink-0 whitespace-nowrap rounded-full bg-[#8a1f2d]/10 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#8a1f2d]">
+                        <span className="shrink-0 whitespace-nowrap rounded-full bg-[#8a1f2d]/10 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-[#8a1f2d]">
                           {interpolate(getDictionary(locale).common.topCount, { count: item.totalCount })}
                         </span>
                       </div>
@@ -339,7 +339,7 @@ export default async function RankingsIndexPage({ params }: Props) {
                   <div>
                     <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
                       <h3 className="min-w-0 truncate text-base font-extrabold text-[#0c1117]">{discTitle}</h3>
-                      <span className="shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-bold text-slate-600">
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-slate-600">
                         {interpolate(getDictionary(locale).common.topCount, { count: item.totalCount })}
                       </span>
                     </div>
@@ -420,7 +420,7 @@ export default async function RankingsIndexPage({ params }: Props) {
                   <div className="pl-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-extrabold text-[#0c1117]">{copy.legLabel(leg)}</span>
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-500">
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
                         {leg <= 5 ? copy.outbound : copy.inbound}
                       </span>
                     </div>
@@ -498,7 +498,7 @@ export default async function RankingsIndexPage({ params }: Props) {
             className="group flex items-center justify-between gap-4 rounded-2xl border border-[#0c1117] bg-[#0c1117] p-5 text-white shadow-xs transition hover:bg-slate-900"
           >
             <div>
-              <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
                 {copy.dailyQuizEyebrow}
               </p>
               <p className="mt-0.5 text-sm font-extrabold text-white">{copy.ctaGrid}</p>

@@ -49,7 +49,7 @@ export function MobileSiteNav({
             <p className="truncate font-mono text-[0.6rem] font-bold uppercase tracking-[0.2em] text-slate-500">
               {siteLabel}
             </p>
-            <span className="block truncate text-base font-extrabold tracking-tight text-[#0c1117]">{siteName}</span>
+            <span lang="ja" className="block truncate text-base font-extrabold tracking-tight text-[#0c1117]">{siteName}</span>
           </div>
         </Link>
         <div className="flex shrink-0 items-center gap-2">

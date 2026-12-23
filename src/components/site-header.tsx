@@ -202,7 +202,7 @@ export function SiteHeader({ locale, path }: SiteHeaderProps) {
         className="border-b border-slate-200/80 bg-slate-50/95 px-4 py-2 lg:hidden"
       >
         <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
-          <span className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+          <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.14em] tabular-nums text-slate-400">
             {featuredBarLabel}
           </span>
           {exploreItems.slice(0, 3).map((item) => {
@@ -226,7 +226,7 @@ export function SiteHeader({ locale, path }: SiteHeaderProps) {
                 <span>{item.shortLabel}</span>
                 {item.badge ? (
                   <span
-                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none ${
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums ${
                       item.tone === "grid" || active
                         ? "bg-white/15 text-emerald-300"
                         : item.tone === "hakone"
@@ -252,7 +252,7 @@ export function SiteHeader({ locale, path }: SiteHeaderProps) {
                 <p className="font-mono text-[0.62rem] font-bold uppercase tracking-[0.22em] text-slate-400">
                   {dictionary.site.label}
                 </p>
-                <span className="block text-[1.05rem] font-extrabold tracking-tight text-[#0c1117]">
+                <span lang="ja" className="block text-[1.05rem] font-extrabold tracking-tight text-[#0c1117]">
                   {dictionary.site.name}
                 </span>
               </div>
@@ -336,7 +336,7 @@ export function SiteHeader({ locale, path }: SiteHeaderProps) {
             aria-label={featuredBarLabel}
             className="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto px-6 py-2"
           >
-            <span className="mr-1 shrink-0 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+            <span className="mr-1 shrink-0 text-[10px] font-bold uppercase tracking-[0.16em] tabular-nums text-slate-400">
               {featuredBarLabel}
             </span>
             {exploreItems.map((item) => {
@@ -389,7 +389,7 @@ export function SiteHeader({ locale, path }: SiteHeaderProps) {
                   {dotClass ? <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} aria-hidden="true" /> : null}
                   <span>{item.label}</span>
                   {item.badge ? (
-                    <span className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none ${badgeClass}`}>
+                    <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums ${badgeClass}`}>
                       {item.badge}
                     </span>
                   ) : null}

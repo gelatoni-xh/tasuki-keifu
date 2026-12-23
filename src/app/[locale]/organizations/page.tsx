@@ -274,7 +274,7 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
               <h1 className="page-title">{dictionary.organizations.listTitle}</h1>
               <p className="page-description">{dictionary.organizations.listDescription}</p>
             </div>
-            <p className="stat-num inline-flex items-center rounded-full border border-slate-200 bg-white px-4 py-1.5 font-mono text-xs font-bold text-[#0c1117] shadow-2xs">
+            <p className="stat-num inline-flex items-center rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-bold text-[#0c1117] shadow-2xs">
               {interpolate(dictionary.organizations.resultCount, { count: filteredOrganizations.length })}
             </p>
           </header>
