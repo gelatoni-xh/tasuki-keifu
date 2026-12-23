@@ -730,7 +730,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className="inline-flex items-center rounded-full px-3 py-1 font-mono text-[0.68rem] font-bold uppercase tracking-[0.14em]"
+                      className="inline-flex items-center rounded-full px-3 py-1 text-[0.68rem] font-bold uppercase tracking-[0.14em]"
                       style={{ backgroundColor: tasukiTheme.primary, color: tasukiTheme.onPrimary }}
                     >
                       {dictionary.players.profile}
@@ -748,7 +748,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                   <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#0c1117] sm:text-5xl">
                     {localizedPlayerName}
                   </h1>
-                  <p className="mt-2 font-mono text-xs tracking-wide text-slate-400 sm:text-sm">
+                  <p className="mt-2 text-xs tracking-wide text-slate-400 sm:text-sm">
                     {[player.displayNameKana, player.displayNameRoman].filter(Boolean).join(" / ") || dictionary.common.emptyDash}
                   </p>
                   <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-600">{playerSummary}</p>
@@ -834,7 +834,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                       href={item.href}
                       className="group rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3 transition hover:border-[#0c1117] hover:bg-white"
                     >
-                      <dt className="flex items-center justify-between gap-1 font-mono text-[0.68rem] font-bold uppercase tracking-[0.14em] text-slate-500">
+                      <dt className="flex items-center justify-between gap-1 text-[0.68rem] font-bold uppercase tracking-[0.14em] text-slate-500">
                         <span>{item.label}</span>
                         <ArrowRight className="h-3 w-3 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#0c1117]" aria-hidden="true" />
                       </dt>
@@ -842,7 +842,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                     </Link>
                   ) : (
                     <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3" key={item.label}>
-                      <dt className="font-mono text-[0.68rem] font-bold uppercase tracking-[0.14em] text-slate-500">
+                      <dt className="text-[0.68rem] font-bold uppercase tracking-[0.14em] text-slate-500">
                         {item.label}
                       </dt>
                       <dd className="stat-num mt-1 text-2xl font-extrabold text-[#0c1117]">{item.value}</dd>
@@ -942,7 +942,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                       const publicSource = isPublicSource(pb.source) ? pb.source : null;
                       return (
                         <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5" key={pb.id}>
-                          <p className="font-mono text-[0.7rem] font-bold uppercase tracking-[0.12em] text-slate-500">
+                          <p className="text-[0.7rem] font-bold uppercase tracking-[0.12em] text-slate-500">
                             {formatDiscipline(pb.discipline, locale)}
                           </p>
                           <p className="stat-num mt-1.5 font-mono text-2xl font-extrabold text-[#0c1117]">{pb.mark}</p>

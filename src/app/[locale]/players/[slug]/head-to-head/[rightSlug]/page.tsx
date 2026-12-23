@@ -279,7 +279,7 @@ export default async function HeadToHeadPage({ params }: HeadToHeadPageProps) {
                   </div>
 
                   {(rankDiff !== null || markDiff) ? (
-                    <div className="mt-3 flex flex-wrap gap-4 font-mono text-xs text-slate-500">
+                    <div className="stat-num mt-3 flex flex-wrap gap-4 text-xs text-slate-500">
                       {rankDiff !== null ? <span>{interpolate(dictionary.players.headToHeadRankDiff, { diff: rankDiff })}</span> : null}
                       {markDiff ? <span>{interpolate(dictionary.players.headToHeadMarkDiff, { diff: markDiff })}</span> : null}
                     </div>

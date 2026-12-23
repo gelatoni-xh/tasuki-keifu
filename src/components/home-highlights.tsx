@@ -177,7 +177,7 @@ export function HomeHighlights({ locale, discovery }: Props) {
       {/* Relations Lab — Crisp Editorial Highlight Card — 5 cols */}
       <article className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-900 bg-[#0c1117] p-6 text-white shadow-[0_16px_40px_-16px_rgba(12,17,23,0.35)] lg:col-span-5">
         <div className="relative flex flex-1 flex-col">
-          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3 py-1 font-mono text-[0.68rem] font-bold uppercase tracking-[0.16em] text-slate-200">
+          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3 py-1 text-[0.68rem] font-bold uppercase tracking-[0.16em] text-slate-200">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             {locale === "ja"
               ? "インタラクティブ図鑑"

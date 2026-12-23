@@ -287,7 +287,7 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
               <h1 className="page-title">{dictionary.competitions.listTitle}</h1>
               <p className="page-description">{dictionary.competitions.listDescription}</p>
             </div>
-            <p className="stat-num inline-flex items-center rounded-full border border-slate-200 bg-white px-4 py-1.5 font-mono text-xs font-bold text-[#0c1117] shadow-2xs">
+            <p className="stat-num inline-flex items-center rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-bold text-[#0c1117] shadow-2xs">
               {interpolate(dictionary.competitions.resultCount, { count: filteredEditions.length })}
             </p>
           </header>
@@ -394,7 +394,7 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-full bg-slate-100 px-2.5 py-1 font-mono text-[0.68rem] font-bold text-slate-700">
+                        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[0.68rem] font-bold text-slate-700">
                           {localizeCompetitionName(edition.competition, locale)}
                         </span>
                         <span className="stat-num font-mono text-xs text-slate-500">

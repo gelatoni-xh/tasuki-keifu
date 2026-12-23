@@ -1,4 +1,6 @@
+import { HtmlLangSync } from "@/components/html-lang-sync";
 import { getDictionary, isLocale } from "@/lib/i18n";
+import { htmlLangMap } from "@/lib/site";
 import Link from "@/components/app-link";
 
 export const dynamic = "force-dynamic";
@@ -8,11 +10,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const next = params.next?.startsWith("/") && !params.next.startsWith("//") ? params.next : "/zh/observability";
   const [, segment] = next.split("/");
   const locale = isLocale(segment) ? segment : "zh";
+  const htmlLang = htmlLangMap[locale];
   const dictionary = getDictionary(locale);
   const copy = dictionary.login;
 
   return (
-    <main lang={locale} className="auth-page flex min-h-screen items-center justify-center bg-[#f7f8fa] px-6 py-12 text-[#0c1117]">
+    <main lang={htmlLang} className="auth-page flex min-h-screen items-center justify-center bg-[#f7f8fa] px-6 py-12 text-[#0c1117]">
+      <HtmlLangSync lang={htmlLang} />
       <section className="panel w-full space-y-5">
         <div>
           <p className="page-kicker">{dictionary.social.siteName}</p>

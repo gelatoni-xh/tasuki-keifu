@@ -85,7 +85,7 @@ export function PlayerRelationGraph({
       {/* Summary KPI Strip */}
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-3 shadow-2xs">
-          <dt className="font-mono text-[0.68rem] font-bold uppercase tracking-[0.12em] text-slate-500">
+          <dt className="text-[0.68rem] font-bold uppercase tracking-[0.12em] text-slate-500">
             {t.summaryTotal}
           </dt>
           <dd className="stat-num mt-1 text-2xl font-extrabold text-[#0c1117]">
@@ -106,7 +106,7 @@ export function PlayerRelationGraph({
           }`}
         >
           <dt
-            className={`font-mono text-[0.68rem] font-bold uppercase tracking-[0.12em] ${
+            className={`text-[0.68rem] font-bold uppercase tracking-[0.12em] ${
               filter === "shared" ? "text-slate-300" : "text-slate-500"
             }`}
           >
@@ -128,7 +128,7 @@ export function PlayerRelationGraph({
           }`}
         >
           <dt
-            className={`font-mono text-[0.68rem] font-bold uppercase tracking-[0.12em] ${
+            className={`text-[0.68rem] font-bold uppercase tracking-[0.12em] ${
               filter === "rivals" ? "text-slate-300" : "text-slate-500"
             }`}
           >
@@ -146,7 +146,7 @@ export function PlayerRelationGraph({
             }
             className="group rounded-xl border border-slate-200/80 bg-white px-4 py-3 shadow-2xs transition hover:border-[#0c1117]"
           >
-            <dt className="flex items-center justify-between gap-1 font-mono text-[0.68rem] font-bold uppercase tracking-[0.12em] text-slate-500">
+            <dt className="flex items-center justify-between gap-1 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-slate-500">
               <span>{t.summaryTopRival}</span>
               <ArrowRight
                 className="h-3 w-3 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#0c1117]"
@@ -162,7 +162,7 @@ export function PlayerRelationGraph({
           </Link>
         ) : (
           <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-3 shadow-2xs">
-            <dt className="font-mono text-[0.68rem] font-bold uppercase tracking-[0.12em] text-slate-500">
+            <dt className="text-[0.68rem] font-bold uppercase tracking-[0.12em] text-slate-500">
               {t.summaryTopRival}
             </dt>
             <dd className="mt-1 text-2xl font-extrabold text-slate-400">—</dd>

@@ -384,7 +384,7 @@ export function NewYear71RosterSection({
     <section className="panel">
       <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-end">
         <div>
-          <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">{c.badge}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">{c.badge}</p>
           <h2 className="mt-1.5 text-xl font-extrabold tracking-tight text-[#0c1117] sm:text-2xl">{c.title}</h2>
           <p className="mt-1.5 text-sm text-slate-600">{c.subtitle(totalTeams, totalRunners, totalUniversities)}</p>
         </div>
@@ -412,7 +412,7 @@ export function NewYear71RosterSection({
             <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{c.tabPipeline}</span>
             <span
-              className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-extrabold leading-none ${
+              className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none tabular-nums ${
                 activeTab === "pipeline" ? "bg-emerald-400 text-[#0c1117]" : "bg-emerald-600 text-white"
               }`}
             >
@@ -431,7 +431,7 @@ export function NewYear71RosterSection({
             <Activity className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{c.tabComparison}</span>
             <span
-              className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-extrabold leading-none ${
+              className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none ${
                 activeTab === "comparison" ? "bg-amber-400 text-[#0c1117]" : "bg-amber-600 text-white"
               }`}
             >
@@ -725,7 +725,7 @@ export function NewYear71RosterSection({
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
                     {c.regions[selectedTeam.region]}
                   </span>
-                  <span className="font-mono text-xs font-bold text-slate-400">{c.runnersUnit(selectedTeam.runners.length)}</span>
+                  <span className="text-xs font-bold tabular-nums text-slate-400">{c.runnersUnit(selectedTeam.runners.length)}</span>
                 </div>
                 <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5">
                   <Search className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />

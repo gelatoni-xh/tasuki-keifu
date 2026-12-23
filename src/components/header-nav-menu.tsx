@@ -92,7 +92,7 @@ export function HeaderNavMenu({ locale, label, currentPath, items }: HeaderNavMe
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-bold text-[#0c1117]">{item.label}</span>
                   {item.badge ? (
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-800">
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold tabular-nums text-emerald-800">
                       {item.badge}
                     </span>
                   ) : null}

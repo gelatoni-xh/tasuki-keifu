@@ -122,7 +122,7 @@ export default async function HomePage({ params }: HomePageProps) {
               </span>
             </div>
 
-            <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#0c1117] sm:mt-5 sm:text-5xl lg:text-6xl">
+            <h1 lang="ja" className="mt-4 text-3xl font-extrabold tracking-tight text-[#0c1117] sm:mt-5 sm:text-5xl lg:text-6xl">
               {dictionary.site.name}
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:mt-4 sm:text-lg sm:leading-7">
@@ -159,12 +159,12 @@ export default async function HomePage({ params }: HomePageProps) {
           {/* Team Tasuki Color Quick Pills — Horizontal swipe on mobile, wrapped on desktop */}
           {quickTeams.length > 0 ? (
             <div className="mt-6 sm:mt-7">
-              <span className="mb-2 inline-flex items-center gap-1.5 font-mono text-[0.68rem] font-bold uppercase tracking-[0.14em] text-slate-400 sm:hidden">
+              <span className="mb-2 inline-flex items-center gap-1.5 text-[0.68rem] font-bold uppercase tracking-[0.14em] text-slate-400 sm:hidden">
                 <Compass className="h-3.5 w-3.5" aria-hidden="true" />
                 {dictionary.home.featuredTeamsTitle}
               </span>
               <div className="no-scrollbar -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
-                <span className="mr-1 hidden items-center gap-1.5 font-mono text-[0.7rem] font-bold uppercase tracking-[0.14em] text-slate-400 sm:inline-flex">
+                <span className="mr-1 hidden items-center gap-1.5 text-[0.7rem] font-bold uppercase tracking-[0.14em] text-slate-400 sm:inline-flex">
                   <Compass className="h-3.5 w-3.5" aria-hidden="true" />
                   {dictionary.home.featuredTeamsTitle}
                 </span>

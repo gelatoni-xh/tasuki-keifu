@@ -518,7 +518,7 @@ export function TasukiGridGame({
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0c1117] px-3 py-1 font-mono text-[11px] font-bold tracking-wider text-white">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0c1117] px-3 py-1 text-[11px] font-bold tracking-wider tabular-nums text-white">
                 <Sparkles className="h-3 w-3 text-emerald-400" />
                 {puzzle.isDaily && puzzle.puzzleNumber
                   ? c.dailyBadge(puzzle.puzzleNumber, puzzle.dateLabel)
@@ -654,7 +654,7 @@ export function TasukiGridGame({
                       }`}
                     >
                       <span className="text-lg font-bold text-slate-300">+</span>
-                      <span className="mt-1 font-mono text-[10px] font-semibold text-slate-400">
+                      <span className="mt-1 text-[10px] font-semibold tabular-nums text-slate-400">
                         {c.candidatesHint(validCount)}
                       </span>
                     </button>

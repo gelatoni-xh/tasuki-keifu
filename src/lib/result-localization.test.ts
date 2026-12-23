@@ -49,3 +49,18 @@ test("Korean and Traditional Chinese observability routes retain their locale", 
     assert.equal(new URL(login.headers.get("location")!).searchParams.get("next"), `/${locale}/observability`);
   }
 });
+
+test("global stylesheet defines locale-specific sans font stacks in safe cascade order", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { resolve } = await import("node:path");
+  const css = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
+
+  const zhIndex = css.indexOf(":root:lang(zh)");
+  const zhTwIndex = css.indexOf(":root:lang(zh-TW)");
+  assert.ok(zhIndex !== -1, "Simplified Chinese font stack rule missing");
+  assert.ok(zhTwIndex > zhIndex, "Traditional Chinese font stack must follow :lang(zh)");
+  assert.ok(css.includes(":root:lang(ja)"), "Japanese font stack rule missing");
+  assert.ok(css.includes(":root:lang(ko)"), "Korean font stack rule missing");
+  assert.ok(css.includes(":root:lang(en)"), "English font stack rule missing");
+  assert.ok(css.includes("font-family: var(--tasuki-font-sans);"), "body must use --tasuki-font-sans");
+});

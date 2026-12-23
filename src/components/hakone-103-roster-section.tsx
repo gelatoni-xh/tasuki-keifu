@@ -226,7 +226,7 @@ export function Hakone103RosterSection({
     <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-8">
       <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-end">
         <div>
-          <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">{c.badge}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">{c.badge}</p>
           <h2 className="mt-1.5 text-xl font-extrabold tracking-tight text-[#0c1117] sm:text-2xl">{c.title}</h2>
           <p className="mt-1.5 text-sm text-slate-600">{c.subtitle(totalTeams, totalRunners, totalHighSchools)}</p>
         </div>
@@ -256,7 +256,7 @@ export function Hakone103RosterSection({
             <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{c.tabPipeline}</span>
             <span
-              className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-extrabold leading-none ${
+              className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none tabular-nums ${
                 activeTab === "pipeline"
                   ? "bg-emerald-400 text-[#0c1117]"
                   : "bg-emerald-600 text-white"
@@ -277,7 +277,7 @@ export function Hakone103RosterSection({
             <Activity className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{c.tabDiagnostics}</span>
             <span
-              className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-extrabold leading-none ${
+              className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none ${
                 activeTab === "diagnostics"
                   ? "bg-amber-400 text-[#0c1117]"
                   : "bg-amber-600 text-white"
@@ -472,7 +472,7 @@ export function Hakone103RosterSection({
                   >
                     {localizeOrganizationName(selectedTeam, locale)}
                   </Link>
-                  <span className="rounded-full bg-[#0c1117] px-2.5 py-0.5 font-mono text-[11px] font-bold text-white">
+                  <span className="rounded-full bg-[#0c1117] px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-white">
                     {c.runnersUnit(selectedTeam.runners.length)}
                   </span>
                 </div>
