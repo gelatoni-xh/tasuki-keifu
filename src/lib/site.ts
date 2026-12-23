@@ -118,6 +118,9 @@ export function buildPageMetadata({
       description,
       ...(useDynamicOgImage ? {} : { images: [defaultSocialImage] }),
     },
+    other: {
+      dateUpdate: new Date().toISOString().slice(0, 10),
+    },
   };
 }
 
