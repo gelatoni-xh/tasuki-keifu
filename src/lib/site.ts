@@ -146,7 +146,7 @@ export function buildWebsiteJsonLd(locale: Locale = siteConfig.defaultLocale) {
     "@id": ids.website,
     name: siteConfig.searchName,
     alternateName: siteConfig.alternateSiteNames,
-    url: buildLocalizedUrl(locale),
+    url: buildAbsoluteUrl("/").toString(),
     inLanguage: htmlLangMap[locale],
     publisher: {
       "@id": ids.organization,
