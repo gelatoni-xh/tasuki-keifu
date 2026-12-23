@@ -9,6 +9,7 @@ import {
   parseHakoneLegSlug,
   parsePbRankingSlug,
   parseRankingScope,
+  parseSeasonRankingSlug,
   SEO_HUB_SLUGS,
   SEO_RANKING_SLUGS,
 } from "./seo-hubs";
@@ -30,6 +31,11 @@ test("SEO hub and ranking slug parsers validate canonical slugs", () => {
   assert.equal(parsePbRankingSlug("pb-10000m")?.discipline, "m10000");
   assert.equal(parsePbRankingSlug("pb-marathon")?.discipline, "marathon");
   assert.equal(parsePbRankingSlug("pb-400m"), null);
+  assert.deepEqual(parseSeasonRankingSlug("2026-5000m"), { year: 2026, discipline: "m5000", label: "5000m" });
+  assert.deepEqual(parseSeasonRankingSlug("2026-10000m"), { year: 2026, discipline: "m10000", label: "10000m" });
+  assert.deepEqual(parseSeasonRankingSlug("2026-half-marathon"), { year: 2026, discipline: "half_marathon", label: "Half Marathon" });
+  assert.deepEqual(parseSeasonRankingSlug("2026-marathon"), { year: 2026, discipline: "marathon", label: "Marathon" });
+  assert.equal(parseSeasonRankingSlug("2025-5000m"), null);
 });
 
 test("FEATURED_COMPARE_PAIRS all parse cleanly into distinct left/right slugs", () => {

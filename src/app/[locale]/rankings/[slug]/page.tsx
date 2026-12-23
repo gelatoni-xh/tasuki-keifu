@@ -13,6 +13,7 @@ import {
 import {
   getHakoneLegRankingData,
   getPersonalBestRankingData,
+  getSeasonBestRankingData,
   HAKONE_LEG_RANKING_SLUGS,
   isForeignNationality,
   isRankingSlugEnabled,
@@ -20,7 +21,9 @@ import {
   parseHakoneLegSlug,
   parsePbRankingSlug,
   parseRankingScope,
+  parseSeasonRankingSlug,
   PB_RANKING_SLUGS,
+  SEASON_2026_RANKING_SLUGS,
   type RankingScope,
 } from "@/lib/seo-hubs";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
@@ -129,7 +132,7 @@ function buildRankingMeta(slug: string, locale: Locale) {
     }
   }
 
-  const pb = parsePbRankingSlug(slug)!;
+  const seasonSpec = parseSeasonRankingSlug(slug);
   const discLabel: Record<Locale, Record<string, string>> = {
     ja: { m5000: "5000m", m10000: "10000m", half_marathon: "ハーフマラソン", marathon: "マラソン" },
     zh: { m5000: "5000米", m10000: "10000米", half_marathon: "半程马拉松", marathon: "马拉松" },
@@ -137,6 +140,48 @@ function buildRankingMeta(slug: string, locale: Locale) {
     ko: { m5000: "5000m", m10000: "10000m", half_marathon: "하프 마라톤", marathon: "마라톤" },
     en: { m5000: "5000m", m10000: "10000m", half_marathon: "Half Marathon", marathon: "Marathon" },
   };
+  if (seasonSpec) {
+    const d = discLabel[locale][seasonSpec.discipline] ?? seasonSpec.label;
+    switch (locale) {
+      case "zh":
+        return {
+          title: `2026 年度日本男子 ${d} 排行榜 TOP 50（室外）`,
+          description: `对照 World Athletics 官方 2026 赛季室外认证成绩收录的日本男子 ${d} 年度前 50 名排行榜，附选手所属、达成日期与比赛地点。`,
+          h1: `2026 年度日本男子 ${d} 排行榜 TOP 50`,
+          keywords: [`2026 日本男子 ${d}`, `2026 ${d} 日本年度榜`, `日本长跑 2026 ${d}`],
+        };
+      case "zh-Hant":
+        return {
+          title: `2026 年度日本男子 ${d} 排行榜 TOP 50（室外）`,
+          description: `對照 World Athletics 官方 2026 賽季室外認證成績收錄的日本男子 ${d} 年度前 50 名排行榜，附選手所屬、達成日期與比賽地點。`,
+          h1: `2026 年度日本男子 ${d} 排行榜 TOP 50`,
+          keywords: [`2026 日本男子 ${d}`, `2026 ${d} 日本年度榜`],
+        };
+      case "ko":
+        return {
+          title: `2026 시즌 일본 남자 ${d} 랭킹 TOP 50 (실외)`,
+          description: `World Athletics 2026 시즌 실외 공인 기록 기준 일본 남자 ${d} 상위 50명 순위, 소속 팀 및 달성일 정보.`,
+          h1: `2026 시즌 일본 남자 ${d} 랭킹 TOP 50`,
+          keywords: [`2026 일본 ${d} 랭킹`, `일본 육상 2026 ${d}`],
+        };
+      case "en":
+        return {
+          title: `2026 Japan Men's ${d} Season Rankings (Outdoor TOP 50)`,
+          description: `Official 2026 World Athletics outdoor/regular top 50 Japanese men's ${d} performances (best by athlete), with team affiliations, dates, and venues.`,
+          h1: `2026 Japan Men's ${d} Top 50`,
+          keywords: [`2026 Japan ${d} rankings`, `Japan men ${d} 2026`],
+        };
+      default:
+        return {
+          title: `2026年 日本男子 ${d} 年度ランキング TOP50（屋外）`,
+          description: `World Athletics公認の2026年屋外・ロード記録（選手別最高）に基づく日本男子${d}年間上位50傑。所属・達成日・会場とあわせて確認できます。`,
+          h1: `2026年 日本男子 ${d} 年度ランキング TOP50`,
+          keywords: [`2026年 ${d} 日本ランキング`, `男子${d} 2026 年度ランキング`],
+        };
+    }
+  }
+
+  const pb = parsePbRankingSlug(slug)!;
   const d = discLabel[locale][pb.discipline] ?? pb.label;
   switch (locale) {
     case "zh":
@@ -201,6 +246,7 @@ export default async function RankingPage({ params, searchParams }: Props) {
   const meta = buildRankingMeta(slug, locale);
   const scopeCopy = getScopeCopy(locale);
   const leg = parseHakoneLegSlug(slug);
+  const seasonSpec = parseSeasonRankingSlug(slug);
   const pbSpec = parsePbRankingSlug(slug);
 
   const rankingsIndexLabel =
@@ -396,8 +442,147 @@ export default async function RankingPage({ params, searchParams }: Props) {
     );
   }
 
+  if (seasonSpec) {
+    const records = await getSeasonBestRankingData(seasonSpec.year, seasonSpec.discipline);
+    const pbCounterpartSlug = slug.replace(/^2026-/, "pb-");
+    const venueColLabel =
+      locale === "en" ? "Venue" : locale === "ko" ? "장소" : locale === "zh" ? "地点" : locale === "zh-Hant" ? "地點" : "会場";
+    return (
+      <PageShell locale={locale} path={`/rankings/${slug}`} jsonLd={breadcrumbJsonLd} mainClassName="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6">
+        <section className="panel">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8a1f2d]">
+              {locale === "ja"
+                ? "2026年 日本男子 年度ランキング（屋外）"
+                : locale === "zh"
+                  ? "2026 年度日本男子排行榜（室外）"
+                  : locale === "zh-Hant"
+                    ? "2026 年度日本男子排行榜（室外）"
+                    : locale === "ko"
+                      ? "2026 시즌 일본 남자 랭킹 (실외)"
+                      : "2026 Season Rankings (Outdoor)"}
+            </div>
+            <Link
+              href={`/${locale}/rankings`}
+              className="text-xs font-semibold text-slate-500 transition hover:text-[#0c1117] hover:underline"
+            >
+              ← {rankingsIndexLabel}
+            </Link>
+          </div>
+          <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-[#0c1117] sm:text-3xl">{meta.h1}</h1>
+          <p className="mt-2 text-sm text-slate-600">{meta.description}</p>
+          <div className="mt-4">
+            <ShareBar locale={locale} url={buildLocalizedUrl(locale, `/rankings/${slug}`)} title={meta.title} />
+          </div>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2">
+              {SEASON_2026_RANKING_SLUGS.map((seasonSlug) => {
+                const tabLabel =
+                  seasonSlug === "2026-5000m"
+                    ? locale === "zh" ? "5000米" : locale === "zh-Hant" ? "5000公尺" : "5000m"
+                    : seasonSlug === "2026-10000m"
+                      ? locale === "zh" ? "10000米" : locale === "zh-Hant" ? "10000公尺" : "10000m"
+                      : seasonSlug === "2026-half-marathon"
+                        ? locale === "ja" ? "ハーフマラソン" : locale === "zh" ? "半程马拉松" : locale === "zh-Hant" ? "半程馬拉松" : locale === "ko" ? "하프 마라톤" : "Half Marathon"
+                        : locale === "ja" ? "マラソン" : locale === "zh" ? "马拉松" : locale === "zh-Hant" ? "馬拉松" : locale === "ko" ? "마라톤" : "Marathon";
+                return (
+                  <Link
+                    key={seasonSlug}
+                    href={`/${locale}/rankings/${seasonSlug}`}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                      seasonSlug === slug
+                        ? "bg-[#0c1117] text-white"
+                        : "border border-slate-200 bg-white text-slate-700 hover:border-[#0c1117] hover:text-[#0c1117]"
+                    }`}
+                  >
+                    {tabLabel}
+                  </Link>
+                );
+              })}
+            </div>
+            <div className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-1">
+              <span className="rounded-full bg-[#0c1117] px-3 py-1 text-xs font-semibold text-white shadow-xs">
+                {locale === "en" ? "2026 Season" : locale === "ko" ? "2026 시즌" : locale === "zh" || locale === "zh-Hant" ? "2026 年度" : "2026年度"}
+              </span>
+              <Link
+                href={`/${locale}/rankings/${pbCounterpartSlug}`}
+                className="rounded-full px-3 py-1 text-xs font-semibold text-slate-600 transition hover:text-[#0c1117]"
+              >
+                {locale === "en" ? "All-Time PB" : locale === "ko" ? "역대 PB" : locale === "zh" ? "历代 PB" : locale === "zh-Hant" ? "歷代 PB" : "歴代PB"}
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        <section className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <th className="py-2.5 pr-3">{locale === "en" ? "Rank" : locale === "ko" ? "순위" : locale === "zh" || locale === "zh-Hant" ? "排名" : "順位"}</th>
+                <th className="py-2.5 pr-3">{locale === "en" ? "Athlete" : locale === "ko" ? "선수" : locale === "zh" ? "选手" : locale === "zh-Hant" ? "選手" : "選手"}</th>
+                <th className="py-2.5 pr-3">{locale === "en" ? "Affiliation" : locale === "ko" ? "소속" : locale === "zh" ? "所属" : locale === "zh-Hant" ? "所屬" : "所属"}</th>
+                <th className="hidden py-2.5 pr-3 md:table-cell">{venueColLabel}</th>
+                <th className="hidden py-2.5 pr-3 sm:table-cell">{scopeCopy.dateCol}</th>
+                <th className="py-2.5 text-right">2026 SB</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {records.map((rec, idx) => {
+                const org = rec.person.memberships[0]?.organization;
+                const accent = org ? getTasukiTheme(org.nameJa, org.type) : null;
+                return (
+                  <tr key={rec.id} className="transition hover:bg-slate-50/70">
+                    <td className="py-3 pr-3 font-mono text-xs font-semibold tabular-nums text-slate-500">
+                      <span
+                        className={`inline-flex h-6 w-6 items-center justify-center rounded-full ${
+                          idx === 0
+                            ? "bg-[#0c1117] text-white"
+                            : idx < 3
+                              ? "bg-slate-200/80 text-[#0c1117]"
+                              : "text-slate-500"
+                        }`}
+                      >
+                        {idx + 1}
+                      </span>
+                    </td>
+                    <td className="py-3 pr-3">
+                      <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/players/${rec.person.slug}`}>
+                        {localizePersonName(rec.person, locale)}
+                      </Link>
+                    </td>
+                    <td className="py-3 pr-3">
+                      {org ? (
+                        <Link className="inline-flex items-center gap-2 text-slate-700 hover:text-[#0c1117] hover:underline" href={`/${locale}/organizations/${org.slug}`}>
+                          <span
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: accent?.primary ?? "#64748b" }}
+                          />
+                          <span>{localizeOrganizationName(org, locale)}</span>
+                        </Link>
+                      ) : (
+                        <span className="text-slate-400">-</span>
+                      )}
+                    </td>
+                    <td className="hidden py-3 pr-3 text-xs text-slate-500 md:table-cell">
+                      {rec.venue ?? "-"}
+                    </td>
+                    <td className="hidden py-3 pr-3 font-mono text-xs tabular-nums text-slate-500 sm:table-cell">
+                      {formatAchievedDate(rec.achievedOn)}
+                    </td>
+                    <td className="py-3 text-right font-mono text-sm font-semibold tabular-nums text-[#0c1117]">{rec.mark}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
+      </PageShell>
+    );
+  }
+
   // PB Ranking (Japanese athletes only)
   const records = await getPersonalBestRankingData(pbSpec!.discipline);
+  const seasonCounterpartSlug = slug.replace(/^pb-/, "2026-");
   return (
     <PageShell locale={locale} path={`/rankings/${slug}`} jsonLd={breadcrumbJsonLd} mainClassName="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6">
         <section className="panel">
@@ -471,6 +656,17 @@ export default async function RankingPage({ params, searchParams }: Props) {
                   </Link>
                 );
               })}
+            </div>
+            <div className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-1">
+              <Link
+                href={`/${locale}/rankings/${seasonCounterpartSlug}`}
+                className="rounded-full px-3 py-1 text-xs font-semibold text-slate-600 transition hover:text-[#0c1117]"
+              >
+                {locale === "en" ? "2026 Season" : locale === "ko" ? "2026 시즌" : locale === "zh" || locale === "zh-Hant" ? "2026 年度" : "2026年度"}
+              </Link>
+              <span className="rounded-full bg-[#0c1117] px-3 py-1 text-xs font-semibold text-white shadow-xs">
+                {locale === "en" ? "All-Time PB" : locale === "ko" ? "역대 PB" : locale === "zh" ? "历代 PB" : locale === "zh-Hant" ? "歷代 PB" : "歴代PB"}
+              </span>
             </div>
           </div>
         </section>

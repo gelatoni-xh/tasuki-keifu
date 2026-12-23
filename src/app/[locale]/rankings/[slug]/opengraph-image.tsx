@@ -6,8 +6,10 @@ import { buildOgOptions, getOgBrandSubtitle, loadOgFonts, OG_CONTENT_TYPE, OG_SI
 import {
   getHakoneLegRankingData,
   getPersonalBestRankingData,
+  getSeasonBestRankingData,
   parseHakoneLegSlug,
   parsePbRankingSlug,
+  parseSeasonRankingSlug,
 } from "@/lib/seo-hubs";
 
 export const size = OG_SIZE;
@@ -26,6 +28,7 @@ export default async function RankingOgImage({
   let podium: Array<{ rank: number; name: string; team: string; mark: string }> = [];
 
   const leg = parseHakoneLegSlug(slug);
+  const seasonSpec = parseSeasonRankingSlug(slug);
   const pbSpec = parsePbRankingSlug(slug);
 
   if (leg !== null) {
@@ -45,6 +48,28 @@ export default async function RankingOgImage({
       rank: i + 1,
       name: localizePersonName(r.person, locale),
       team: r.organization ? localizeOrganizationName(r.organization, locale) : r.organizationNameSnapshot ?? "",
+      mark: r.mark ?? "-",
+    }));
+  } else if (seasonSpec) {
+    const label = formatDiscipline(seasonSpec.discipline, locale);
+    badge = `2026 · ${label} · ${getDictionary(locale).common.topCount.replace("{count}", "50")}`;
+    title =
+      locale === "zh"
+        ? `2026 年度日本男子 ${label} 排行榜`
+        : locale === "zh-Hant"
+          ? `2026 年度日本男子 ${label} 排行榜`
+          : locale === "ko"
+            ? `2026 시즌 일본 남자 ${label} 랭킹`
+            : locale === "en"
+              ? `2026 Japan Men's ${label} Rankings`
+              : `2026年 日本男子 ${label} 年度ランキング`;
+    const rows = await getSeasonBestRankingData(seasonSpec.year, seasonSpec.discipline);
+    podium = rows.slice(0, 3).map((r, i) => ({
+      rank: i + 1,
+      name: localizePersonName(r.person, locale),
+      team: r.person.memberships[0]?.organization
+        ? localizeOrganizationName(r.person.memberships[0].organization, locale)
+        : "",
       mark: r.mark ?? "-",
     }));
   } else if (pbSpec) {
