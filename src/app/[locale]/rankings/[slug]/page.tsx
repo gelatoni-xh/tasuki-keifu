@@ -5,6 +5,7 @@ import { PageShell } from "@/components/page-shell";
 import { RankBadge } from "@/components/rank-badge";
 import { ShareBar } from "@/components/share-bar";
 import { isLocale, type Locale } from "@/lib/i18n";
+import { getDisplayMembership } from "@/lib/membership";
 import {
   localizeCompetitionEditionName,
   localizeOrganizationName,
@@ -528,7 +529,7 @@ export default async function RankingPage({ params, searchParams }: Props) {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {records.map((rec, idx) => {
-                const org = rec.person.memberships[0]?.organization;
+                const org = getDisplayMembership(rec.person.memberships)?.organization ?? null;
                 const accent = org ? getTasukiTheme(org.nameJa, org.type) : null;
                 return (
                   <tr key={rec.id} className="transition hover:bg-slate-50/70">
@@ -684,7 +685,7 @@ export default async function RankingPage({ params, searchParams }: Props) {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {records.map((rec, idx) => {
-                const org = rec.person.memberships[0]?.organization;
+                const org = getDisplayMembership(rec.person.memberships)?.organization ?? null;
                 const accent = org ? getTasukiTheme(org.nameJa, org.type) : null;
                 return (
                   <tr key={rec.id} className="transition hover:bg-slate-50/70">

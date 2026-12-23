@@ -11,11 +11,49 @@ export type RaceResultWithOrganizationAndRace = RaceResult & {
   race: Pick<Race, "startsAt">;
 };
 
-export function sortMembershipsByStartDate(memberships: MembershipWithOrganization[]) {
-  const startSortKey = (m: Pick<Membership, "startDate" | "startYear">) =>
-    m.startDate?.getTime() ?? (m.startYear != null ? Date.UTC(m.startYear, 0, 1) : 0);
+function getOrganizationStageOrder(type: OrganizationType): number {
+  switch (type) {
+    case "junior_high_school":
+      return 1;
+    case "high_school":
+      return 2;
+    case "university":
+    case "student_union_select":
+      return 3;
+    case "corporate_team":
+      return 4;
+    default:
+      return 0;
+  }
+}
 
-  return [...memberships].sort((a, b) => startSortKey(a) - startSortKey(b));
+function getMembershipStartSortKey(m: Pick<Membership, "startDate" | "startYear">): number | null {
+  if (m.startDate) return m.startDate.getTime();
+  if (m.startYear != null) return Date.UTC(m.startYear, 0, 1);
+  return null;
+}
+
+function getMembershipEndSortKey(m: Pick<Membership, "endDate" | "endYear">): number | null {
+  if (m.endDate) return m.endDate.getTime();
+  if (m.endYear != null) return Date.UTC(m.endYear, 11, 31);
+  return null;
+}
+
+export function sortMembershipsByStartDate(memberships: MembershipWithOrganization[]) {
+  return [...memberships].sort((a, b) => {
+    const aStart = getMembershipStartSortKey(a);
+    const bStart = getMembershipStartSortKey(b);
+    if (aStart !== null && bStart !== null) {
+      if (aStart !== bStart) return aStart - bStart;
+      return getOrganizationStageOrder(a.organization.type) - getOrganizationStageOrder(b.organization.type);
+    }
+    const stageDelta =
+      getOrganizationStageOrder(a.organization.type) - getOrganizationStageOrder(b.organization.type);
+    if (stageDelta !== 0) return stageDelta;
+    if (aStart !== null) return 1;
+    if (bStart !== null) return -1;
+    return a.createdAt.getTime() - b.createdAt.getTime();
+  });
 }
 
 export function getCurrentMembership(memberships: MembershipWithOrganization[], now = new Date()) {
@@ -29,6 +67,42 @@ export function getCurrentMembership(memberships: MembershipWithOrganization[], 
       const ongoingDelta = Number(right.endState === "ongoing") - Number(left.endState === "ongoing");
       if (ongoingDelta !== 0) return ongoingDelta;
       return startSortKey(right) - startSortKey(left);
+    })[0] ?? null
+  );
+}
+
+/**
+ * Defensive display-affiliation selector for leaderboards, cards, and OG images.
+ * Prefers an active current membership; otherwise falls back to the latest/highest-stage
+ * membership without allowing undated earlier-stage schools (e.g. junior high with NULL dates)
+ * to override later-stage affiliations.
+ */
+export function getDisplayMembership(memberships: MembershipWithOrganization[], now = new Date()) {
+  const current = getCurrentMembership(memberships, now);
+  if (current) {
+    return current;
+  }
+
+  return (
+    [...memberships].sort((left, right) => {
+      const leftDate = getMembershipEndSortKey(left) ?? getMembershipStartSortKey(left);
+      const rightDate = getMembershipEndSortKey(right) ?? getMembershipStartSortKey(right);
+      const leftStage = getOrganizationStageOrder(left.organization.type);
+      const rightStage = getOrganizationStageOrder(right.organization.type);
+
+      if (leftDate !== null && rightDate !== null) {
+        if (rightDate !== leftDate) return rightDate - leftDate;
+        if (rightStage !== leftStage) return rightStage - leftStage;
+      } else if (leftDate !== null || rightDate !== null) {
+        if (rightStage !== leftStage) return rightStage - leftStage;
+        return rightDate !== null ? 1 : -1;
+      } else {
+        if (rightStage !== leftStage) return rightStage - leftStage;
+      }
+
+      const roleDelta = getMembershipRolePriority(right.role) - getMembershipRolePriority(left.role);
+      if (roleDelta !== 0) return roleDelta;
+      return right.createdAt.getTime() - left.createdAt.getTime();
     })[0] ?? null
   );
 }

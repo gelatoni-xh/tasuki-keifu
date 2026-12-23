@@ -335,7 +335,10 @@ export async function getPersonalBestRankingData(discipline: EventDiscipline) {
           include: {
             memberships: {
               include: { organization: true },
-              orderBy: [{ startYear: "desc" }, { startDate: "desc" }],
+              orderBy: [
+                { startYear: { sort: "desc", nulls: "last" } },
+                { startDate: { sort: "desc", nulls: "last" } },
+              ],
             },
           },
         },
@@ -364,7 +367,10 @@ export async function getSeasonBestRankingData(year: number, discipline: EventDi
           include: {
             memberships: {
               include: { organization: true },
-              orderBy: [{ startYear: "desc" }, { startDate: "desc" }],
+              orderBy: [
+                { startYear: { sort: "desc", nulls: "last" } },
+                { startDate: { sort: "desc", nulls: "last" } },
+              ],
             },
           },
         },
