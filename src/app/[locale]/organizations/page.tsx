@@ -9,7 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { formatOrganizationType } from "@/lib/format";
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
 import { JAPAN_PREFECTURES, isJapanPrefecture, localizeJapanPrefecture } from "@/lib/japan-prefectures";
-import { publicOrganizationTypes } from "@/lib/public-organizations";
+import { compareOrganizationsForDirectory, publicOrganizationTypes } from "@/lib/public-organizations";
 import { buildLocalizedUrl } from "@/lib/site";
 import { buildDirectoryMetadata, getDirectoryPage } from "@/lib/directory-metadata";
 import { localizeOrganizationName } from "@/lib/entity-localization";
@@ -86,20 +86,6 @@ const allowedStatuses: DataStatus[] = ["verified", "pending", "conflicting", "mi
 const pageSize = 10;
 const ORGANIZATIONS_LIST_CACHE_TTL_MS = 1000 * 60 * 3;
 
-function getStatusPriority(status: DataStatus) {
-  switch (status) {
-    case "verified":
-      return 0;
-    case "pending":
-      return 1;
-    case "conflicting":
-      return 2;
-    case "missing":
-    default:
-      return 3;
-  }
-}
-
 function buildOrganizationsPath(locale: string, params: Record<string, string | number | undefined>) {
   const searchParams = new URLSearchParams();
 
@@ -174,34 +160,7 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
         },
       });
 
-      rows.sort((left, right) => {
-        const statusDelta = getStatusPriority(left.status) - getStatusPriority(right.status);
-        if (statusDelta !== 0) {
-          return statusDelta;
-        }
-
-        const membershipDelta = right._count.memberships - left._count.memberships;
-        if (membershipDelta !== 0) {
-          return membershipDelta;
-        }
-
-        const teamResultDelta = right._count.teamCompetitionResults - left._count.teamCompetitionResults;
-        if (teamResultDelta !== 0) {
-          return teamResultDelta;
-        }
-
-        const raceResultDelta = right._count.raceResults - left._count.raceResults;
-        if (raceResultDelta !== 0) {
-          return raceResultDelta;
-        }
-
-        const updatedAtDelta = right.updatedAt.getTime() - left.updatedAt.getTime();
-        if (updatedAtDelta !== 0) {
-          return updatedAtDelta;
-        }
-
-        return left.nameJa.localeCompare(right.nameJa, "ja");
-      });
+      rows.sort(compareOrganizationsForDirectory);
 
       return rows;
     },
