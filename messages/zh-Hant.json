@@ -54,7 +54,10 @@
     "unknownEnd": "止年未知",
     "present": "至今",
     "empty": "暫無符合條件的組織與選手。",
-    "noConnections": "暫無符合條件的連接。"
+    "noConnections": "暫無符合條件的連接。",
+    "includeSameStage": "包含同階段轉會／升學",
+    "swapOrganizations": "交換左右組織",
+    "flowThresholdNote": "目前顯示至少 {count} 人的流向通道"
   },
   "social": {
     "siteName": "襷の系譜",

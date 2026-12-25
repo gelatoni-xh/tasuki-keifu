@@ -54,7 +54,10 @@
     "unknownEnd": "Unknown end",
     "present": "Present",
     "empty": "No matching organizations or athletes.",
-    "noConnections": "No matching connections."
+    "noConnections": "No matching connections.",
+    "includeSameStage": "Include same-stage moves",
+    "swapOrganizations": "Swap organizations",
+    "flowThresholdNote": "Showing flows with at least {count} athlete(s)"
   },
   "social": {
     "siteName": "Tasuki Keifu",

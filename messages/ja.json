@@ -54,7 +54,10 @@
     "unknownEnd": "終了年不明",
     "present": "現在",
     "empty": "条件に合う組織・選手がありません。",
-    "noConnections": "条件に合うつながりがありません。"
+    "noConnections": "条件に合うつながりがありません。",
+    "includeSameStage": "同カテゴリの移籍・進学も含める",
+    "swapOrganizations": "左右の組織を入れ替え",
+    "flowThresholdNote": "共通の選手 {count} 人以上の経路を表示中"
   },
   "social": {
     "siteName": "襷の系譜",

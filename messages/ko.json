@@ -54,7 +54,10 @@
     "unknownEnd": "종료 연도 미상",
     "present": "현재",
     "empty": "조건에 맞는 조직·선수가 없습니다.",
-    "noConnections": "조건에 맞는 연결이 없습니다."
+    "noConnections": "조건에 맞는 연결이 없습니다.",
+    "includeSameStage": "같은 단계 내 이동 포함",
+    "swapOrganizations": "좌우 조직 바꾸기",
+    "flowThresholdNote": "공통 선수 {count}명 이상 경로 표시 중"
   },
   "social": {
     "siteName": "타스키 케이후",
