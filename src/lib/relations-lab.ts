@@ -504,13 +504,23 @@ export function formatMembershipPeriod(
   return "";
 }
 
+export type GraphLinkEndpoint = string | { id?: string | number };
+
+export function getGraphLinkEndpointId(endpoint: GraphLinkEndpoint): string {
+  if (typeof endpoint === "object" && endpoint !== null) {
+    return endpoint.id !== undefined ? String(endpoint.id) : "";
+  }
+  return String(endpoint);
+}
+
 /**
  * Computes which nodes should display labels at default zoom so all three
  * organization types (HS / Univ / Corp) stay readable without hairball pileups.
+ * Handles both raw string link endpoints and D3-mutated node object references.
  */
 export function getPriorityLabelNodeIds(
   nodes: Array<{ id: string; type: RelationsLabOrgType; count: number }>,
-  links: Array<{ source: string; target: string; count: number }>,
+  links: Array<{ source: GraphLinkEndpoint; target: GraphLinkEndpoint; count: number }>,
   selectedId: string | null,
   maxPerType = 6,
 ): Set<string> {
@@ -518,11 +528,13 @@ export function getPriorityLabelNodeIds(
   const neighborIds = new Set<string>();
 
   for (const link of links) {
-    degree.set(link.source, (degree.get(link.source) ?? 0) + link.count);
-    degree.set(link.target, (degree.get(link.target) ?? 0) + link.count);
+    const sourceId = getGraphLinkEndpointId(link.source);
+    const targetId = getGraphLinkEndpointId(link.target);
+    degree.set(sourceId, (degree.get(sourceId) ?? 0) + link.count);
+    degree.set(targetId, (degree.get(targetId) ?? 0) + link.count);
     if (selectedId) {
-      if (link.source === selectedId) neighborIds.add(link.target);
-      if (link.target === selectedId) neighborIds.add(link.source);
+      if (sourceId === selectedId) neighborIds.add(targetId);
+      if (targetId === selectedId) neighborIds.add(sourceId);
     }
   }
 
@@ -530,6 +542,7 @@ export function getPriorityLabelNodeIds(
   if (selectedId) {
     visible.add(selectedId);
     for (const neighbor of neighborIds) visible.add(neighbor);
+    return visible;
   }
 
   for (const type of ["high_school", "university", "corporate_team"] as const) {

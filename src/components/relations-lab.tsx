@@ -22,12 +22,14 @@ import {
   buildFlowData,
   buildOrgPairs,
   formatMembershipPeriod,
+  getGraphLinkEndpointId,
   getPriorityLabelNodeIds,
   getValidCohortYears,
   inflateRelationsLabData,
   pickDefaultIntersectionPair,
   pickDefaultPathPair,
   type CompactRelationsLabData,
+  type GraphLinkEndpoint,
   type RelationsLabOrganization,
   type RelationsLabOrgType,
   type RelationsLabPerson,
@@ -970,7 +972,7 @@ function NetworkCanvas({
     links: Array<{ source: string; target: string; count: number }>;
   };
   selected: string | null;
-  select: (id: string) => void;
+  select: (id: string | null) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const graphRef = useRef<ForceGraphMethods | undefined>(undefined);
@@ -988,8 +990,10 @@ function NetworkCanvas({
     if (!selected) return null;
     const set = new Set<string>([selected]);
     for (const link of graph.links) {
-      if (link.source === selected) set.add(link.target);
-      if (link.target === selected) set.add(link.source);
+      const sourceId = getGraphLinkEndpointId(link.source as GraphLinkEndpoint);
+      const targetId = getGraphLinkEndpointId(link.target as GraphLinkEndpoint);
+      if (sourceId === selected) set.add(targetId);
+      if (targetId === selected) set.add(sourceId);
     }
     return set;
   }, [graph.links, selected]);
@@ -1068,9 +1072,9 @@ function NetworkCanvas({
         linkWidth={(link) => Math.max(0.6, Math.sqrt(Number(link.count)) / 2.2)}
         linkColor={(link) => {
           if (!selected) return "#cbd5e1";
-          const s = typeof link.source === "object" ? String((link.source as { id?: string }).id) : String(link.source);
-          const target = typeof link.target === "object" ? String((link.target as { id?: string }).id) : String(link.target);
-          return s === selected || target === selected ? "#64748b" : "#e2e8f0";
+          const sourceId = getGraphLinkEndpointId(link.source as GraphLinkEndpoint);
+          const targetId = getGraphLinkEndpointId(link.target as GraphLinkEndpoint);
+          return sourceId === selected || targetId === selected ? "#475569" : "#e2e8f0";
         }}
         cooldownTicks={100}
         d3VelocityDecay={0.72}
@@ -1088,43 +1092,45 @@ function NetworkCanvas({
             graphRef.current?.centerAt(node.x, node.y, 350);
           }
         }}
+        onBackgroundClick={() => select(null)}
         nodeCanvasObject={(node, ctx, scale) => {
           if (node.x === undefined || node.y === undefined) return;
           const nodeId = String(node.id);
+          const isSelected = selected === nodeId;
+          const isNeighbor = selectedNeighbors !== null && selectedNeighbors.has(nodeId) && !isSelected;
           const dimmed = selectedNeighbors !== null && !selectedNeighbors.has(nodeId);
           const baseRadius = 3 + Math.sqrt(Number(node.count)) * 0.32;
           const radius = baseRadius / Math.pow(Math.max(scale, 0.85), 0.65);
 
           ctx.save();
-          if (dimmed) ctx.globalAlpha = 0.25;
+          if (dimmed) ctx.globalAlpha = 0.22;
           ctx.beginPath();
           ctx.arc(node.x, node.y, radius, 0, Math.PI * 2);
           ctx.fillStyle = String(node.color);
           ctx.fill();
-          ctx.strokeStyle = selected === nodeId ? "#0c1117" : "#ffffff";
-          ctx.lineWidth = (selected === nodeId ? 2.5 : 1) / scale;
+          ctx.strokeStyle = isSelected ? "#0c1117" : isNeighbor ? "#475569" : "#ffffff";
+          ctx.lineWidth = (isSelected ? 2.5 : isNeighbor ? 1.6 : 1) / scale;
           ctx.stroke();
 
-          const showLabel =
-            graph.nodes.length <= 45 ||
-            scale >= 1.35 ||
-            priorityLabelIds.has(nodeId);
+          const showLabel = selected
+            ? selectedNeighbors?.has(nodeId) ?? false
+            : graph.nodes.length <= 45 || scale >= 1.35 || priorityLabelIds.has(nodeId);
 
           if (showLabel && !dimmed) {
             const label = String(node.name);
-            const size = 10.5 / scale;
-            ctx.font = `600 ${size}px sans-serif`;
+            const size = (isSelected ? 11.5 : 10.5) / scale;
+            ctx.font = `${isSelected ? "700" : "600"} ${size}px sans-serif`;
             ctx.textAlign = "center";
             ctx.textBaseline = "top";
             const labelWidth = ctx.measureText(label).width;
-            ctx.fillStyle = "rgba(255,255,255,0.92)";
+            ctx.fillStyle = "rgba(255,255,255,0.94)";
             ctx.fillRect(
-              node.x - labelWidth / 2 - 2 / scale,
+              node.x - labelWidth / 2 - 2.5 / scale,
               node.y + radius + 2 / scale,
-              labelWidth + 4 / scale,
+              labelWidth + 5 / scale,
               size + 3 / scale,
             );
-            ctx.fillStyle = selected === nodeId ? "#0c1117" : "#334155";
+            ctx.fillStyle = isSelected ? "#0c1117" : "#334155";
             ctx.fillText(label, node.x, node.y + radius + 3 / scale);
           }
           ctx.restore();

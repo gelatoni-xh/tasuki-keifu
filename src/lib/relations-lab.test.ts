@@ -220,12 +220,12 @@ test("inflateRelationsLabData round-trips compact memberships and pickDefaultPat
   assert.deepEqual(pickDefaultPathPair(inflated.people), ["p1", "p2"]);
 });
 
-test("getPriorityLabelNodeIds includes top nodes across all three types plus selected neighbors", () => {
+test("getPriorityLabelNodeIds includes top nodes across all three types and handles D3-mutated object endpoints on selection", () => {
   const visible = getPriorityLabelNodeIds(
     sampleOrgs,
     [
-      { source: "rakunan", target: "chuo", count: 8 },
-      { source: "chuo", target: "toyota", count: 5 },
+      { source: { id: "rakunan" }, target: { id: "chuo" }, count: 8 },
+      { source: { id: "chuo" }, target: { id: "toyota" }, count: 5 },
     ],
     "chuo",
     1,
@@ -233,4 +233,5 @@ test("getPriorityLabelNodeIds includes top nodes across all three types plus sel
   assert.ok(visible.has("rakunan"));
   assert.ok(visible.has("chuo"));
   assert.ok(visible.has("toyota"));
+  assert.ok(!visible.has("cg"));
 });
