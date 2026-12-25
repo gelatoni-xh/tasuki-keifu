@@ -1,5 +1,6 @@
 import type { EventDiscipline } from "@prisma/client";
 import { getScopeVersion } from "@/lib/cache-invalidation";
+import { buildHakoneLegRankingWhere } from "@/lib/hakone-leg-rankings";
 import { getUniversityMembership, inferCurrentUniversityGrade } from "@/lib/membership";
 import {
   inferNewYear71Region,
@@ -289,19 +290,11 @@ export async function getRankingsIndexData() {
 
 export async function getHakoneLegRankingData(leg: number, scope: RankingScope = "all") {
   const scopeVersion = await getScopeVersion("competition-detail");
-  return getCachedValue(`seo-ranking:hakone-leg-${leg}:top10:${scope}:v2:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
+  return getCachedValue(`seo-ranking:hakone-leg-${leg}:top10:${scope}:v3:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
     const results = await prisma.raceResult.findMany({
-      where: {
-        markMillis: { gt: 0 },
-        mark: { not: null },
-        ...(scope === "jp" ? { person: JAPANESE_PERSON_WHERE } : {}),
-        race: {
-          leg,
-          competitionEdition: {
-            slug: { startsWith: "hakone-ekiden-" },
-          },
-        },
-      },
+      where: buildHakoneLegRankingWhere(leg, {
+        personWhere: scope === "jp" ? JAPANESE_PERSON_WHERE : undefined,
+      }),
       include: {
         person: true,
         organization: true,
