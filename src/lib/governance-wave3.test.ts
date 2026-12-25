@@ -177,6 +177,7 @@ test("observability graph reflects unknown org lookup and zero-dispute cross-che
   assert.ok(llmCross.trigger?.[0].includes("干净组织且仅剩待深研/已排除项时跳过"));
   assert.ok(llmCross.trigger?.[1].includes("clean-org unresolved/distinct-only chunks"));
   assert.ok(orgRules.checks?.some((line) => line[0].includes("student_union_select")));
+  assert.ok(orgRules.checks?.some((line) => line[0].includes("東海大学九州") && line[1].includes("regional student-federation team level")));
   const factPb = graphNode("fact_pb");
   assert.ok(factPb.checks?.some((line) => line[0].includes("马拉松（marathon）单场成绩不从零新建 PB")));
   const writerNode = graphNode("business_writer");
