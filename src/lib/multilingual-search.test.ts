@@ -7,6 +7,7 @@ import {
   kanaToRomaji,
   matchesMultilingualQuery,
 } from "./multilingual-search";
+import { matchesMultilingualQueryClient } from "./multilingual-search-client";
 
 test("kanaToRomaji converts Katakana and Hiragana names into standard Hepburn Romaji", () => {
   assert.equal(kanaToRomaji("クロダ アサヒ"), "Kuroda Asahi");
@@ -41,4 +42,14 @@ test("matchesMultilingualQuery handles order-independent Romaji, Simplified Chin
   assert.equal(matchesMultilingualQuery(hay, "아오야마"), true);
   assert.equal(matchesMultilingualQuery(hay, "Komazawa"), false);
   assert.deepEqual(extractLatinTokens("Asahi Kuroda"), ["asahi", "kuroda"]);
+});
+
+test("matchesMultilingualQueryClient bridges Traditional/Simplified Chinese, Kyujitai/Shinjitai, Kana, Korean, and Romaji", () => {
+  const hay = ["青山学院大学", "國學院大學", "駒澤大学", "Aoyama Gakuin University", "아오야마 가쿠인 대학", "くろだ あさひ"];
+  assert.equal(matchesMultilingualQueryClient(hay, "青山學院"), true);
+  assert.equal(matchesMultilingualQueryClient(hay, "国学院"), true);
+  assert.equal(matchesMultilingualQueryClient(hay, "驹泽"), true);
+  assert.equal(matchesMultilingualQueryClient(hay, "クロダ"), true);
+  assert.equal(matchesMultilingualQueryClient(hay, "아오야마"), true);
+  assert.equal(matchesMultilingualQueryClient(hay, "gakuin aoyama"), true);
 });

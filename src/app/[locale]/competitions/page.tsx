@@ -205,12 +205,15 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
         competition.nameJa,
         competition.nameZh,
         competition.nameEn,
-        competition.slug,
+        competition.slug.replace(/-/g, " "),
         localizeCompetitionName(competition, locale),
+        localizeCompetitionName(competition, "zh"),
+        localizeCompetitionName(competition, "zh-Hant"),
+        localizeCompetitionName(competition, "en"),
+        localizeCompetitionName(competition, "ko"),
       ]
         .filter(Boolean)
         .join(" ")
-        .replace(/\s+/g, "")
         .toLocaleLowerCase(),
     })),
   }));

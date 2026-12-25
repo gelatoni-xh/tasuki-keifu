@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "@/components/app-link";
 import { Search, Users } from "lucide-react";
+import { matchesMultilingualQueryClient } from "@/lib/multilingual-search-client";
 import type {
   OrganizationMemberGroup,
   OrganizationMemberItem,
@@ -65,7 +66,7 @@ export function OrganizationMembersPanel({
   const totalMembers = tabs.reduce((sum, tab) => sum + tab.items.length, 0);
 
   const filteredItems = normalizedQuery
-    ? sourceItems.filter((item) => item.searchText.includes(normalizedQuery))
+    ? sourceItems.filter((item) => matchesMultilingualQueryClient([item.searchText, item.name], query))
     : sourceItems;
 
   const filteredGroups = sourceGroups
@@ -73,7 +74,7 @@ export function OrganizationMembersPanel({
         .map((group) => ({
           ...group,
           items: normalizedQuery
-            ? group.items.filter((item) => item.searchText.includes(normalizedQuery))
+            ? group.items.filter((item) => matchesMultilingualQueryClient([item.searchText, item.name], query))
             : group.items,
         }))
         .filter((group) => group.items.length > 0)

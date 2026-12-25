@@ -1,3 +1,5 @@
+import { matchesMultilingualQueryClient } from "@/lib/multilingual-search-client";
+
 export type RelationMatrixNode = {
   id: string;
   slug: string;
@@ -92,7 +94,7 @@ export function filterAndSortRelationNodes(
     if (!matchesRelationFilter(node, filter)) {
       return false;
     }
-    if (normalizedQuery && !node.searchText.includes(normalizedQuery)) {
+    if (normalizedQuery && !matchesMultilingualQueryClient([node.searchText, node.name], query)) {
       return false;
     }
     return true;

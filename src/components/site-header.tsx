@@ -78,6 +78,10 @@ export function SiteHeader({ locale, path }: SiteHeaderProps) {
       href: "/rankings",
       label: rankingsLabel,
     },
+    {
+      href: "/relations-lab",
+      label: dictionary.relationsLab.title,
+    },
   ];
 
   const featuredBarLabel =
@@ -161,12 +165,6 @@ export function SiteHeader({ locale, path }: SiteHeaderProps) {
       shortLabel: dictionary.common.gridName,
       badge: "3×3",
       tone: "grid",
-    },
-    {
-      href: "/relations-lab",
-      label: dictionary.relationsLab.title,
-      shortLabel: dictionary.relationsLab.title,
-      tone: "neutral",
     },
   ];
   const secondaryNavigationItems = [

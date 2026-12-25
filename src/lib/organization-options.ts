@@ -66,10 +66,14 @@ export async function getOrganizationFilterOptions(
             organization.nameRoman,
             organization.nameZh,
             organization.nameEn,
+            organization.slug.replace(/-/g, " "),
+            localizeOrganizationName(organization, "zh"),
+            localizeOrganizationName(organization, "zh-Hant"),
+            localizeOrganizationName(organization, "en"),
+            localizeOrganizationName(organization, "ko"),
           ]
             .filter(Boolean)
             .join(" ")
-            .replace(/\s+/g, "")
             .toLocaleLowerCase(),
           slug: organization.slug,
           type: organization.type,

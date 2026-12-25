@@ -1,47 +1,69 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "@/components/app-link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeftRight,
   ArrowRight,
+  Check,
+  ChevronDown,
+  ExternalLink,
   GitMerge,
-  Maximize,
+  Link2,
+  Loader2,
   Network,
   Route,
   Search,
   Waves,
   X,
-  ZoomIn,
-  ZoomOut,
 } from "lucide-react";
 import { ResponsiveContainer, Sankey, Tooltip } from "recharts";
 import { getDictionary, interpolate, type Locale } from "@/lib/i18n";
+import { matchesMultilingualQueryClient } from "@/lib/multilingual-search-client";
 import {
+  buildEgoPipeline,
   buildFlowData,
   buildOrgPairs,
   formatMembershipPeriod,
-  getGraphLinkEndpointId,
-  getPriorityLabelNodeIds,
   getValidCohortYears,
   inflateRelationsLabData,
+  pickDefaultEgoOrganization,
   pickDefaultIntersectionPair,
-  pickDefaultPathPair,
   type CompactRelationsLabData,
-  type GraphLinkEndpoint,
+  type EgoConnectionItem,
+  type MembershipOverlapResult,
+  type PathPersonPreview,
   type RelationsLabOrganization,
   type RelationsLabOrgType,
   type RelationsLabPerson,
+  type WeightedPathResult,
 } from "@/lib/relations-lab";
-import type { ForceGraphMethods } from "react-force-graph-2d";
 
-const ForceGraph = dynamic(() => import("react-force-graph-2d"), { ssr: false });
+export type RelationsLabInitialQuery = {
+  tab?: string;
+  view?: string;
+  minOrg?: string;
+  org?: string;
+  minShared?: string;
+  sameStage?: string;
+  left?: string;
+  right?: string;
+  cohort?: string;
+  flowOrg?: string;
+  flowLimit?: string;
+  from?: string;
+  to?: string;
+};
 
 type Props = {
   locale: Locale;
   data: CompactRelationsLabData;
+  initialQuery?: RelationsLabInitialQuery;
+  initialPath?: WeightedPathResult | null;
 };
+
+type TabId = "pipelines" | "intersection" | "path";
+type PipelineSubView = "ego" | "flow";
 
 const colors: Record<RelationsLabOrgType, string> = {
   high_school: "#167c80",
@@ -49,42 +71,83 @@ const colors: Record<RelationsLabOrgType, string> = {
   corporate_team: "#6562b7",
 };
 
-const tabs = [
-  { id: "network", name: "network", icon: Network },
-  { id: "intersection", name: "intersection", icon: GitMerge },
-  { id: "flow", name: "flow", icon: Waves },
-  { id: "path", name: "path", icon: Route },
-] as const;
+const badgeTone: Record<RelationsLabOrgType, string> = {
+  high_school: "border-teal-200 bg-teal-50 text-teal-800",
+  university: "border-rose-200 bg-rose-50 text-rose-800",
+  corporate_team: "border-violet-200 bg-violet-50 text-violet-800",
+};
 
-export function RelationsLab({ locale, data }: Props) {
+const VALID_MIN_ORGS = [3, 5, 10, 20] as const;
+const VALID_FLOW_LIMITS = [36, 72, 120] as const;
+
+function parseInitialTab(q?: RelationsLabInitialQuery): { tab: TabId; view: PipelineSubView } {
+  const rawTab = q?.tab;
+  const rawView = q?.view;
+  if (rawTab === "intersection") return { tab: "intersection", view: "ego" };
+  if (rawTab === "path") return { tab: "path", view: "ego" };
+  if (rawTab === "flow") return { tab: "pipelines", view: "flow" };
+  if (rawTab === "network" || rawTab === "pipelines") {
+    return { tab: "pipelines", view: rawView === "flow" ? "flow" : "ego" };
+  }
+  return { tab: "pipelines", view: rawView === "flow" ? "flow" : "ego" };
+}
+
+export function RelationsLab({ locale, data, initialQuery, initialPath }: Props) {
   const t = getDictionary(locale).relationsLab;
   const { organizations: allOrganizations, people: allPeople } = useMemo(
     () => inflateRelationsLabData(data),
     [data],
   );
 
-  const [organizationMinimum, setOrganizationMinimum] = useState(3);
-  const [mode, setMode] = useState<(typeof tabs)[number]["id"]>("network");
-  const [selected, setSelected] = useState<string | null>(null);
-  const [isDesktop, setIsDesktop] = useState(false);
-  const [minimum, setMinimum] = useState(3);
-  const [query, setQuery] = useState("");
-  const [includeSameStage, setIncludeSameStage] = useState(false);
-  const [left, setLeft] = useState("");
-  const [right, setRight] = useState("");
-  const [cohort, setCohort] = useState("all");
-  const [flowOrganization, setFlowOrganization] = useState("");
-  const [flowLimit, setFlowLimit] = useState(36);
-  const [personA, setPersonA] = useState("");
-  const [personB, setPersonB] = useState("");
+  const initialNav = parseInitialTab(initialQuery);
+  const initialMinOrgNum = Number(initialQuery?.minOrg ?? "3");
+  const initialMinOrg = VALID_MIN_ORGS.includes(initialMinOrgNum as (typeof VALID_MIN_ORGS)[number])
+    ? initialMinOrgNum
+    : 3;
 
-  useEffect(() => {
-    const media = window.matchMedia("(min-width: 768px)");
-    const update = () => setIsDesktop(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
+  const findOrgIdBySlugOrId = (key: string | undefined) => {
+    if (!key) return "";
+    return allOrganizations.find((o) => o.slug === key || o.id === key)?.id ?? "";
+  };
+
+  const [organizationMinimum, setOrganizationMinimum] = useState<number>(initialMinOrg);
+  const [mode, setMode] = useState<TabId>(initialNav.tab);
+  const [pipelineView, setPipelineView] = useState<PipelineSubView>(initialNav.view);
+  const [egoOrgId, setEgoOrgId] = useState<string>(() => findOrgIdBySlugOrId(initialQuery?.org));
+  const [minimumShared, setMinimumShared] = useState<number>(() => {
+    const n = Number(initialQuery?.minShared ?? "3");
+    return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 3;
+  });
+  const [includeSameStage, setIncludeSameStage] = useState<boolean>(
+    initialQuery?.sameStage === "1" || initialQuery?.sameStage === "true",
+  );
+  const [left, setLeft] = useState<string>(() => findOrgIdBySlugOrId(initialQuery?.left));
+  const [right, setRight] = useState<string>(() => findOrgIdBySlugOrId(initialQuery?.right));
+  const [cohort, setCohort] = useState<string>(initialQuery?.cohort || "all");
+  const [flowOrganization, setFlowOrganization] = useState<string>(() =>
+    findOrgIdBySlugOrId(initialQuery?.flowOrg),
+  );
+  const [flowLimit, setFlowLimit] = useState<number>(() => {
+    const n = Number(initialQuery?.flowLimit ?? "36");
+    return VALID_FLOW_LIMITS.includes(n as (typeof VALID_FLOW_LIMITS)[number]) ? n : 36;
+  });
+  const [selectedFlowNodeId, setSelectedFlowNodeId] = useState<string | null>(null);
+
+  // Tab 3 (Path) state — backed by server API over ALL ~14k athletes
+  const [fromPerson, setFromPerson] = useState<PathPersonPreview | null>(
+    () => initialPath?.from ?? data.defaultPathPeople[0],
+  );
+  const [toPerson, setToPerson] = useState<PathPersonPreview | null>(
+    () => initialPath?.to ?? data.defaultPathPeople[1],
+  );
+  const [pathResult, setPathResult] = useState<WeightedPathResult | null>(initialPath ?? null);
+  const [pathLoading, setPathLoading] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const initialPathSignature = useRef<string>(
+    initialPath?.from && initialPath?.to
+      ? `${initialPath.from.slug}|${initialPath.to.slug}|${initialMinOrg}`
+      : "",
+  );
 
   const organizations = useMemo(
     () => allOrganizations.filter((org) => org.count >= organizationMinimum),
@@ -106,11 +169,6 @@ export function RelationsLab({ locale, data }: Props) {
       .filter((person) => person.memberships.length >= 2);
   }, [allPeople, orgMap, organizationMinimum]);
 
-  const personMap = useMemo(
-    () => new Map(people.map((person) => [person.id, person])),
-    [people],
-  );
-
   const pairs = useMemo(
     () => buildOrgPairs(people, orgMap, includeSameStage),
     [people, orgMap, includeSameStage],
@@ -122,57 +180,41 @@ export function RelationsLab({ locale, data }: Props) {
   );
 
   const sliderMax = Math.max(5, maxPairCount);
-  const effectiveMinimum = Math.min(Math.max(3, minimum), sliderMax);
+  const effectiveMinimum = Math.min(Math.max(1, minimumShared), sliderMax);
+
+  const defaultEgoId = useMemo(
+    () => pickDefaultEgoOrganization(organizations, pairs),
+    [organizations, pairs],
+  );
+  const activeEgoId = egoOrgId && orgMap.has(egoOrgId) ? egoOrgId : defaultEgoId;
+
+  const egoPipeline = useMemo(
+    () =>
+      buildEgoPipeline({
+        centerOrgId: activeEgoId,
+        pairs,
+        orgMap,
+        minimumShared: effectiveMinimum,
+        includeSameStage,
+      }),
+    [activeEgoId, pairs, orgMap, effectiveMinimum, includeSameStage],
+  );
+
+  const topPairs = useMemo(
+    () =>
+      pairs
+        .filter((pair) => pair.people.length >= Math.max(2, effectiveMinimum))
+        .sort((a, b) => b.people.length - a.people.length)
+        .slice(0, 14),
+    [pairs, effectiveMinimum],
+  );
 
   const defaultPair = useMemo(
     () => pickDefaultIntersectionPair(organizations, pairs, people),
     [organizations, pairs, people],
   );
-
   const activeLeft = left && orgMap.has(left) ? left : defaultPair[0];
   const activeRight = right && orgMap.has(right) ? right : defaultPair[1];
-  const activeSelected = selected && orgMap.has(selected) ? selected : null;
-  const activeFlowOrganization = flowOrganization && orgMap.has(flowOrganization) ? flowOrganization : "";
-
-  const defaultPeoplePair = useMemo(() => pickDefaultPathPair(people), [people]);
-  const activePersonA = personA && personMap.has(personA) ? personA : defaultPeoplePair[0];
-  const activePersonB = personB && personMap.has(personB) ? personB : defaultPeoplePair[1];
-
-  const trimmedQuery = query.trim().toLocaleLowerCase();
-  const matchesOrgQuery = (orgId: string) => {
-    if (!trimmedQuery) return true;
-    const org = orgMap.get(orgId);
-    if (!org) return false;
-    return (
-      org.name.toLocaleLowerCase().includes(trimmedQuery) ||
-      org.nameJa.toLocaleLowerCase().includes(trimmedQuery)
-    );
-  };
-
-  const filteredPairs = useMemo(
-    () =>
-      pairs.filter(
-        (pair) =>
-          pair.people.length >= effectiveMinimum &&
-          (matchesOrgQuery(pair.source) || matchesOrgQuery(pair.target)),
-      ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pairs, effectiveMinimum, trimmedQuery, orgMap],
-  );
-
-  const graph = useMemo(() => {
-    const ids = new Set(filteredPairs.flatMap((link) => [link.source, link.target]));
-    return {
-      nodes: organizations
-        .filter((o) => ids.has(o.id))
-        .map((o) => ({ ...o, val: 4 + Math.sqrt(o.count), color: colors[o.type] })),
-      links: filteredPairs.map((pair) => ({
-        source: pair.source,
-        target: pair.target,
-        count: pair.people.length,
-      })),
-    };
-  }, [filteredPairs, organizations]);
 
   const shared = useMemo(() => {
     if (!activeLeft || !activeRight || activeLeft === activeRight) return [];
@@ -187,6 +229,9 @@ export function RelationsLab({ locale, data }: Props) {
   const cohortYears = useMemo(() => getValidCohortYears(people, orgMap), [people, orgMap]);
   const activeCohort =
     cohort === "all" || cohortYears.includes(Number(cohort)) ? cohort : "all";
+  const activeFlowOrganization = flowOrganization && orgMap.has(flowOrganization) ? flowOrganization : "";
+  const activeSelectedFlowNode =
+    selectedFlowNodeId && orgMap.has(selectedFlowNodeId) ? selectedFlowNodeId : null;
 
   const flowPeople = useMemo(
     () =>
@@ -215,35 +260,92 @@ export function RelationsLab({ locale, data }: Props) {
     [flowPeople, orgMap, activeCohort, activeFlowOrganization, flowLimit],
   );
 
-  const path = useMemo(() => {
-    if (!personMap.has(activePersonA) || !personMap.has(activePersonB)) return [];
-    const neighbors = new Map<string, Set<string>>();
-    for (const p of people) {
-      for (const m of p.memberships) {
-        if (!neighbors.has(p.id)) neighbors.set(p.id, new Set());
-        if (!neighbors.has(m.org)) neighbors.set(m.org, new Set());
-        neighbors.get(p.id)!.add(m.org);
-        neighbors.get(m.org)!.add(p.id);
+  // Fetch weighted path from server API when Path tab parameters change
+  useEffect(() => {
+    if (!fromPerson || !toPerson) return;
+    const signature = `${fromPerson.slug}|${toPerson.slug}|${organizationMinimum}`;
+    if (signature === initialPathSignature.current && pathResult) {
+      return;
+    }
+
+    const controller = new AbortController();
+    setPathLoading(true);
+
+    const params = new URLSearchParams({
+      locale,
+      from: fromPerson.slug,
+      to: toPerson.slug,
+      minOrg: String(organizationMinimum),
+    });
+
+    fetch(`/api/relations-lab/path?${params.toString()}`, { signal: controller.signal })
+      .then((res) => (res.ok ? (res.json() as Promise<WeightedPathResult>) : null))
+      .then((json) => {
+        if (!json) return;
+        initialPathSignature.current = signature;
+        setPathResult(json);
+      })
+      .catch((error) => {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setPathLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locale, fromPerson?.slug, toPerson?.slug, organizationMinimum]);
+
+  // Synchronize active explorer state into URL search params for direct sharing
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    params.set("tab", mode);
+    if (organizationMinimum !== 3) params.set("minOrg", String(organizationMinimum));
+
+    if (mode === "pipelines") {
+      params.set("view", pipelineView);
+      if (pipelineView === "ego") {
+        const egoSlug = orgMap.get(activeEgoId)?.slug;
+        if (egoSlug) params.set("org", egoSlug);
+        if (effectiveMinimum !== 3) params.set("minShared", String(effectiveMinimum));
+        if (includeSameStage) params.set("sameStage", "1");
+      } else {
+        const flowSlug = orgMap.get(activeFlowOrganization)?.slug;
+        if (flowSlug) params.set("flowOrg", flowSlug);
+        if (activeCohort !== "all") params.set("cohort", activeCohort);
+        if (flowLimit !== 36) params.set("flowLimit", String(flowLimit));
       }
+    } else if (mode === "intersection") {
+      const leftSlug = orgMap.get(activeLeft)?.slug;
+      const rightSlug = orgMap.get(activeRight)?.slug;
+      if (leftSlug) params.set("left", leftSlug);
+      if (rightSlug) params.set("right", rightSlug);
+    } else if (mode === "path") {
+      if (fromPerson?.slug) params.set("from", fromPerson.slug);
+      if (toPerson?.slug) params.set("to", toPerson.slug);
     }
-    const previous = new Map<string, string | null>([[activePersonA, null]]);
-    const queue = [activePersonA];
-    for (let i = 0; i < queue.length && !previous.has(activePersonB); i += 1) {
-      for (const next of neighbors.get(queue[i]) ?? []) {
-        if (previous.has(next)) continue;
-        previous.set(next, queue[i]);
-        queue.push(next);
-      }
-    }
-    if (!previous.has(activePersonB)) return [];
-    const result: string[] = [];
-    let id: string | null = activePersonB;
-    while (id !== null) {
-      result.unshift(id);
-      id = previous.get(id) ?? null;
-    }
-    return result;
-  }, [people, personMap, activePersonA, activePersonB]);
+
+    const nextUrl = `${window.location.pathname}?${params.toString()}`;
+    window.history.replaceState(null, "", nextUrl);
+  }, [
+    mode,
+    pipelineView,
+    organizationMinimum,
+    activeEgoId,
+    effectiveMinimum,
+    includeSameStage,
+    activeFlowOrganization,
+    activeCohort,
+    flowLimit,
+    activeLeft,
+    activeRight,
+    fromPerson?.slug,
+    toPerson?.slug,
+    orgMap,
+  ]);
 
   if (!allOrganizations.length) {
     return (
@@ -256,12 +358,63 @@ export function RelationsLab({ locale, data }: Props) {
 
   const types: Record<RelationsLabOrgType, string> = t.types;
 
+  const tabs: Array<{ id: TabId; label: string; icon: typeof Network }> = [
+    { id: "pipelines", label: t.tabPipelines, icon: Network },
+    { id: "intersection", label: t.tabs.intersection, icon: GitMerge },
+    { id: "path", label: t.tabs.path, icon: Route },
+  ];
+
+  const handleCopyShareLink = async () => {
+    if (typeof window === "undefined") return;
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      // Ignore clipboard failures in restricted environments
+    }
+  };
+
+  const jumpToIntersection = (orgAId: string, orgBId: string) => {
+    setLeft(orgAId);
+    setRight(orgBId);
+    setMode("intersection");
+  };
+
+  const renderRelationBadge = (relation: MembershipOverlapResult) => {
+    if (relation.kind === "teammate") {
+      const yearsText = interpolate(t.relationTeammate, { years: Math.max(1, relation.overlapYears) });
+      const rangeText =
+        relation.overlapStart !== null && relation.overlapEnd !== null
+          ? ` (${relation.overlapStart}–${relation.overlapEnd})`
+          : "";
+      return (
+        <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[0.68rem] font-bold text-emerald-800">
+          {yearsText}
+          {rangeText}
+        </span>
+      );
+    }
+    if (relation.kind === "different_era") {
+      return (
+        <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[0.68rem] font-medium text-slate-600">
+          {t.relationDifferentEra}
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[0.68rem] font-medium text-amber-800">
+        {t.relationUnknownPeriod}
+      </span>
+    );
+  };
+
   const renderPeople = (list: RelationsLabPerson[], orgIds?: string[]) => (
     <div className="divide-y divide-slate-200">
       {list.map((p) => (
         <div key={p.id} className="py-3">
           <Link
-            className="font-medium text-[#0c1117] hover:text-[#0c1117] hover:underline"
+            className="font-medium text-[#0c1117] hover:underline"
             href={`/${locale}/players/${p.slug}`}
           >
             {p.name}
@@ -286,25 +439,57 @@ export function RelationsLab({ locale, data }: Props) {
     </div>
   );
 
-  const orgSelect = (value: string, onChange: (value: string) => void) => (
-    <select
-      aria-label={t.selectOrganization}
-      className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white p-2 text-sm"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {(Object.keys(types) as RelationsLabOrgType[]).map((type) => (
-        <optgroup key={type} label={types[type]}>
-          {organizations
-            .filter((o) => o.type === type)
-            .map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name} ({o.count})
-              </option>
-            ))}
-        </optgroup>
-      ))}
-    </select>
+  const renderEgoColumn = (title: string, items: EgoConnectionItem[], accentClass: string) => (
+    <div className="flex flex-col rounded-2xl border border-slate-200 bg-white">
+      <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+        <h3 className={`text-xs font-bold uppercase tracking-[0.08em] ${accentClass}`}>{title}</h3>
+        <span className="stat-num font-mono text-xs font-semibold text-slate-400">{items.length}</span>
+      </div>
+      {items.length ? (
+        <div className="divide-y divide-slate-100">
+          {items.slice(0, 18).map((item) => (
+            <div
+              key={item.org.id}
+              className="flex items-start justify-between gap-2 px-4 py-3 transition hover:bg-slate-50/90"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEgoOrgId(item.org.id)}
+                    className="cursor-pointer truncate text-left text-sm font-bold text-[#0c1117] hover:underline"
+                  >
+                    {item.org.name}
+                  </button>
+                  <span
+                    className={`shrink-0 rounded border px-1.5 py-0.5 text-[0.64rem] font-semibold ${badgeTone[item.org.type]}`}
+                  >
+                    {types[item.org.type]}
+                  </span>
+                </div>
+                {item.samplePeople.length ? (
+                  <p className="mt-1 truncate text-xs text-slate-500">
+                    {item.samplePeople.map((p) => p.name).join("・")}
+                    {item.count > item.samplePeople.length ? " …" : ""}
+                  </p>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                onClick={() => jumpToIntersection(activeEgoId, item.org.id)}
+                className="stat-num inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-[#0c1117] transition hover:bg-[#0c1117] hover:text-white"
+                title={t.tabs.intersection}
+              >
+                {interpolate(t.peopleCount, { count: item.count })}
+                <ArrowRight className="h-3 w-3" />
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="px-4 py-8 text-center text-xs text-slate-400">{t.egoEmptyColumn}</p>
+      )}
+    </div>
   );
 
   const kicker =
@@ -318,19 +503,6 @@ export function RelationsLab({ locale, data }: Props) {
             ? "관계 실험실"
             : "RELATIONS LAB";
 
-  const sidebarPairs = activeSelected
-    ? pairs
-        .filter(
-          (p) =>
-            p.people.length >= effectiveMinimum &&
-            (p.source === activeSelected || p.target === activeSelected),
-        )
-        .sort((a, b) => b.people.length - a.people.length)
-        .slice(0, 16)
-    : [...filteredPairs]
-        .sort((a, b) => b.people.length - a.people.length)
-        .slice(0, 14);
-
   return (
     <main className="min-h-screen bg-[#f7f8fa] pb-24 text-[#0c1117]">
       <header className="border-b border-slate-200 bg-white px-5 py-6">
@@ -342,13 +514,32 @@ export function RelationsLab({ locale, data }: Props) {
             </h1>
             <p className="mt-1.5 text-sm text-slate-500">{t.description}</p>
           </div>
-          <div className="stat-num text-xs leading-6 text-slate-500 sm:text-right">
-            {interpolate(t.summary, {
-              people: people.length.toLocaleString(locale),
-              organizations: organizations.length.toLocaleString(locale),
-            })}
-            <br />
-            {t.relationshipNote}
+          <div className="flex flex-col items-start gap-2 sm:items-end">
+            <div className="stat-num text-xs leading-6 text-slate-500 sm:text-right">
+              {interpolate(t.summary, {
+                people: (organizationMinimum <= 3 ? data.totalAthleteCount : people.length).toLocaleString(locale),
+                organizations: organizations.length.toLocaleString(locale),
+              })}
+              <br />
+              {t.relationshipNote}
+            </div>
+            <button
+              type="button"
+              onClick={handleCopyShareLink}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-white hover:text-[#0c1117]"
+            >
+              {copiedLink ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  {t.linkCopied}
+                </>
+              ) : (
+                <>
+                  <Link2 className="h-3.5 w-3.5 text-slate-400" />
+                  {t.copyLink}
+                </>
+              )}
+            </button>
           </div>
         </div>
       </header>
@@ -363,7 +554,7 @@ export function RelationsLab({ locale, data }: Props) {
               onChange={(e) => setOrganizationMinimum(Number(e.target.value))}
               className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-medium text-[#0c1117]"
             >
-              {[3, 5, 10, 20].map((n) => (
+              {VALID_MIN_ORGS.map((n) => (
                 <option key={n} value={n}>
                   {interpolate(t.atLeastPeople, { count: n })}
                 </option>
@@ -377,247 +568,370 @@ export function RelationsLab({ locale, data }: Props) {
           </span>
         </div>
 
+        {/* 3 Clean, Non-Overlapping Primary Tabs */}
         <nav className="no-scrollbar mb-6 flex overflow-x-auto border-b border-slate-200" aria-label={t.views}>
-          {tabs.map(({ id, name, icon: Icon }) => (
+          {tabs.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               type="button"
               aria-pressed={mode === id}
-              onClick={() => {
-                setMode(id);
-                setSelected(null);
-              }}
-              className={`flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-xs transition sm:gap-2 sm:px-5 sm:py-3 sm:text-sm ${
+              onClick={() => setMode(id)}
+              className={`flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 px-4 py-2.5 text-xs transition sm:gap-2 sm:px-5 sm:py-3 sm:text-sm ${
                 mode === id
                   ? "border-[#0c1117] font-bold text-[#0c1117]"
                   : "border-transparent text-slate-500 hover:text-[#0c1117]"
               }`}
             >
               <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              {t.tabs[name]}
+              {label}
             </button>
           ))}
         </nav>
 
-        {mode === "network" && (
+        {/* TAB 1: ORGANIZATION PIPELINES (EGO VIEW + COHORT SANKEY SUB-VIEW) */}
+        {mode === "pipelines" && (
           <>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
-                <label className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 sm:w-auto">
-                  <Search className="h-4 w-4 text-slate-400" />
-                  <input
-                    className="w-full bg-transparent py-2 text-sm outline-none sm:w-48"
-                    aria-label={t.searchOrganizations}
-                    placeholder={t.searchOrganizations}
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                  />
-                  {query ? (
-                    <button
-                      type="button"
-                      aria-label={t.clearSelection}
-                      onClick={() => setQuery("")}
-                      className="cursor-pointer text-slate-400 hover:text-slate-600"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  ) : null}
-                </label>
-
-                <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-600">
-                  <input
-                    type="checkbox"
-                    checked={includeSameStage}
-                    onChange={(e) => setIncludeSameStage(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-slate-300 accent-[#0c1117]"
-                  />
-                  {t.includeSameStage}
-                </label>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
+                <button
+                  type="button"
+                  aria-pressed={pipelineView === "ego"}
+                  onClick={() => setPipelineView("ego")}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                    pipelineView === "ego"
+                      ? "bg-[#0c1117] text-white"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-[#0c1117]"
+                  }`}
+                >
+                  <Network className="h-3.5 w-3.5" />
+                  {t.subViewEgo}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={pipelineView === "flow"}
+                  onClick={() => setPipelineView("flow")}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                    pipelineView === "flow"
+                      ? "bg-[#0c1117] text-white"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-[#0c1117]"
+                  }`}
+                >
+                  <Waves className="h-3.5 w-3.5" />
+                  {t.subViewFlow}
+                </button>
               </div>
 
-              <label className="flex items-center gap-3 text-xs text-slate-600">
-                {interpolate(t.minimumShared, { count: effectiveMinimum })}
-                <input
-                  aria-label={interpolate(t.minimumShared, { count: effectiveMinimum })}
-                  type="range"
-                  min="3"
-                  max={sliderMax}
-                  value={effectiveMinimum}
-                  onChange={(e) => setMinimum(Math.max(3, Number(e.target.value)))}
-                />
-              </label>
-
-              <div className="hidden gap-4 text-xs md:flex">
-                {(Object.entries(types) as [RelationsLabOrgType, string][]).map(([key, name]) => (
-                  <span key={key}>
-                    <i
-                      className="mr-1.5 inline-block h-2 w-2 rounded-full"
-                      style={{ background: colors[key] }}
+              {pipelineView === "ego" ? (
+                <div className="flex flex-wrap items-center gap-4">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-600">
+                    <input
+                      type="checkbox"
+                      checked={includeSameStage}
+                      onChange={(e) => setIncludeSameStage(e.target.checked)}
+                      className="h-3.5 w-3.5 rounded border-slate-300 accent-[#0c1117]"
                     />
-                    {name}
-                  </span>
-                ))}
-              </div>
+                    {t.includeSameStage}
+                  </label>
+                  <label className="flex items-center gap-3 text-xs text-slate-600">
+                    {interpolate(t.minimumShared, { count: effectiveMinimum })}
+                    <input
+                      aria-label={interpolate(t.minimumShared, { count: effectiveMinimum })}
+                      type="range"
+                      min="1"
+                      max={sliderMax}
+                      value={effectiveMinimum}
+                      onChange={(e) => setMinimumShared(Math.max(1, Number(e.target.value)))}
+                    />
+                  </label>
+                </div>
+              ) : null}
             </div>
 
-            {!isDesktop ? (
-              <div className="space-y-3">
-                <div className="rounded-xl border border-slate-200 bg-slate-100/80 px-3.5 py-2.5 text-xs text-slate-600">
-                  {locale === "ja"
-                    ? "※ ネットワーク図はPC画面で操作できます。モバイルではつながりの強い組み合わせを一覧で表示しています。"
-                    : locale === "zh"
-                      ? "※ 交互式关系图谱适合在桌面端浏览，移动端自动切换为强关联组合榜单，点击可直达共同选手。"
-                      : locale === "zh-Hant"
-                        ? "※ 互動式關係圖譜適合在桌面端瀏覽，行動端自動切換為強關聯組合榜單，點擊可直達共同選手。"
-                        : locale === "ko"
-                          ? "※ 인터랙티브 네트워크 그래프는 데스크톱에서 이용할 수 있습니다. 모바일에서는 연결이 강한 조합 목록을 표시하며, 탭하면 공통 선수를 확인할 수 있습니다."
-                          : "Interactive network graph is available on desktop. Showing strongest connections below — tap any pair to inspect shared athletes."}
-                </div>
-                <div className="panel p-0">
-                  <div className="border-b border-slate-100 px-4 py-3">
-                    <h2 className="text-sm font-bold text-[#0c1117]">{t.closestCircles}</h2>
-                  </div>
-                  {filteredPairs.length ? (
-                    <div className="divide-y divide-slate-100">
-                      {[...filteredPairs]
-                        .sort((a, b) => b.people.length - a.people.length)
-                        .slice(0, 24)
-                        .map((p) => (
-                          <button
-                            key={`${p.source}:${p.target}`}
-                            type="button"
-                            className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-slate-50"
-                            onClick={() => {
-                              setLeft(p.source);
-                              setRight(p.target);
-                              setMode("intersection");
-                            }}
-                          >
-                            <div className="min-w-0">
-                              <span className="block truncate text-sm font-bold text-[#0c1117]">
-                                {orgMap.get(p.source)?.name} ↔ {orgMap.get(p.target)?.name}
-                              </span>
-                              <span className="mt-0.5 block text-xs text-slate-500">
-                                {interpolate(t.sharedPeople, { count: p.people.length })}
-                              </span>
-                            </div>
-                            <span className="stat-num shrink-0 rounded-full bg-[#0c1117] px-2.5 py-1 font-mono text-xs font-bold text-white">
-                              {interpolate(t.peopleCount, { count: p.people.length })}
-                            </span>
-                          </button>
-                        ))}
+            {pipelineView === "ego" ? (
+              <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
+                <div className="min-w-0 space-y-5">
+                  <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0 flex-1 sm:max-w-md">
+                      <OrganizationCombobox
+                        label={t.selectOrganization}
+                        searchPlaceholder={t.searchOrganizations}
+                        noMatchesText={t.noMatches}
+                        organizations={organizations}
+                        types={types}
+                        value={activeEgoId}
+                        onChange={setEgoOrgId}
+                      />
                     </div>
-                  ) : (
-                    <p className="p-5 text-sm text-slate-500">{t.noConnections}</p>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="grid overflow-hidden rounded-2xl border border-slate-200 bg-white lg:grid-cols-[1fr_320px]">
-                <div className="relative min-w-0 overflow-hidden bg-white">
-                  {graph.nodes.length ? (
-                    <NetworkCanvas
-                      locale={locale}
-                      graph={graph}
-                      selected={activeSelected}
-                      select={setSelected}
-                    />
-                  ) : (
-                    <p className="flex h-[580px] items-center justify-center p-5 text-sm text-slate-500">
-                      {t.noConnections}
-                    </p>
-                  )}
-                  <div className="pointer-events-none absolute bottom-3 left-4 text-xs text-slate-400">
-                    {interpolate(t.graphSummary, {
-                      organizations: graph.nodes.length,
-                      links: graph.links.length,
-                    })}
-                  </div>
-                </div>
-                <aside className="max-h-[580px] overflow-y-auto border-t border-slate-200 bg-[#f8fafc] p-5 lg:border-l lg:border-t-0">
-                  {activeSelected ? (
-                    <>
-                      <div className="flex items-center justify-between gap-2">
-                        <h2 className="font-bold text-[#0c1117]">
-                          {orgMap.get(activeSelected)?.name}
-                        </h2>
-                        <button
-                          type="button"
-                          className="cursor-pointer rounded-md p-1 hover:bg-slate-200/70"
-                          title={t.clearSelection}
-                          aria-label={t.clearSelection}
-                          onClick={() => setSelected(null)}
+                    {egoPipeline ? (
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${badgeTone[egoPipeline.center.type]}`}
                         >
-                          <X className="h-4 w-4" />
-                        </button>
+                          {types[egoPipeline.center.type]}
+                        </span>
+                        <span className="stat-num font-mono text-xs font-semibold text-slate-500">
+                          {interpolate(t.peopleCount, { count: egoPipeline.center.count })}
+                        </span>
+                        <Link
+                          href={`/${locale}/organizations/${egoPipeline.center.slug}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-white hover:text-[#0c1117]"
+                        >
+                          {t.viewOrganization}
+                          <ExternalLink className="h-3 w-3" />
+                        </Link>
                       </div>
-                      <div className="mt-4 space-y-1">
-                        {sidebarPairs.length ? (
-                          sidebarPairs.map((p) => {
-                            const other = p.source === activeSelected ? p.target : p.source;
-                            return (
-                              <button
-                                key={other}
-                                type="button"
-                                className="flex w-full cursor-pointer items-center justify-between border-b border-slate-200 py-3 text-left text-sm transition hover:text-[#0c1117]"
-                                onClick={() => {
-                                  setLeft(activeSelected);
-                                  setRight(other);
-                                  setMode("intersection");
-                                }}
-                              >
-                                <span>{orgMap.get(other)?.name}</span>
-                                <span className="stat-num font-mono font-bold">
-                                  {interpolate(t.peopleCount, { count: p.people.length })}
-                                </span>
-                              </button>
-                            );
-                          })
-                        ) : (
-                          <p className="py-4 text-xs text-slate-500">{t.noConnections}</p>
-                        )}
-                      </div>
-                    </>
-                  ) : (
+                    ) : null}
+                  </div>
+
+                  {egoPipeline ? (
                     <>
-                      <h2 className="font-bold text-[#0c1117]">{t.closestCircles}</h2>
-                      <div className="mt-3">
-                        {sidebarPairs.length ? (
-                          sidebarPairs.map((p) => (
+                      <div className="grid gap-4 lg:grid-cols-[1fr_220px_1fr] lg:items-start">
+                        {renderEgoColumn(t.egoUpstream, egoPipeline.upstream, "text-teal-700")}
+
+                        {/* Center Focal Organization Card */}
+                        <div className="order-first flex flex-col items-center justify-center rounded-2xl border-2 border-[#0c1117] bg-white px-4 py-6 text-center shadow-xs lg:order-none">
+                          <span
+                            className={`rounded-full border px-2.5 py-0.5 text-[0.68rem] font-bold ${badgeTone[egoPipeline.center.type]}`}
+                          >
+                            {types[egoPipeline.center.type]}
+                          </span>
+                          <h2 className="mt-2.5 text-lg font-extrabold tracking-tight text-[#0c1117]">
+                            {egoPipeline.center.name}
+                          </h2>
+                          <p className="stat-num mt-1 font-mono text-xs text-slate-500">
+                            {interpolate(t.peopleCount, { count: egoPipeline.center.count })}
+                          </p>
+                          <div className="mt-4 flex w-full items-center justify-around border-t border-slate-100 pt-3 text-xs">
+                            <div>
+                              <div className="text-[0.68rem] text-slate-400">{t.egoUpstream}</div>
+                              <div className="stat-num mt-0.5 font-mono text-sm font-extrabold text-teal-700">
+                                {egoPipeline.upstream.length}
+                              </div>
+                            </div>
+                            <div className="h-6 w-px bg-slate-200" />
+                            <div>
+                              <div className="text-[0.68rem] text-slate-400">{t.egoDownstream}</div>
+                              <div className="stat-num mt-0.5 font-mono text-sm font-extrabold text-violet-700">
+                                {egoPipeline.downstream.length}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {renderEgoColumn(t.egoDownstream, egoPipeline.downstream, "text-violet-700")}
+                      </div>
+
+                      {includeSameStage && egoPipeline.sameStage.length > 0 ? (
+                        <div>{renderEgoColumn(t.egoSameStage, egoPipeline.sameStage, "text-slate-600")}</div>
+                      ) : null}
+                    </>
+                  ) : null}
+                </div>
+
+                {/* Right Leaderboard: Strongest Pipelines */}
+                <aside className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <h2 className="text-sm font-bold text-[#0c1117]">{t.closestCircles}</h2>
+                  <div className="mt-3 divide-y divide-slate-100">
+                    {topPairs.length ? (
+                      topPairs.map((pair) => {
+                        const orgA = orgMap.get(pair.source);
+                        const orgB = orgMap.get(pair.target);
+                        if (!orgA || !orgB) return null;
+                        return (
+                          <div key={`${pair.source}:${pair.target}`} className="py-3">
                             <button
-                              key={`${p.source}:${p.target}`}
                               type="button"
-                              className="w-full cursor-pointer border-b border-slate-200 py-3 text-left text-sm transition hover:text-[#0c1117]"
-                              onClick={() => {
-                                setLeft(p.source);
-                                setRight(p.target);
-                                setMode("intersection");
-                              }}
+                              onClick={() => jumpToIntersection(pair.source, pair.target)}
+                              className="flex w-full cursor-pointer items-center justify-between gap-2 text-left text-sm transition hover:text-rose-700"
                             >
-                              <span className="block font-semibold">
-                                {orgMap.get(p.source)?.name} ↔ {orgMap.get(p.target)?.name}
+                              <span className="min-w-0 font-semibold text-[#0c1117]">
+                                {orgA.name} ↔ {orgB.name}
                               </span>
-                              <span className="text-xs text-slate-500">
-                                {interpolate(t.sharedPeople, { count: p.people.length })}
+                              <span className="stat-num shrink-0 font-mono text-xs font-bold text-slate-700">
+                                {interpolate(t.peopleCount, { count: pair.people.length })}
                               </span>
                             </button>
-                          ))
-                        ) : (
-                          <p className="py-4 text-xs text-slate-500">{t.noConnections}</p>
-                        )}
-                      </div>
-                    </>
-                  )}
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <p className="py-4 text-xs text-slate-500">{t.noConnections}</p>
+                    )}
+                  </div>
                 </aside>
               </div>
+            ) : (
+              /* COHORT FLOW (SANKEY) SUB-VIEW */
+              <>
+                <div className="mb-4 flex flex-wrap items-center gap-3">
+                  <div className="w-full sm:w-72">
+                    <OrganizationCombobox
+                      label={t.flowOrganization}
+                      searchPlaceholder={t.searchOrganizations}
+                      noMatchesText={t.noMatches}
+                      allLabel={t.allOrganizations}
+                      organizations={organizations}
+                      types={types}
+                      value={activeFlowOrganization}
+                      onChange={(val) => {
+                        setFlowOrganization(val);
+                        setSelectedFlowNodeId(null);
+                      }}
+                    />
+                  </div>
+                  <select
+                    aria-label={t.flowLimit}
+                    value={flowLimit}
+                    onChange={(e) => setFlowLimit(Number(e.target.value))}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                  >
+                    {VALID_FLOW_LIMITS.map((n) => (
+                      <option key={n} value={n}>
+                        {interpolate(t.topLinks, { count: n })}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label={t.cohortYear}
+                    value={activeCohort}
+                    onChange={(e) => {
+                      setCohort(e.target.value);
+                      setSelectedFlowNodeId(null);
+                    }}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm sm:ml-auto"
+                  >
+                    <option value="all">{t.allCohorts}</option>
+                    {cohortYears.map((year) => (
+                      <option key={year} value={year}>
+                        {interpolate(t.cohort, { year })}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="mb-4 flex flex-wrap items-center gap-4 text-sm">
+                  <span className="text-teal-700">{types.high_school}</span>
+                  <ArrowRight className="h-4 w-4 text-slate-400" />
+                  <span className="text-rose-700">{types.university}</span>
+                  <ArrowRight className="h-4 w-4 text-slate-400" />
+                  <span className="text-violet-700">{types.corporate_team}</span>
+                  {flowData.links.length ? (
+                    <span className="text-xs text-slate-400">
+                      ({interpolate(t.flowThresholdNote, { count: flowData.minEdgeValue })})
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="max-h-[850px] overflow-auto rounded-2xl border border-slate-200 bg-white">
+                  {flowData.links.length ? (
+                    <div style={{ height: flowData.safeHeight }} className="min-w-[800px]">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <Sankey
+                          data={{ nodes: flowData.nodes, links: flowData.links }}
+                          align="left"
+                          nodePadding={flowData.nodePadding}
+                          nodeWidth={12}
+                          iterations={48}
+                          margin={{ top: 28, left: 170, right: 190, bottom: 28 }}
+                          link={{ stroke: "#849eaf", strokeOpacity: 0.28 }}
+                          node={({ x, y, width, height, payload }) => {
+                            const nodePayload = payload as {
+                              id?: string;
+                              name?: string;
+                              type?: RelationsLabOrgType;
+                            };
+                            const org =
+                              (nodePayload.id
+                                ? flowData.nodes.find((n) => n.id === nodePayload.id)
+                                : undefined) ??
+                              flowData.nodes.find((n) => n.name === nodePayload.name);
+                            const safeRectHeight = Math.max(2, Number.isFinite(height) ? height : 2);
+                            const safeRectWidth = Math.max(2, Number.isFinite(width) ? width : 12);
+                            const fillColor = colors[org?.type ?? "university"];
+                            return (
+                              <g
+                                onClick={() => setSelectedFlowNodeId(org?.id ?? null)}
+                                style={{ cursor: "pointer" }}
+                              >
+                                <rect
+                                  x={x}
+                                  y={y}
+                                  width={safeRectWidth}
+                                  height={safeRectHeight}
+                                  fill={fillColor}
+                                />
+                                <text
+                                  x={x < 250 ? x - 8 : x + safeRectWidth + 8}
+                                  y={y + safeRectHeight / 2}
+                                  textAnchor={x < 250 ? "end" : "start"}
+                                  dominantBaseline="middle"
+                                  fontSize={11}
+                                  fill="#3f3f46"
+                                >
+                                  {nodePayload.name}
+                                </text>
+                              </g>
+                            );
+                          }}
+                        >
+                          <Tooltip />
+                        </Sankey>
+                      </ResponsiveContainer>
+                    </div>
+                  ) : (
+                    <p className="p-8 text-slate-500">{t.noFlow}</p>
+                  )}
+                </div>
+                <p className="mt-3 text-xs text-slate-500">{t.flowNote}</p>
+
+                {activeSelectedFlowNode && (
+                  <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="font-bold text-[#0c1117]">
+                        {orgMap.get(activeSelectedFlowNode)?.name} ·{" "}
+                        {activeCohort === "all"
+                          ? t.allCohorts
+                          : interpolate(t.cohort, { year: activeCohort })}
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEgoOrgId(activeSelectedFlowNode);
+                          setPipelineView("ego");
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-slate-300 hover:bg-white hover:text-[#0c1117]"
+                      >
+                        {t.inspectInEgo}
+                        <ArrowRight className="h-3 w-3" />
+                      </button>
+                    </div>
+                    {renderPeople(
+                      flowPeople.filter((p) =>
+                        p.memberships.some((m) => m.org === activeSelectedFlowNode),
+                      ),
+                    )}
+                  </section>
+                )}
+              </>
             )}
           </>
         )}
 
+        {/* TAB 2: INTERSECTION (SHARED ATHLETES WITH MULTILINGUAL SEARCHABLE COMBOBOXES) */}
         {mode === "intersection" && (
           <>
             <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-              {orgSelect(activeLeft, setLeft)}
+              <div className="min-w-0 flex-1">
+                <OrganizationCombobox
+                  label={t.selectOrganization}
+                  searchPlaceholder={t.searchOrganizations}
+                  noMatchesText={t.noMatches}
+                  organizations={organizations}
+                  types={types}
+                  value={activeLeft}
+                  onChange={setLeft}
+                />
+              </div>
               <button
                 type="button"
                 title={t.swapOrganizations}
@@ -627,12 +941,23 @@ export function RelationsLab({ locale, data }: Props) {
                   setLeft(activeRight);
                   setRight(prevLeft);
                 }}
-                className="mx-auto flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:text-[#0c1117]"
+                className="mx-auto flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:text-[#0c1117]"
               >
                 <ArrowLeftRight className="h-4 w-4" />
               </button>
-              {orgSelect(activeRight, setRight)}
+              <div className="min-w-0 flex-1">
+                <OrganizationCombobox
+                  label={t.selectOrganization}
+                  searchPlaceholder={t.searchOrganizations}
+                  noMatchesText={t.noMatches}
+                  organizations={organizations}
+                  types={types}
+                  value={activeRight}
+                  onChange={setRight}
+                />
+              </div>
             </div>
+
             <div className="my-6 grid grid-cols-3 rounded-2xl border border-slate-200 bg-white py-5 text-center shadow-2xs">
               <div className="px-2 text-xs sm:text-sm">
                 <span className="line-clamp-2 font-medium text-slate-600">
@@ -657,6 +982,7 @@ export function RelationsLab({ locale, data }: Props) {
                 </div>
               </div>
             </div>
+
             {activeLeft === activeRight ? (
               <p className="py-8 text-slate-500">{t.differentOrganizations}</p>
             ) : shared.length ? (
@@ -667,196 +993,134 @@ export function RelationsLab({ locale, data }: Props) {
           </>
         )}
 
-        {mode === "flow" && (
-          <>
-            <div className="mb-4 flex flex-wrap gap-3">
-              <select
-                aria-label={t.flowOrganization}
-                value={activeFlowOrganization}
-                onChange={(e) => {
-                  setFlowOrganization(e.target.value);
-                  setSelected(null);
-                }}
-                className="min-w-0 rounded-lg border border-slate-300 bg-white p-2 text-sm"
-              >
-                <option value="">{t.allOrganizations}</option>
-                {(Object.keys(types) as RelationsLabOrgType[]).map((type) => (
-                  <optgroup key={type} label={types[type]}>
-                    {organizations
-                      .filter((org) => org.type === type)
-                      .map((org) => (
-                        <option key={org.id} value={org.id}>
-                          {org.name} ({org.count})
-                        </option>
-                      ))}
-                  </optgroup>
-                ))}
-              </select>
-              <select
-                aria-label={t.flowLimit}
-                value={flowLimit}
-                onChange={(e) => setFlowLimit(Number(e.target.value))}
-                className="rounded-lg border border-slate-300 bg-white p-2 text-sm"
-              >
-                {[36, 72, 120].map((n) => (
-                  <option key={n} value={n}>
-                    {interpolate(t.topLinks, { count: n })}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-4 text-sm">
-                <span className="text-teal-700">{types.high_school}</span>
-                <ArrowRight className="h-4 w-4 text-slate-400" />
-                <span className="text-rose-700">{types.university}</span>
-                <ArrowRight className="h-4 w-4 text-slate-400" />
-                <span className="text-violet-700">{types.corporate_team}</span>
-                {flowData.links.length ? (
-                  <span className="text-xs text-slate-400">
-                    ({interpolate(t.flowThresholdNote, { count: flowData.minEdgeValue })})
-                  </span>
-                ) : null}
-              </div>
-              <select
-                aria-label={t.cohortYear}
-                value={activeCohort}
-                onChange={(e) => {
-                  setCohort(e.target.value);
-                  setSelected(null);
-                }}
-                className="rounded-lg border border-slate-300 bg-white p-2 text-sm"
-              >
-                <option value="all">{t.allCohorts}</option>
-                {cohortYears.map((year) => (
-                  <option key={year} value={year}>
-                    {interpolate(t.cohort, { year })}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="max-h-[850px] overflow-auto rounded-2xl border border-slate-200 bg-white">
-              {flowData.links.length ? (
-                <div style={{ height: flowData.safeHeight }} className="min-w-[800px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <Sankey
-                      data={{ nodes: flowData.nodes, links: flowData.links }}
-                      align="left"
-                      nodePadding={flowData.nodePadding}
-                      nodeWidth={12}
-                      iterations={48}
-                      margin={{ top: 28, left: 170, right: 190, bottom: 28 }}
-                      link={{ stroke: "#849eaf", strokeOpacity: 0.28 }}
-                      node={({ x, y, width, height, payload }) => {
-                        const nodePayload = payload as { id?: string; name?: string; type?: RelationsLabOrgType };
-                        const org =
-                          (nodePayload.id ? flowData.nodes.find((n) => n.id === nodePayload.id) : undefined) ??
-                          flowData.nodes.find((n) => n.name === nodePayload.name);
-                        const safeRectHeight = Math.max(2, Number.isFinite(height) ? height : 2);
-                        const safeRectWidth = Math.max(2, Number.isFinite(width) ? width : 12);
-                        const fillColor = colors[org?.type ?? "university"];
-                        return (
-                          <g
-                            onClick={() => setSelected(org?.id ?? null)}
-                            style={{ cursor: "pointer" }}
-                          >
-                            <rect
-                              x={x}
-                              y={y}
-                              width={safeRectWidth}
-                              height={safeRectHeight}
-                              fill={fillColor}
-                            />
-                            <text
-                              x={x < 250 ? x - 8 : x + safeRectWidth + 8}
-                              y={y + safeRectHeight / 2}
-                              textAnchor={x < 250 ? "end" : "start"}
-                              dominantBaseline="middle"
-                              fontSize={11}
-                              fill="#3f3f46"
-                            >
-                              {nodePayload.name}
-                            </text>
-                          </g>
-                        );
-                      }}
-                    >
-                      <Tooltip />
-                    </Sankey>
-                  </ResponsiveContainer>
-                </div>
-              ) : (
-                <p className="p-8 text-slate-500">{t.noFlow}</p>
-              )}
-            </div>
-            <p className="mt-3 text-xs text-slate-500">{t.flowNote}</p>
-            {activeSelected && (
-              <section className="mt-6">
-                <h2 className="font-semibold">
-                  {orgMap.get(activeSelected)?.name} ·{" "}
-                  {activeCohort === "all"
-                    ? t.allCohorts
-                    : interpolate(t.cohort, { year: activeCohort })}
-                </h2>
-                {renderPeople(
-                  flowPeople.filter((p) => p.memberships.some((m) => m.org === activeSelected)),
-                )}
-              </section>
-            )}
-          </>
-        )}
-
+        {/* TAB 3: WEIGHTED ATHLETE PATH (SERVER API OVER ALL ~14K ATHLETES) */}
         {mode === "path" && (
           <>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <PersonSelect
-                label={t.startPerson}
-                searchLabel={t.searchPeople}
-                people={people}
-                value={activePersonA}
-                onChange={setPersonA}
-              />
-              <PersonSelect
-                label={t.endPerson}
-                searchLabel={t.searchPeople}
-                people={people}
-                value={activePersonB}
-                onChange={setPersonB}
-              />
+            <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+              <div className="min-w-0 flex-1">
+                <AsyncPersonCombobox
+                  locale={locale}
+                  minOrg={organizationMinimum}
+                  label={t.startPerson}
+                  searchLabel={t.searchPeople}
+                  noMatchesText={t.noMatches}
+                  value={fromPerson}
+                  onChange={setFromPerson}
+                />
+              </div>
+              <button
+                type="button"
+                title={t.swapOrganizations}
+                aria-label={t.swapOrganizations}
+                onClick={() => {
+                  const prev = fromPerson;
+                  setFromPerson(toPerson);
+                  setToPerson(prev);
+                }}
+                className="mx-auto flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:text-[#0c1117]"
+              >
+                <ArrowLeftRight className="h-4 w-4" />
+              </button>
+              <div className="min-w-0 flex-1">
+                <AsyncPersonCombobox
+                  locale={locale}
+                  minOrg={organizationMinimum}
+                  label={t.endPerson}
+                  searchLabel={t.searchPeople}
+                  noMatchesText={t.noMatches}
+                  value={toPerson}
+                  onChange={setToPerson}
+                />
+              </div>
             </div>
-            <div className="my-6 flex flex-wrap items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-5 sm:my-8 sm:gap-3 sm:p-8">
-              {path.length ? (
-                path.map((id, index) => (
-                  <div key={id} className="flex max-w-full items-center gap-2 sm:gap-3">
-                    <div
-                      className={`min-w-0 rounded-xl border px-3.5 py-2.5 ${
-                        orgMap.has(id)
-                          ? "border-teal-200 bg-teal-50/70"
-                          : "border-slate-200 bg-slate-50"
-                      }`}
-                    >
-                      <div className="text-[0.68rem] font-bold uppercase tracking-[0.06em] text-slate-500">
-                        {orgMap.has(id) ? types[orgMap.get(id)!.type] : t.athlete}
+
+            <div className="my-6 rounded-2xl border border-slate-200 bg-white p-5 sm:my-8 sm:p-7">
+              {pathLoading ? (
+                <div className="flex items-center gap-2 py-6 text-sm text-slate-500">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  {t.pathLoading}
+                </div>
+              ) : pathResult?.samePerson ? (
+                <p className="py-4 text-sm text-slate-500">{t.pathSamePerson}</p>
+              ) : pathResult?.found && pathResult.hops.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  {pathResult.people.map((person, index) => {
+                    const hop = pathResult.hops[index];
+                    return (
+                      <div key={person.id} className="flex flex-wrap items-center gap-3">
+                        <Link
+                          href={`/${locale}/players/${person.slug}`}
+                          className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 transition hover:border-[#0c1117] hover:bg-white"
+                        >
+                          <div className="text-[0.65rem] font-bold uppercase tracking-[0.06em] text-slate-500">
+                            {t.athlete}
+                          </div>
+                          <div className="mt-0.5 text-sm font-bold text-[#0c1117]">{person.name}</div>
+                        </Link>
+                        {hop ? (
+                          <div className="flex items-center gap-2">
+                            <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
+                            <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-2xs">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span
+                                  className={`rounded border px-1.5 py-0.5 text-[0.62rem] font-bold ${badgeTone[hop.orgType]}`}
+                                >
+                                  {types[hop.orgType]}
+                                </span>
+                                <Link
+                                  href={`/${locale}/organizations/${hop.orgSlug}`}
+                                  className="text-xs font-bold text-[#0c1117] hover:underline"
+                                >
+                                  {hop.orgName}
+                                </Link>
+                              </div>
+                              <div className="mt-1.5">{renderRelationBadge(hop.relation)}</div>
+                            </div>
+                            <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
+                          </div>
+                        ) : null}
                       </div>
-                      <div className="mt-0.5 truncate text-sm font-bold text-[#0c1117]">
-                        {orgMap.get(id)?.name ?? personMap.get(id)?.name}
-                      </div>
-                    </div>
-                    {index < path.length - 1 ? (
-                      <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
-                    ) : null}
-                  </div>
-                ))
+                    );
+                  })}
+                </div>
               ) : (
-                <p className="text-slate-500">{t.noPath}</p>
+                <p className="py-4 text-sm text-slate-500">{t.noPath}</p>
               )}
             </div>
-            <h2 className="font-semibold">{t.pathMemberships}</h2>
-            {renderPeople(
-              path.flatMap((id) => (personMap.has(id) ? [personMap.get(id)!] : [])),
-              path.filter((id) => orgMap.has(id)),
-            )}
-            <p className="mt-5 text-xs text-slate-500">{t.pathNote}</p>
+
+            {pathResult?.found && pathResult.people.length > 0 && !pathResult.samePerson ? (
+              <>
+                <h2 className="font-semibold">{t.pathMemberships}</h2>
+                <div className="divide-y divide-slate-200">
+                  {pathResult.people.map((person) => (
+                    <div key={person.id} className="py-3">
+                      <Link
+                        className="font-medium text-[#0c1117] hover:underline"
+                        href={`/${locale}/players/${person.slug}`}
+                      >
+                        {person.name}
+                        <ArrowRight className="ml-2 inline h-3 w-3" />
+                      </Link>
+                      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                        {person.memberships.map((m, idx) => {
+                          const formatted = formatMembershipPeriod(m, t.present);
+                          return (
+                            <span key={`${m.orgId}-${idx}`}>
+                              {m.orgName}
+                              {formatted ? ` · ${formatted}` : ""}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : null}
+
+            <p className="mt-5 text-xs text-slate-500">
+              {t.pathWeightedNote} {t.pathNote}
+            </p>
           </>
         )}
 
@@ -868,59 +1132,260 @@ export function RelationsLab({ locale, data }: Props) {
   );
 }
 
-function PersonSelect({
+function OrganizationCombobox({
   label,
-  searchLabel,
-  people,
+  searchPlaceholder,
+  noMatchesText,
+  allLabel,
+  organizations,
+  types,
   value,
   onChange,
 }: {
   label: string;
-  searchLabel: string;
-  people: RelationsLabPerson[];
+  searchPlaceholder: string;
+  noMatchesText: string;
+  allLabel?: string;
+  organizations: RelationsLabOrganization[];
+  types: Record<RelationsLabOrgType, string>;
   value: string;
-  onChange: (id: string) => void;
+  onChange: (orgId: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const selected = people.find((person) => person.id === value);
-  const normalizedQuery = query.trim().toLocaleLowerCase();
-  const options = useMemo(() => {
-    if (!normalizedQuery) return people.slice(0, 100);
-    return people
-      .filter(
-        (person) =>
-          person.name.toLocaleLowerCase().includes(normalizedQuery) ||
-          person.nameJa.toLocaleLowerCase().includes(normalizedQuery),
-      )
-      .slice(0, 100);
-  }, [people, normalizedQuery]);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const selected = organizations.find((org) => org.id === value) ?? null;
+
+  const filtered = useMemo(() => {
+    const trimmed = query.trim();
+    if (!trimmed) return organizations.slice(0, 120);
+    return organizations
+      .filter((org) => matchesMultilingualQueryClient([org.searchText, org.name, org.nameJa], trimmed))
+      .slice(0, 120);
+  }, [organizations, query]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [open]);
 
   return (
-    <div
-      className="relative min-w-0"
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-      }}
-    >
+    <div ref={containerRef} className="relative min-w-0">
       <button
         type="button"
         aria-label={label}
         aria-expanded={open}
         aria-haspopup="listbox"
         onClick={() => {
-          setOpen(!open);
+          setOpen((prev) => !prev);
           setQuery("");
         }}
-        className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-sm text-[#0c1117]"
+        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-left text-sm text-[#0c1117] transition hover:border-slate-400"
       >
-        <span className="truncate">{selected?.name}</span>
-        <span aria-hidden="true">▾</span>
+        <span className="flex min-w-0 items-center gap-2 truncate">
+          {selected ? (
+            <>
+              <span
+                className={`shrink-0 rounded border px-1.5 py-0.5 text-[0.62rem] font-bold ${badgeTone[selected.type]}`}
+              >
+                {types[selected.type]}
+              </span>
+              <span className="truncate font-semibold">{selected.name}</span>
+              <span className="stat-num shrink-0 font-mono text-xs text-slate-400">
+                ({selected.count})
+              </span>
+            </>
+          ) : (
+            <span className="truncate text-slate-600">{allLabel ?? label}</span>
+          )}
+        </span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
       </button>
-      {open && (
-        <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
-          <label className="flex items-center gap-2 border-b border-slate-100 px-3">
-            <Search className="h-4 w-4 text-slate-400" />
+
+      {open ? (
+        <div className="absolute z-30 mt-1.5 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+          <label className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/70 px-3">
+            <Search className="h-4 w-4 shrink-0 text-slate-400" />
+            <input
+              autoFocus
+              aria-label={`${label}: ${searchPlaceholder}`}
+              placeholder={searchPlaceholder}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setOpen(false);
+                if (e.key === "Enter" && filtered.length > 0) {
+                  e.preventDefault();
+                  onChange(filtered[0].id);
+                  setOpen(false);
+                }
+              }}
+              className="w-full bg-transparent py-2.5 text-sm outline-none"
+            />
+            {query ? (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                className="cursor-pointer text-slate-400 hover:text-slate-600"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </label>
+
+          <div role="listbox" aria-label={label} className="max-h-72 overflow-y-auto py-1">
+            {allLabel && !query.trim() ? (
+              <button
+                type="button"
+                role="option"
+                aria-selected={!value}
+                onClick={() => {
+                  onChange("");
+                  setOpen(false);
+                }}
+                className={`block w-full cursor-pointer px-3 py-2 text-left text-sm transition hover:bg-slate-100 ${
+                  !value ? "bg-slate-100 font-bold text-[#0c1117]" : "text-slate-600"
+                }`}
+              >
+                {allLabel}
+              </button>
+            ) : null}
+
+            {filtered.length ? (
+              filtered.map((org) => (
+                <button
+                  key={org.id}
+                  type="button"
+                  role="option"
+                  aria-selected={org.id === value}
+                  onClick={() => {
+                    onChange(org.id);
+                    setOpen(false);
+                  }}
+                  className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-sm transition hover:bg-slate-100 ${
+                    org.id === value ? "bg-slate-100 font-bold text-[#0c1117]" : "text-slate-700"
+                  }`}
+                >
+                  <span className="flex min-w-0 items-center gap-2 truncate">
+                    <span
+                      className={`shrink-0 rounded border px-1.5 py-0.5 text-[0.6rem] font-bold ${badgeTone[org.type]}`}
+                    >
+                      {types[org.type]}
+                    </span>
+                    <span className="truncate">{org.name}</span>
+                  </span>
+                  <span className="stat-num shrink-0 font-mono text-xs text-slate-400">
+                    {org.count}
+                  </span>
+                </button>
+              ))
+            ) : (
+              <p className="px-3 py-4 text-center text-xs text-slate-400">{noMatchesText}</p>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function AsyncPersonCombobox({
+  locale,
+  minOrg,
+  label,
+  searchLabel,
+  noMatchesText,
+  value,
+  onChange,
+}: {
+  locale: Locale;
+  minOrg: number;
+  label: string;
+  searchLabel: string;
+  noMatchesText: string;
+  value: PathPersonPreview | null;
+  onChange: (person: PathPersonPreview) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [options, setOptions] = useState<PathPersonPreview[]>([]);
+  const [loading, setLoading] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      setLoading(true);
+      const params = new URLSearchParams({
+        locale,
+        q: query.trim(),
+        minOrg: String(minOrg),
+        limit: "30",
+      });
+      fetch(`/api/relations-lab/people?${params.toString()}`, { signal: controller.signal })
+        .then((res) => (res.ok ? (res.json() as Promise<{ people: PathPersonPreview[] }>) : null))
+        .then((json) => {
+          if (json?.people) setOptions(json.people);
+        })
+        .catch((error) => {
+          if (error instanceof DOMException && error.name === "AbortError") return;
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
+    }, query.trim() ? 140 : 0);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, query, locale, minOrg]);
+
+  return (
+    <div ref={containerRef} className="relative min-w-0">
+      <button
+        type="button"
+        aria-label={label}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        onClick={() => {
+          setOpen((prev) => !prev);
+          setQuery("");
+        }}
+        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-left text-sm text-[#0c1117] transition hover:border-slate-400"
+      >
+        <span className="flex min-w-0 items-center gap-2 truncate">
+          <span className="truncate font-semibold">{value?.name ?? label}</span>
+          {value?.primaryOrgName ? (
+            <span className="truncate text-xs text-slate-400">{value.primaryOrgName}</span>
+          ) : null}
+        </span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+      </button>
+
+      {open ? (
+        <div className="absolute z-30 mt-1.5 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+          <label className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/70 px-3">
+            <Search className="h-4 w-4 shrink-0 text-slate-400" />
             <input
               autoFocus
               aria-label={`${label}: ${searchLabel}`}
@@ -929,213 +1394,46 @@ function PersonSelect({
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Escape") setOpen(false);
-                if (event.key === "Enter" && options.length) {
-                  onChange(options[0].id);
+                if (event.key === "Enter" && options.length > 0) {
+                  event.preventDefault();
+                  onChange(options[0]);
                   setOpen(false);
                 }
               }}
-              className="w-full py-2 text-sm outline-none"
+              className="w-full bg-transparent py-2.5 text-sm outline-none"
             />
+            {loading ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-slate-400" /> : null}
           </label>
-          <div role="listbox" aria-label={label} className="max-h-60 overflow-y-auto">
-            {options.map((person) => (
-              <button
-                type="button"
-                role="option"
-                aria-selected={person.id === value}
-                key={person.id}
-                onClick={() => {
-                  onChange(person.id);
-                  setOpen(false);
-                }}
-                className="block w-full cursor-pointer px-3 py-2 text-left text-sm hover:bg-slate-100 focus:bg-slate-100"
-              >
-                {person.name}
-              </button>
-            ))}
+          <div role="listbox" aria-label={label} className="max-h-72 overflow-y-auto py-1">
+            {options.length ? (
+              options.map((person) => (
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={person.id === value?.id}
+                  key={person.id}
+                  onClick={() => {
+                    onChange(person);
+                    setOpen(false);
+                  }}
+                  className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-sm transition hover:bg-slate-100 ${
+                    person.id === value?.id ? "bg-slate-100 font-bold text-[#0c1117]" : "text-slate-700"
+                  }`}
+                >
+                  <span className="truncate">{person.name}</span>
+                  {person.primaryOrgName ? (
+                    <span className="shrink-0 truncate text-xs text-slate-400">
+                      {person.primaryOrgName}
+                    </span>
+                  ) : null}
+                </button>
+              ))
+            ) : !loading ? (
+              <p className="px-3 py-4 text-center text-xs text-slate-400">{noMatchesText}</p>
+            ) : null}
           </div>
         </div>
-      )}
-    </div>
-  );
-}
-
-function NetworkCanvas({
-  locale,
-  graph,
-  selected,
-  select,
-}: {
-  locale: Locale;
-  graph: {
-    nodes: Array<RelationsLabOrganization & { val: number; color: string }>;
-    links: Array<{ source: string; target: string; count: number }>;
-  };
-  selected: string | null;
-  select: (id: string | null) => void;
-}) {
-  const container = useRef<HTMLDivElement>(null);
-  const graphRef = useRef<ForceGraphMethods | undefined>(undefined);
-  const configuredGraph = useRef<typeof graph | null>(null);
-  const [width, setWidth] = useState(800);
-  const t = getDictionary(locale).relationsLab;
-  const canvasHeight = width < 640 ? 380 : width < 1024 ? 480 : 580;
-
-  const priorityLabelIds = useMemo(
-    () => getPriorityLabelNodeIds(graph.nodes, graph.links, selected, 6),
-    [graph.nodes, graph.links, selected],
-  );
-
-  const selectedNeighbors = useMemo(() => {
-    if (!selected) return null;
-    const set = new Set<string>([selected]);
-    for (const link of graph.links) {
-      const sourceId = getGraphLinkEndpointId(link.source as GraphLinkEndpoint);
-      const targetId = getGraphLinkEndpointId(link.target as GraphLinkEndpoint);
-      if (sourceId === selected) set.add(targetId);
-      if (targetId === selected) set.add(sourceId);
-    }
-    return set;
-  }, [graph.links, selected]);
-
-  useEffect(() => {
-    if (!container.current) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(container.current);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const timer = setTimeout(() => graphRef.current?.zoomToFit(300, 40), 320);
-    return () => clearTimeout(timer);
-  }, [width]);
-
-  const zoom = (factor: number) => {
-    const current = graphRef.current;
-    if (!current) return;
-    const nextZoom = Math.min(3.5, Math.max(0.5, current.zoom() * factor));
-    current.zoom(nextZoom, 220);
-  };
-
-  return (
-    <div ref={container} className="relative" style={{ height: canvasHeight }}>
-      <div className="absolute right-3 top-3 z-10 flex gap-1 rounded-xl border border-slate-200 bg-white/95 p-1 shadow-sm backdrop-blur-xs">
-        <button
-          type="button"
-          title={t.zoomIn}
-          aria-label={t.zoomIn}
-          onClick={() => zoom(1.2)}
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-slate-700 transition hover:bg-slate-100"
-        >
-          <ZoomIn className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          title={t.zoomOut}
-          aria-label={t.zoomOut}
-          onClick={() => zoom(1 / 1.2)}
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-slate-700 transition hover:bg-slate-100"
-        >
-          <ZoomOut className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          title={t.fitGraph}
-          aria-label={t.fitGraph}
-          onClick={() => graphRef.current?.zoomToFit(320, 45)}
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-slate-700 transition hover:bg-slate-100"
-        >
-          <Maximize className="h-4 w-4" />
-        </button>
-      </div>
-      <ForceGraph
-        ref={graphRef}
-        onEngineTick={() => {
-          if (!graphRef.current || configuredGraph.current === graph) return;
-          configuredGraph.current = graph;
-          const sparse = graph.nodes.length <= 24;
-          graphRef.current
-            .d3Force("charge")
-            ?.strength(sparse ? -180 : -95)
-            .distanceMax(sparse ? 320 : 220);
-          graphRef.current.d3Force("link")?.distance(sparse ? 115 : 85);
-        }}
-        onEngineStop={() => graphRef.current?.zoomToFit(360, 50)}
-        graphData={graph}
-        height={canvasHeight}
-        width={width}
-        backgroundColor="#ffffff"
-        nodeLabel={(node) =>
-          `${node.name} · ${interpolate(t.peopleCount, { count: Number(node.count) })}`
-        }
-        nodeRelSize={3}
-        linkWidth={(link) => Math.max(0.6, Math.sqrt(Number(link.count)) / 2.2)}
-        linkColor={(link) => {
-          if (!selected) return "#cbd5e1";
-          const sourceId = getGraphLinkEndpointId(link.source as GraphLinkEndpoint);
-          const targetId = getGraphLinkEndpointId(link.target as GraphLinkEndpoint);
-          return sourceId === selected || targetId === selected ? "#475569" : "#e2e8f0";
-        }}
-        cooldownTicks={100}
-        d3VelocityDecay={0.72}
-        d3AlphaDecay={0.06}
-        minZoom={0.5}
-        maxZoom={3.5}
-        enableNodeDrag={true}
-        onNodeDragEnd={(node) => {
-          node.fx = node.x;
-          node.fy = node.y;
-        }}
-        onNodeClick={(node) => {
-          select(String(node.id));
-          if (node.x !== undefined && node.y !== undefined) {
-            graphRef.current?.centerAt(node.x, node.y, 350);
-          }
-        }}
-        onBackgroundClick={() => select(null)}
-        nodeCanvasObject={(node, ctx, scale) => {
-          if (node.x === undefined || node.y === undefined) return;
-          const nodeId = String(node.id);
-          const isSelected = selected === nodeId;
-          const isNeighbor = selectedNeighbors !== null && selectedNeighbors.has(nodeId) && !isSelected;
-          const dimmed = selectedNeighbors !== null && !selectedNeighbors.has(nodeId);
-          const baseRadius = 3 + Math.sqrt(Number(node.count)) * 0.32;
-          const radius = baseRadius / Math.pow(Math.max(scale, 0.85), 0.65);
-
-          ctx.save();
-          if (dimmed) ctx.globalAlpha = 0.22;
-          ctx.beginPath();
-          ctx.arc(node.x, node.y, radius, 0, Math.PI * 2);
-          ctx.fillStyle = String(node.color);
-          ctx.fill();
-          ctx.strokeStyle = isSelected ? "#0c1117" : isNeighbor ? "#475569" : "#ffffff";
-          ctx.lineWidth = (isSelected ? 2.5 : isNeighbor ? 1.6 : 1) / scale;
-          ctx.stroke();
-
-          const showLabel = selected
-            ? selectedNeighbors?.has(nodeId) ?? false
-            : graph.nodes.length <= 45 || scale >= 1.35 || priorityLabelIds.has(nodeId);
-
-          if (showLabel && !dimmed) {
-            const label = String(node.name);
-            const size = (isSelected ? 11.5 : 10.5) / scale;
-            ctx.font = `${isSelected ? "700" : "600"} ${size}px sans-serif`;
-            ctx.textAlign = "center";
-            ctx.textBaseline = "top";
-            const labelWidth = ctx.measureText(label).width;
-            ctx.fillStyle = "rgba(255,255,255,0.94)";
-            ctx.fillRect(
-              node.x - labelWidth / 2 - 2.5 / scale,
-              node.y + radius + 2 / scale,
-              labelWidth + 5 / scale,
-              size + 3 / scale,
-            );
-            ctx.fillStyle = isSelected ? "#0c1117" : "#334155";
-            ctx.fillText(label, node.x, node.y + radius + 3 / scale);
-          }
-          ctx.restore();
-        }}
-      />
+      ) : null}
     </div>
   );
 }
