@@ -464,6 +464,10 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
           membership.person.displayNameRoman,
           membership.person.displayNameZh,
           membership.person.displayNameEn,
+          membership.person.slug.replace(/-/g, " "),
+          localizePersonName(membership.person, "zh"),
+          localizePersonName(membership.person, "en"),
+          localizePersonName(membership.person, "ko"),
         ]
           .filter(Boolean)
           .join(" ")

@@ -4,6 +4,7 @@ import type { Locale } from "@/lib/i18n";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, X } from "lucide-react";
+import { matchesMultilingualQueryClient } from "@/lib/multilingual-search-client";
 
 type OrganizationOption = {
   id: string;
@@ -76,11 +77,10 @@ export function CascadingOrganizationFilters({
       return filteredOrganizationOptions;
     }
 
-    return filteredOrganizationOptions.filter((option) => {
-      const target = option.searchText ?? normalizeFilterQuery(option.label);
-      return target.includes(normalizedInput);
-    });
-  }, [filteredOrganizationOptions, isShowingSelectedLabel, normalizedInput]);
+    return filteredOrganizationOptions.filter((option) =>
+      matchesMultilingualQueryClient([option.searchText, option.label], inputValue),
+    );
+  }, [filteredOrganizationOptions, inputValue, isShowingSelectedLabel, normalizedInput]);
 
   const visibleOptions = matchingOptions.slice(0, MAX_VISIBLE_OPTIONS);
 

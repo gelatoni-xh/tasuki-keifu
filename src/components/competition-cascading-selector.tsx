@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronRight, Search, X } from "lucide-react";
+import { matchesMultilingualQueryClient } from "@/lib/multilingual-search-client";
 import type { CompetitionCategoryKey } from "@/lib/public-competitions";
 
 export type CompetitionSelectorOption = {
@@ -68,11 +69,11 @@ export function CompetitionCascadingSelector({
 
   const normalizedFilter = normalizeQuery(filterText);
 
-  // When typing a keyword in the popover search box, search across all groups so users can jump directly.
+  // When typing a keyword in the popover search box, search across all groups in any language.
   const searchMatches = normalizedFilter
     ? groups.flatMap((g) =>
         g.items
-          .filter((item) => item.searchText.includes(normalizedFilter) || normalizeQuery(item.label).includes(normalizedFilter))
+          .filter((item) => matchesMultilingualQueryClient([item.searchText, item.label], filterText))
           .map((item) => ({ group: g, item })),
       )
     : null;

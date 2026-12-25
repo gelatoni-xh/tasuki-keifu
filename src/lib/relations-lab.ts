@@ -2,16 +2,20 @@ export type RelationsLabOrgType = "high_school" | "university" | "corporate_team
 
 export type RelationsLabOrganization = {
   id: string;
+  slug: string;
   name: string;
   nameJa: string;
+  searchText: string;
   type: RelationsLabOrgType;
   count: number;
 };
 
 export type CompactRelationsLabOrganization = {
   id: string;
+  slug: string;
   name: string;
   nameJa?: string;
+  searchText: string;
   type: RelationsLabOrgType;
   count: number;
 };
@@ -32,9 +36,18 @@ export type RelationsLabPerson = {
   memberships: RelationsLabMembership[];
 };
 
+export type PathPersonPreview = {
+  id: string;
+  slug: string;
+  name: string;
+  primaryOrgName: string | null;
+  orgCount: number;
+  resultCount: number;
+};
+
 /**
  * Compact wire format passed from Server Component to Client Component to avoid
- * repeating 25+ char organization CUIDs across ~20k memberships in RSC HTML.
+ * repeating 25+ char organization CUIDs across memberships in RSC HTML.
  * Tuple: [orgIndex, startYear, endYear, ongoingFlag(0|1)]
  */
 export type CompactMembershipTuple = [number, number | null, number | null, 0 | 1];
@@ -50,6 +63,8 @@ export type CompactRelationsLabPerson = {
 export type CompactRelationsLabData = {
   organizations: CompactRelationsLabOrganization[];
   people: CompactRelationsLabPerson[];
+  totalAthleteCount: number;
+  defaultPathPeople: [PathPersonPreview | null, PathPersonPreview | null];
 };
 
 export type OrgPair = {
@@ -59,8 +74,22 @@ export type OrgPair = {
   crossStage: boolean;
 };
 
+export type EgoConnectionItem = {
+  org: RelationsLabOrganization;
+  count: number;
+  samplePeople: Array<{ id: string; slug: string; name: string }>;
+};
+
+export type EgoPipelineData = {
+  center: RelationsLabOrganization;
+  upstream: EgoConnectionItem[];
+  downstream: EgoConnectionItem[];
+  sameStage: EgoConnectionItem[];
+};
+
 export type FlowNode = {
   id: string;
+  slug: string;
   name: string;
   type: RelationsLabOrgType;
 };
@@ -77,6 +106,49 @@ export type FlowDataset = {
   minEdgeValue: number;
   safeHeight: number;
   nodePadding: number;
+};
+
+export type OverlapRelationKind = "teammate" | "unknown_period" | "different_era";
+
+export type MembershipOverlapResult = {
+  kind: OverlapRelationKind;
+  overlapYears: number;
+  overlapStart: number | null;
+  overlapEnd: number | null;
+};
+
+export type WeightedPathHop = {
+  fromPersonId: string;
+  toPersonId: string;
+  orgId: string;
+  orgSlug: string;
+  orgName: string;
+  orgType: RelationsLabOrgType;
+  relation: MembershipOverlapResult;
+};
+
+export type WeightedPathPersonDetail = {
+  id: string;
+  slug: string;
+  name: string;
+  memberships: Array<{
+    orgId: string;
+    orgSlug: string;
+    orgName: string;
+    orgType: RelationsLabOrgType;
+    start: number | null;
+    end: number | null;
+    ongoing: boolean;
+  }>;
+};
+
+export type WeightedPathResult = {
+  found: boolean;
+  samePerson: boolean;
+  from: PathPersonPreview | null;
+  to: PathPersonPreview | null;
+  hops: WeightedPathHop[];
+  people: WeightedPathPersonDetail[];
 };
 
 export const STAGE_ORDER: Record<RelationsLabOrgType, number> = {
@@ -118,8 +190,6 @@ export function dedupeAndSortMemberships(
     const existingRichness = membershipRichnessScore(existing);
     const nextRichness = membershipRichnessScore(membership);
 
-    // Merge non-null boundary fields if both records belong to the same org,
-    // preferring the richer / more recent record when fields conflict.
     const preferred =
       nextRichness > existingRichness ||
       (nextRichness === existingRichness && (membership.start ?? -Infinity) > (existing.start ?? -Infinity))
@@ -157,24 +227,20 @@ export function dedupeAndSortMemberships(
 function hasMalformedDisplayName(nameJa: string): boolean {
   const trimmed = nameJa.trim();
   if (!trimmed) return true;
-  // Mixed ASCII letters directly concatenated with CJK/school suffixes (e.g. "Chen,Syuan-Ren台湾大")
   if (/[A-Za-z]/.test(trimmed) && /[\p{Script=Han}\p{Script=Hiragana}]/u.test(trimmed)) return true;
-  // Comma-formatted raw imports (e.g. "Chou, Ting-Yin")
   if (trimmed.includes(",")) return true;
-  // Leading single ASCII initial + space/dot + katakana (e.g. "K アブラハム...", "L.グレ")
   if (/^[A-Za-z][.\s]/.test(trimmed)) return true;
-  // Pure ASCII with no spaces and internal camelCase or ALL CAPS (e.g. "ChebotibinEzekiel", "KIMOSOPVICTOR")
   if (/^[A-Za-z0-9'’.-]+$/.test(trimmed)) return true;
   if (/^[A-Z0-9\s'’.-]+$/.test(trimmed)) return true;
   return false;
 }
 
 /**
- * Ranks athletes so the unfiltered Path picker surfaces real multi-stage ekiden
- * athletes at the top while pushing malformed/dirty names down (still searchable).
+ * Ranks athletes so pickers surface well-known active/multi-stage ekiden athletes
+ * first while keeping malformed/marginal entries searchable without dominating defaults.
  */
 export function computePersonPickerScore(
-  person: { nameJa: string; memberships: RelationsLabMembership[] },
+  person: { nameJa: string; memberships: RelationsLabMembership[]; resultCount?: number },
   orgMap: ReadonlyMap<string, Pick<RelationsLabOrganization, "type">>,
 ): number {
   const stages = new Set<RelationsLabOrgType>();
@@ -189,13 +255,14 @@ export function computePersonPickerScore(
     if (m.ongoing) hasOngoing = true;
   }
 
-  let score = stages.size * 120 + person.memberships.length * 25 + knownYears * 8;
+  const resultBonus = Math.min(180, Math.round(Math.sqrt(person.resultCount ?? 0) * 28));
+  let score = stages.size * 120 + person.memberships.length * 25 + knownYears * 8 + resultBonus;
   if (hasOngoing) score += 15;
   if (/[\p{Script=Han}]/u.test(person.nameJa) && !/[A-Za-z]/.test(person.nameJa)) {
     score += 30;
   }
   if (hasMalformedDisplayName(person.nameJa)) {
-    score -= 250;
+    score -= 260;
   }
   return score;
 }
@@ -206,8 +273,10 @@ export function inflateRelationsLabData(compact: CompactRelationsLabData): {
 } {
   const orgs: RelationsLabOrganization[] = compact.organizations.map((org) => ({
     id: org.id,
+    slug: org.slug,
     name: org.name,
     nameJa: org.nameJa ?? org.name,
+    searchText: org.searchText,
     type: org.type,
     count: org.count,
   }));
@@ -217,7 +286,6 @@ export function inflateRelationsLabData(compact: CompactRelationsLabData): {
     slug: person.slug,
     name: person.name,
     nameJa: person.nameJa ?? person.name,
-    // Server sends people pre-sorted by picker score descending.
     score: total - index,
     memberships: person.m
       .filter(([orgIndex]) => orgIndex >= 0 && orgIndex < orgs.length)
@@ -232,15 +300,9 @@ export function inflateRelationsLabData(compact: CompactRelationsLabData): {
   return { organizations: orgs, people };
 }
 
-/**
- * Filters noisy organization pairs:
- * - Always excludes same-name self-edges (e.g. misclassified high_school vs corporate_team with identical name).
- * - Excludes graduate-school internal edges (e.g. 東京大学 <-> 東京大学大学院) unless same-stage edges are explicitly included.
- * - By default keeps cross-stage pipelines (HS<->Univ, Univ<->Corp, HS<->Corp).
- */
 export function isIncludedOrgPair(
-  orgA: RelationsLabOrganization,
-  orgB: RelationsLabOrganization,
+  orgA: Pick<RelationsLabOrganization, "name" | "nameJa" | "type">,
+  orgB: Pick<RelationsLabOrganization, "name" | "nameJa" | "type">,
   includeSameStage: boolean,
 ): boolean {
   const nameJaA = orgA.nameJa.trim();
@@ -296,6 +358,92 @@ export function buildOrgPairs(
   }
 
   return [...map.values()];
+}
+
+export function pickDefaultEgoOrganization(
+  organizations: RelationsLabOrganization[],
+  pairs: OrgPair[],
+): string {
+  const degree = new Map<string, number>();
+  for (const pair of pairs) {
+    degree.set(pair.source, (degree.get(pair.source) ?? 0) + pair.people.length);
+    degree.set(pair.target, (degree.get(pair.target) ?? 0) + pair.people.length);
+  }
+
+  const preferred = organizations.find(
+    (o) => o.nameJa === "青山学院大学" && (degree.get(o.id) ?? 0) > 0,
+  );
+  if (preferred) return preferred.id;
+
+  const topUniversity = organizations
+    .filter((o) => o.type === "university" && (degree.get(o.id) ?? 0) > 0)
+    .sort((a, b) => (degree.get(b.id) ?? 0) - (degree.get(a.id) ?? 0) || b.count - a.count)[0];
+  if (topUniversity) return topUniversity.id;
+
+  return organizations[0]?.id ?? "";
+}
+
+/**
+ * Builds the 3-column Ego pipeline for a selected organization:
+ * upstream feeders -> center organization -> downstream destinations (+ optional same-stage moves).
+ */
+export function buildEgoPipeline({
+  centerOrgId,
+  pairs,
+  orgMap,
+  minimumShared,
+  includeSameStage,
+}: {
+  centerOrgId: string;
+  pairs: OrgPair[];
+  orgMap: ReadonlyMap<string, RelationsLabOrganization>;
+  minimumShared: number;
+  includeSameStage: boolean;
+}): EgoPipelineData | null {
+  const center = orgMap.get(centerOrgId);
+  if (!center) return null;
+
+  const centerRank = STAGE_ORDER[center.type];
+  const upstream: EgoConnectionItem[] = [];
+  const downstream: EgoConnectionItem[] = [];
+  const sameStage: EgoConnectionItem[] = [];
+
+  for (const pair of pairs) {
+    if (pair.people.length < minimumShared) continue;
+    if (pair.source !== centerOrgId && pair.target !== centerOrgId) continue;
+
+    const otherId = pair.source === centerOrgId ? pair.target : pair.source;
+    const other = orgMap.get(otherId);
+    if (!other) continue;
+
+    const item: EgoConnectionItem = {
+      org: other,
+      count: pair.people.length,
+      samplePeople: pair.people.slice(0, 3).map((p) => ({
+        id: p.id,
+        slug: p.slug,
+        name: p.name,
+      })),
+    };
+
+    const otherRank = STAGE_ORDER[other.type];
+    if (otherRank < centerRank) {
+      upstream.push(item);
+    } else if (otherRank > centerRank) {
+      downstream.push(item);
+    } else if (includeSameStage) {
+      sameStage.push(item);
+    }
+  }
+
+  const sortItems = (a: EgoConnectionItem, b: EgoConnectionItem) =>
+    b.count - a.count || b.org.count - a.org.count || a.org.name.localeCompare(b.org.name, "ja");
+
+  upstream.sort(sortItems);
+  downstream.sort(sortItems);
+  sameStage.sort(sortItems);
+
+  return { center, upstream, downstream, sameStage };
 }
 
 export function pickDefaultIntersectionPair(
@@ -438,7 +586,6 @@ export function buildFlowData({
   }
 
   const strongest = ranked.slice(0, flowLimit);
-  // Keep universities in the middle column by pulling in their strongest feeder school when available.
   for (const edge of [...strongest]) {
     if (orgMap.get(edge.source)?.type !== "university") continue;
     const feeder = ranked.find((candidate) => candidate.target === edge.source);
@@ -450,7 +597,7 @@ export function buildFlowData({
   const ids = [...new Set(strongest.flatMap((e) => [e.source, e.target]))];
   const nodes: FlowNode[] = ids.map((id) => {
     const org = orgMap.get(id)!;
-    return { id, name: org.name, type: org.type };
+    return { id, slug: org.slug, name: org.name, type: org.type };
   });
   const idIndex = new Map(ids.map((id, idx) => [id, idx]));
   const links: FlowLink[] = strongest.map((e) => ({
@@ -464,7 +611,6 @@ export function buildFlowData({
     colCounts[node.type] += 1;
   }
   const maxColNodes = Math.max(colCounts.high_school, colCounts.university, colCounts.corporate_team, 1);
-  // Guarantee positive node heights in Recharts Sankey even at 120+ links.
   const nodePadding = maxColNodes > 32 ? 12 : 16;
   const minPerNodeHeight = nodePadding + 22;
   const safeHeight = Math.max(580, maxColNodes * minPerNodeHeight + 100);
@@ -478,10 +624,6 @@ export function buildFlowData({
   };
 }
 
-/**
- * Formats membership period cleanly without exposing ugly "開始年不明 — 終了年不明" placeholders.
- * Returns empty string when both dates are unknown and not ongoing.
- */
 export function formatMembershipPeriod(
   m: Pick<RelationsLabMembership, "start" | "end" | "ongoing">,
   presentLabel: string,
@@ -504,54 +646,248 @@ export function formatMembershipPeriod(
   return "";
 }
 
-export type GraphLinkEndpoint = string | { id?: string | number };
-
-export function getGraphLinkEndpointId(endpoint: GraphLinkEndpoint): string {
-  if (typeof endpoint === "object" && endpoint !== null) {
-    return endpoint.id !== undefined ? String(endpoint.id) : "";
-  }
-  return String(endpoint);
-}
-
 /**
- * Computes which nodes should display labels at default zoom so all three
- * organization types (HS / Univ / Corp) stay readable without hairball pileups.
- * Handles both raw string link endpoints and D3-mutated node object references.
+ * Determines whether two athletes sharing an organization were overlapping teammates,
+ * from non-overlapping eras, or have insufficient date info.
+ * Respects Japanese academic/fiscal year boundaries (graduating in March of year Y
+ * and entering in April of year Y does NOT count as overlapping teammates).
  */
-export function getPriorityLabelNodeIds(
-  nodes: Array<{ id: string; type: RelationsLabOrgType; count: number }>,
-  links: Array<{ source: GraphLinkEndpoint; target: GraphLinkEndpoint; count: number }>,
-  selectedId: string | null,
-  maxPerType = 6,
-): Set<string> {
-  const degree = new Map<string, number>();
-  const neighborIds = new Set<string>();
+export function computeMembershipOverlap(
+  a: Pick<RelationsLabMembership, "start" | "end" | "ongoing">,
+  b: Pick<RelationsLabMembership, "start" | "end" | "ongoing">,
+  orgType: RelationsLabOrgType,
+  nowYear = new Date().getFullYear(),
+): MembershipOverlapResult {
+  const startA = a.start;
+  const startB = b.start;
+  const endA = a.ongoing ? nowYear : a.end;
+  const endB = b.ongoing ? nowYear : b.end;
 
-  for (const link of links) {
-    const sourceId = getGraphLinkEndpointId(link.source);
-    const targetId = getGraphLinkEndpointId(link.target);
-    degree.set(sourceId, (degree.get(sourceId) ?? 0) + link.count);
-    degree.set(targetId, (degree.get(targetId) ?? 0) + link.count);
-    if (selectedId) {
-      if (sourceId === selectedId) neighborIds.add(targetId);
-      if (targetId === selectedId) neighborIds.add(sourceId);
+  // Both ongoing -> definitely current teammates
+  if (a.ongoing && b.ongoing) {
+    const overlapStart =
+      startA !== null && startB !== null ? Math.max(startA, startB) : null;
+    const overlapYears =
+      overlapStart !== null ? Math.max(1, nowYear - overlapStart + 1) : 1;
+    return {
+      kind: "teammate",
+      overlapYears,
+      overlapStart,
+      overlapEnd: nowYear,
+    };
+  }
+
+  // Confirmed disjoint intervals even if one side only has one bound
+  if (endA !== null && startB !== null && endA < startB) {
+    return { kind: "different_era", overlapYears: 0, overlapStart: null, overlapEnd: null };
+  }
+  if (endB !== null && startA !== null && endB < startA) {
+    return { kind: "different_era", overlapYears: 0, overlapStart: null, overlapEnd: null };
+  }
+
+  // Academic-year boundary: A graduates in March of year Y, B enters in April of year Y
+  if (orgType !== "corporate_team") {
+    if (endA !== null && !a.ongoing && startB !== null && endA === startB) {
+      return { kind: "different_era", overlapYears: 0, overlapStart: null, overlapEnd: null };
+    }
+    if (endB !== null && !b.ongoing && startA !== null && endB === startA) {
+      return { kind: "different_era", overlapYears: 0, overlapStart: null, overlapEnd: null };
     }
   }
 
-  const visible = new Set<string>();
-  if (selectedId) {
-    visible.add(selectedId);
-    for (const neighbor of neighborIds) visible.add(neighbor);
-    return visible;
+  // Both intervals fully bounded
+  if (startA !== null && endA !== null && startB !== null && endB !== null) {
+    const overlapStart = Math.max(startA, startB);
+    const overlapEnd = Math.min(endA, endB);
+
+    if (overlapEnd > overlapStart) {
+      return {
+        kind: "teammate",
+        overlapYears: overlapEnd - overlapStart,
+        overlapStart,
+        overlapEnd,
+      };
+    }
+
+    if (overlapEnd === overlapStart) {
+      // Single-year exact match or corporate April overlap
+      if (orgType === "corporate_team" || (startA === endA && startB === endB)) {
+        return {
+          kind: "teammate",
+          overlapYears: 1,
+          overlapStart,
+          overlapEnd,
+        };
+      }
+      return { kind: "different_era", overlapYears: 0, overlapStart: null, overlapEnd: null };
+    }
+
+    return { kind: "different_era", overlapYears: 0, overlapStart: null, overlapEnd: null };
   }
 
-  for (const type of ["high_school", "university", "corporate_team"] as const) {
-    const top = nodes
-      .filter((node) => node.type === type)
-      .sort((a, b) => (degree.get(b.id) ?? 0) - (degree.get(a.id) ?? 0) || b.count - a.count)
-      .slice(0, maxPerType);
-    for (const node of top) visible.add(node.id);
+  return { kind: "unknown_period", overlapYears: 0, overlapStart: null, overlapEnd: null };
+}
+
+function hopCost(relation: MembershipOverlapResult): number {
+  if (relation.kind === "teammate") {
+    // Strongly prefer true overlapping teammates (cost 8..10); longer overlap breaks ties
+    return 10 - Math.min(relation.overlapYears, 4) * 0.5;
+  }
+  if (relation.kind === "unknown_period") {
+    return 32;
+  }
+  return 65;
+}
+
+export type PathGraphPerson = {
+  id: string;
+  slug: string;
+  name: string;
+  memberships: RelationsLabMembership[];
+};
+
+export type PathGraphOrg = {
+  id: string;
+  slug: string;
+  name: string;
+  nameJa: string;
+  type: RelationsLabOrgType;
+};
+
+/**
+ * Weighted shortest path across athletes connected via shared organizations (2A):
+ * - Strongly prioritizes confirmed overlapping teammates over unknown-period or cross-era links.
+ * - Supports ALL athletes (including single-org leaf athletes) as start/end while only traversing
+ *   multi-org athletes (+ target) as intermediate steps for sub-5ms runtime.
+ */
+export function findWeightedAthletePath({
+  fromId,
+  toId,
+  peopleById,
+  orgMap,
+  orgMembers,
+  nowYear = new Date().getFullYear(),
+}: {
+  fromId: string;
+  toId: string;
+  peopleById: ReadonlyMap<string, PathGraphPerson>;
+  orgMap: ReadonlyMap<string, PathGraphOrg>;
+  orgMembers: ReadonlyMap<string, Array<{ personId: string; membership: RelationsLabMembership }>>;
+  nowYear?: number;
+}): {
+  found: boolean;
+  samePerson: boolean;
+  hops: WeightedPathHop[];
+  personIds: string[];
+} {
+  const fromPerson = peopleById.get(fromId);
+  const toPerson = peopleById.get(toId);
+  if (!fromPerson || !toPerson) {
+    return { found: false, samePerson: false, hops: [], personIds: [] };
+  }
+  if (fromId === toId) {
+    return { found: true, samePerson: true, hops: [], personIds: [fromId] };
   }
 
-  return visible;
+  const dist = new Map<string, number>([[fromId, 0]]);
+  const prev = new Map<
+    string,
+    { fromPersonId: string; orgId: string; relation: MembershipOverlapResult }
+  >();
+  const visited = new Set<string>();
+  // Binary min-heap for fast Dijkstra
+  const heap: Array<{ id: string; cost: number }> = [{ id: fromId, cost: 0 }];
+
+  const heapPush = (item: { id: string; cost: number }) => {
+    heap.push(item);
+    let idx = heap.length - 1;
+    while (idx > 0) {
+      const parent = (idx - 1) >> 1;
+      if (heap[parent].cost <= heap[idx].cost) break;
+      [heap[parent], heap[idx]] = [heap[idx], heap[parent]];
+      idx = parent;
+    }
+  };
+
+  const heapPop = () => {
+    const top = heap[0];
+    const last = heap.pop()!;
+    if (heap.length > 0) {
+      heap[0] = last;
+      let idx = 0;
+      while (true) {
+        const left = idx * 2 + 1;
+        const right = idx * 2 + 2;
+        let smallest = idx;
+        if (left < heap.length && heap[left].cost < heap[smallest].cost) smallest = left;
+        if (right < heap.length && heap[right].cost < heap[smallest].cost) smallest = right;
+        if (smallest === idx) break;
+        [heap[smallest], heap[idx]] = [heap[idx], heap[smallest]];
+        idx = smallest;
+      }
+    }
+    return top;
+  };
+
+  while (heap.length > 0) {
+    const current = heapPop();
+    if (visited.has(current.id)) continue;
+    visited.add(current.id);
+
+    if (current.id === toId) break;
+
+    const currentPerson = peopleById.get(current.id);
+    if (!currentPerson) continue;
+
+    for (const mU of currentPerson.memberships) {
+      const org = orgMap.get(mU.org);
+      if (!org || isGraduateSchoolOrg(org.nameJa)) continue;
+      const members = orgMembers.get(mU.org);
+      if (!members) continue;
+
+      for (const candidate of members) {
+        const nextId = candidate.personId;
+        if (nextId === current.id || visited.has(nextId)) continue;
+        // Single-org athletes can only terminate at `toId`, never act as bridges.
+        const nextPerson = peopleById.get(nextId);
+        if (!nextPerson) continue;
+        if (nextId !== toId && nextPerson.memberships.length < 2) continue;
+
+        const relation = computeMembershipOverlap(mU, candidate.membership, org.type, nowYear);
+        const nextCost = current.cost + hopCost(relation);
+        const existingCost = dist.get(nextId);
+        if (existingCost === undefined || nextCost < existingCost) {
+          dist.set(nextId, nextCost);
+          prev.set(nextId, { fromPersonId: current.id, orgId: mU.org, relation });
+          heapPush({ id: nextId, cost: nextCost });
+        }
+      }
+    }
+  }
+
+  if (!prev.has(toId)) {
+    return { found: false, samePerson: false, hops: [], personIds: [] };
+  }
+
+  const hops: WeightedPathHop[] = [];
+  const personIds: string[] = [toId];
+  let cursor = toId;
+  while (cursor !== fromId) {
+    const step = prev.get(cursor);
+    if (!step) break;
+    const org = orgMap.get(step.orgId)!;
+    hops.unshift({
+      fromPersonId: step.fromPersonId,
+      toPersonId: cursor,
+      orgId: org.id,
+      orgSlug: org.slug,
+      orgName: org.name,
+      orgType: org.type,
+      relation: step.relation,
+    });
+    personIds.unshift(step.fromPersonId);
+    cursor = step.fromPersonId;
+  }
+
+  return { found: true, samePerson: false, hops, personIds };
 }

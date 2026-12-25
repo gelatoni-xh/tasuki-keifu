@@ -91,6 +91,10 @@ export default async function PlayerRelationsPage({ params }: PlayerRelationsPag
           person.displayNameRoman,
           person.displayNameZh,
           person.displayNameEn,
+          person.slug.replace(/-/g, " "),
+          localizePersonName(person, "zh"),
+          localizePersonName(person, "en"),
+          localizePersonName(person, "ko"),
         ]
           .filter(Boolean)
           .join(" ")
