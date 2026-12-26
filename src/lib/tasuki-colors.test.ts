@@ -32,12 +32,15 @@ test("prevents cross-type hijacking between universities and high schools", () =
   assert.equal(getTasukiTheme("鹿児島城西高校").motif, "ブルー");
 
   // Affiliated high schools without dedicated rules fall back cleanly instead of inheriting university colors.
-  const toyoUshiku = getTasukiTheme("東洋大学附属牛久高校", "high_school");
-  assert.equal(toyoUshiku.motif, undefined);
-  assert.equal(toyoUshiku.primary, __TESTING__.FALLBACK_BY_TYPE.high_school.primary);
+  const chuoSuginami = getTasukiTheme("中央大学杉並高校", "high_school");
+  assert.equal(chuoSuginami.motif, undefined);
+  assert.equal(chuoSuginami.primary, __TESTING__.FALLBACK_BY_TYPE.high_school.primary);
 
   const teikyoNagaoka = getTasukiTheme("帝京長岡高校", "high_school");
   assert.equal(teikyoNagaoka.motif, undefined);
+
+  // Affiliated high schools WITH dedicated high-school rules resolve cleanly on their own rule.
+  assert.equal(getTasukiTheme("東洋大牛久高校", "high_school").motif, "鉄紺");
 
   // Kokugakuin Kugayama uses its own high-school crimson rather than Kokugakuin Univ purple.
   assert.equal(getTasukiTheme("國學院大學", "university").motif, "紫");
@@ -48,9 +51,20 @@ test("prevents cross-type hijacking between universities and high schools", () =
 });
 
 test("prevents intra-type substring collisions among similar university and corporate names", () => {
-  // Meiji University vs Meiji Gakuin University
+  // Meiji University vs Meiji Gakuin University have distinct themes
   assert.equal(getTasukiTheme("明治大学", "university").motif, "紫紺");
-  assert.equal(getTasukiTheme("明治学院大学", "university").motif, undefined);
+  assert.equal(getTasukiTheme("明治学院大学", "university").motif, "イエロー");
+
+  // National universities do not collide with similar-prefix private universities
+  assert.equal(getTasukiTheme("京都大学", "university").motif, "濃青");
+  assert.equal(getTasukiTheme("京都産業大学", "university").motif, "臙脂");
+  assert.equal(getTasukiTheme("大阪大学", "university").motif, "スカイブルー");
+  assert.equal(getTasukiTheme("大阪公立大学", "university").motif, "ゴールド");
+  assert.equal(getTasukiTheme("大阪国際大学", "university").motif, "ブルー");
+  assert.equal(getTasukiTheme("東京科学大学", "university").motif, "サイエンスブルー");
+  assert.equal(getTasukiTheme("東京工業高等専門学校", "university").motif, undefined);
+  assert.equal(getTasukiTheme("九州大学", "university").motif, "ワインレッド");
+  assert.equal(getTasukiTheme("西九州大学", "university").motif, undefined);
 
   // Josai University vs Josai International University
   assert.equal(getTasukiTheme("城西国際大学", "university").motif, undefined);
@@ -96,6 +110,10 @@ test("supports renamed corporate teams and newly added regular teams", () => {
   assert.equal(getTasukiTheme("大牟田高校", "high_school").motif, "レッド");
   assert.equal(getTasukiTheme("須磨学園高校", "high_school").motif, "ブルー");
   assert.equal(getTasukiTheme("那須拓陽高", "high_school").motif, "ライムグリーン");
+  assert.equal(getTasukiTheme("京セラ鹿児島", "corporate_team").motif, "京セラレッド");
+  assert.equal(getTasukiTheme("JP日本郵政", "corporate_team").motif, "ゆうせいレッド");
+  assert.equal(getTasukiTheme("鎮西学院高校", "high_school").motif, "ブルー");
+  assert.equal(getTasukiTheme("樹徳高校", "high_school").motif, "パープル");
 });
 
 test("every named theme has valid hex colors, readable contrast, and complete 5-locale motif labels", () => {
