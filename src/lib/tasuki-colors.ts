@@ -14,6 +14,13 @@ const MOTIF_LABELS: Record<string, Record<Exclude<Locale, "ja">, string>> = {
   オレンジ: { en: "Orange", zh: "橙色", "zh-Hant": "橘色", ko: "오렌지" },
   フラッシュオレンジ: { en: "Flash Orange", zh: "亮橙", "zh-Hant": "亮橘", ko: "플래시 오렌지" },
   ネイビー: { en: "Navy", zh: "海军蓝", "zh-Hant": "海軍藍", ko: "네이비" },
+  濃青: { en: "Deep Blue", zh: "浓青", "zh-Hant": "濃青", ko: "농청" },
+  サイエンスブルー: { en: "Science Blue", zh: "科学蓝", "zh-Hant": "科學藍", ko: "사이언스 블루" },
+  ブリック: { en: "Brick", zh: "砖红", "zh-Hant": "磚紅", ko: "브릭" },
+  ガーネット: { en: "Garnet", zh: "石榴红", "zh-Hant": "石榴紅", ko: "가넷" },
+  紅赤: { en: "Scarlet", zh: "红赤", "zh-Hant": "紅赤", ko: "홍적" },
+  京セラレッド: { en: "Kyocera Red", zh: "京瓷红", "zh-Hant": "京瓷紅", ko: "교세라 레드" },
+  ゆうせいレッド: { en: "Japan Post Red", zh: "邮政红", "zh-Hant": "郵政紅", ko: "우정 레드" },
   ファイヤーレッド: { en: "Fire Red", zh: "烈焰红", "zh-Hant": "烈焰紅", ko: "파이어 레드" },
   ライトグリーン: { en: "Light Green", zh: "浅绿", "zh-Hant": "淺綠", ko: "라이트 그린" },
   ライムグリーン: { en: "Lime Green", zh: "青柠绿", "zh-Hant": "青檸綠", ko: "라임 그린" },
@@ -79,6 +86,8 @@ export type TasukiTheme = {
 
 type NamedRule = {
   match: string[];
+  /** Exclude false-positive compound names containing a match token (e.g. 西九州大学 vs 九州大学). */
+  exclude?: string[];
   /** Restrict matching to specific organization types to prevent cross-type hijacking (e.g. 高校 matching 大学). */
   types: OrganizationType[];
   theme: TasukiTheme;
@@ -382,6 +391,197 @@ const NAMED_TASUKI_THEMES: NamedRule[] = [
     types: UNIV_TYPES,
     theme: { primary: "#005bac", secondary: "#60a5fa", onPrimary: "#ffffff", tint: "#eff6ff", motif: "ブルー" },
   },
+  {
+    match: ["京都大", "京都大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#1e3a8a", secondary: "#3b82f6", onPrimary: "#ffffff", tint: "#eff6ff", motif: "濃青" },
+  },
+  {
+    match: ["名古屋大", "名古屋大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#14532d", secondary: "#22c55e", onPrimary: "#ffffff", tint: "#f0fdf4", motif: "グリーン" },
+  },
+  {
+    match: ["大阪大", "大阪大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#0284c7", secondary: "#38bdf8", onPrimary: "#ffffff", tint: "#f0f9ff", motif: "スカイブルー" },
+  },
+  {
+    match: ["神戸大", "神戸大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#9a3412", secondary: "#ea580c", onPrimary: "#ffffff", tint: "#fff7ed", motif: "ブリック" },
+  },
+  {
+    match: ["九州大", "九州大学"],
+    exclude: ["西九州"],
+    types: UNIV_TYPES,
+    theme: { primary: "#881337", secondary: "#e11d48", onPrimary: "#ffffff", tint: "#fff1f2", motif: "ワインレッド" },
+  },
+  {
+    match: ["東北大", "東北大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#6b21a8", secondary: "#a855f7", onPrimary: "#ffffff", tint: "#faf5ff", motif: "紫" },
+  },
+  {
+    match: ["北海道大", "北海道大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#15803d", secondary: "#4ade80", onPrimary: "#ffffff", tint: "#f0fdf4", motif: "グリーン" },
+  },
+  {
+    match: ["一橋大", "一橋大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#991b1b", secondary: "#dc2626", onPrimary: "#ffffff", tint: "#fef2f2", motif: "クリムゾン" },
+  },
+  {
+    match: ["東京科学", "東京工業大", "東京工業大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#1c3177", secondary: "#3b82f6", onPrimary: "#ffffff", tint: "#eff6ff", motif: "サイエンスブルー" },
+  },
+  {
+    match: ["横浜国立"],
+    types: UNIV_TYPES,
+    theme: { primary: "#1d4ed8", secondary: "#60a5fa", onPrimary: "#ffffff", tint: "#eff6ff", motif: "ロイヤルブルー" },
+  },
+  {
+    match: ["千葉大", "千葉大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#881337", secondary: "#be123c", onPrimary: "#ffffff", tint: "#fff1f2", motif: "ガーネット" },
+  },
+  {
+    match: ["広島大", "広島大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#15803d", secondary: "#22c55e", onPrimary: "#ffffff", tint: "#f0fdf4", motif: "グリーン" },
+  },
+  {
+    match: ["大阪公立", "大阪市立"],
+    types: UNIV_TYPES,
+    theme: { primary: "#b45309", secondary: "#f59e0b", onPrimary: "#ffffff", tint: "#fffbeb", motif: "ゴールド" },
+  },
+  {
+    match: ["信州大", "信州大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#166534", secondary: "#4ade80", onPrimary: "#ffffff", tint: "#f0fdf4", motif: "グリーン" },
+  },
+  {
+    match: ["静岡大", "静岡大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#1d4ed8", secondary: "#6366f1", onPrimary: "#ffffff", tint: "#eff6ff", motif: "ブルー" },
+  },
+  {
+    match: ["埼玉大", "埼玉大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#15803d", secondary: "#86efac", onPrimary: "#ffffff", tint: "#f0fdf4", motif: "ライトグリーン" },
+  },
+  {
+    match: ["新潟大", "新潟大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#15803d", secondary: "#4ade80", onPrimary: "#ffffff", tint: "#f0fdf4", motif: "グリーン" },
+  },
+  {
+    match: ["熊本大", "熊本大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#4c1d95", secondary: "#eab308", onPrimary: "#ffffff", tint: "#f5f3ff", motif: "紫紺" },
+  },
+  {
+    match: ["鹿児島大", "鹿児島大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#b91c1c", secondary: "#0f766e", onPrimary: "#ffffff", tint: "#fef2f2", motif: "紅赤" },
+  },
+  {
+    match: ["兵庫県立"],
+    types: UNIV_TYPES,
+    theme: { primary: "#1e3a8a", secondary: "#eab308", onPrimary: "#ffffff", tint: "#eff6ff", motif: "ブルー" },
+  },
+  {
+    match: ["岐阜大", "岐阜大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#ea580c", secondary: "#18181b", onPrimary: "#ffffff", tint: "#fff7ed", motif: "オレンジ" },
+  },
+  {
+    match: ["三重大", "三重大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#15803d", secondary: "#0284c7", onPrimary: "#ffffff", tint: "#f0fdf4", motif: "グリーン" },
+  },
+  {
+    match: ["明治学院"],
+    types: UNIV_TYPES,
+    theme: { primary: "#ca8a04", secondary: "#facc15", onPrimary: "#111827", tint: "#fefce8", motif: "イエロー" },
+  },
+  {
+    match: ["龍谷"],
+    types: UNIV_TYPES,
+    theme: { primary: "#6b21a8", secondary: "#c084fc", onPrimary: "#ffffff", tint: "#faf5ff", motif: "紫" },
+  },
+  {
+    match: ["大阪体育", "大体大"],
+    types: UNIV_TYPES,
+    theme: { primary: "#1d4ed8", secondary: "#38bdf8", onPrimary: "#ffffff", tint: "#eff6ff", motif: "ブルー" },
+  },
+  {
+    match: ["中京大", "中京大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#005bac", secondary: "#dc2626", onPrimary: "#ffffff", tint: "#eff6ff", motif: "ブルー" },
+  },
+  {
+    match: ["佛教大", "佛教大学", "仏教大", "仏教大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#581c87", secondary: "#a855f7", onPrimary: "#ffffff", tint: "#faf5ff", motif: "紫" },
+  },
+  {
+    match: ["福岡大", "福岡大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#881337", secondary: "#1e3a8a", onPrimary: "#ffffff", tint: "#fff1f2", motif: "臙脂" },
+  },
+  {
+    match: ["大阪学院"],
+    types: UNIV_TYPES,
+    theme: { primary: "#0369a1", secondary: "#38bdf8", onPrimary: "#ffffff", tint: "#f0f9ff", motif: "ブルー" },
+  },
+  {
+    match: ["甲南大", "甲南大学"],
+    types: UNIV_TYPES,
+    theme: { primary: "#1e3a8a", secondary: "#60a5fa", onPrimary: "#ffffff", tint: "#eff6ff", motif: "ネイビー" },
+  },
+  {
+    match: ["びわこ学院"],
+    types: UNIV_TYPES,
+    theme: { primary: "#0284c7", secondary: "#22c55e", onPrimary: "#ffffff", tint: "#f0f9ff", motif: "ブルー" },
+  },
+  {
+    match: ["第一工科", "第一工業"],
+    types: UNIV_TYPES,
+    theme: { primary: "#0369a1", secondary: "#64748b", onPrimary: "#ffffff", tint: "#f0f9ff", motif: "ブルー" },
+  },
+  {
+    match: ["東京理科"],
+    types: UNIV_TYPES,
+    theme: { primary: "#881337", secondary: "#be123c", onPrimary: "#ffffff", tint: "#fff1f2", motif: "臙脂" },
+  },
+  {
+    match: ["摂南"],
+    types: UNIV_TYPES,
+    theme: { primary: "#ea580c", secondary: "#fb923c", onPrimary: "#ffffff", tint: "#fff7ed", motif: "オレンジ" },
+  },
+  {
+    match: ["国際武道"],
+    types: UNIV_TYPES,
+    theme: { primary: "#005bac", secondary: "#38bdf8", onPrimary: "#ffffff", tint: "#eff6ff", motif: "ブルー" },
+  },
+  {
+    match: ["東海学園"],
+    types: UNIV_TYPES,
+    theme: { primary: "#15803d", secondary: "#4ade80", onPrimary: "#ffffff", tint: "#f0fdf4", motif: "グリーン" },
+  },
+  {
+    match: ["大阪国際"],
+    types: UNIV_TYPES,
+    theme: { primary: "#0369a1", secondary: "#b45309", onPrimary: "#ffffff", tint: "#f0f9ff", motif: "ブルー" },
+  },
+  {
+    match: ["湘南工科"],
+    types: UNIV_TYPES,
+    theme: { primary: "#0284c7", secondary: "#38bdf8", onPrimary: "#ffffff", tint: "#f0f9ff", motif: "スカイブルー" },
+  },
 
   // ============================================================
   // Corporate Teams (New Year Ekiden Regulars)
@@ -621,6 +821,61 @@ const NAMED_TASUKI_THEMES: NamedRule[] = [
     types: CORP_TYPES,
     theme: { primary: "#1d4ed8", secondary: "#dc2626", onPrimary: "#ffffff", tint: "#eff6ff", motif: "ブルー" },
   },
+  {
+    match: ["日清食品"],
+    types: CORP_TYPES,
+    theme: { primary: "#dc2626", secondary: "#facc15", onPrimary: "#ffffff", tint: "#fef2f2", motif: "レッド" },
+  },
+  {
+    match: ["八千代工業"],
+    types: CORP_TYPES,
+    theme: { primary: "#15803d", secondary: "#4ade80", onPrimary: "#ffffff", tint: "#f0fdf4", motif: "グリーン" },
+  },
+  {
+    match: ["自衛隊体育学校"],
+    types: CORP_TYPES,
+    theme: { primary: "#3f6212", secondary: "#84cc16", onPrimary: "#ffffff", tint: "#f7fee7", motif: "グリーン" },
+  },
+  {
+    match: ["ラフィネ"],
+    types: CORP_TYPES,
+    theme: { primary: "#ca8a04", secondary: "#facc15", onPrimary: "#111827", tint: "#fefce8", motif: "イエロー" },
+  },
+  {
+    match: ["武田薬品"],
+    types: CORP_TYPES,
+    theme: { primary: "#db2777", secondary: "#f472b6", onPrimary: "#ffffff", tint: "#fdf2f8", motif: "ピンク" },
+  },
+  {
+    match: ["JR九州"],
+    types: CORP_TYPES,
+    theme: { primary: "#dc2626", secondary: "#111827", onPrimary: "#ffffff", tint: "#fef2f2", motif: "レッド" },
+  },
+  {
+    match: ["ホシザキ"],
+    types: CORP_TYPES,
+    theme: { primary: "#1e3a8a", secondary: "#06b6d4", onPrimary: "#ffffff", tint: "#eff6ff", motif: "ネイビー" },
+  },
+  {
+    match: ["京セラ"],
+    types: CORP_TYPES,
+    theme: { primary: "#dc2626", secondary: "#eab308", onPrimary: "#ffffff", tint: "#fef2f2", motif: "京セラレッド" },
+  },
+  {
+    match: ["日本製鉄"],
+    types: CORP_TYPES,
+    theme: { primary: "#005bac", secondary: "#38bdf8", onPrimary: "#ffffff", tint: "#eff6ff", motif: "コバルトブルー" },
+  },
+  {
+    match: ["日本郵政"],
+    types: CORP_TYPES,
+    theme: { primary: "#dc2626", secondary: "#ef4444", onPrimary: "#ffffff", tint: "#fef2f2", motif: "ゆうせいレッド" },
+  },
+  {
+    match: ["日亜化学"],
+    types: CORP_TYPES,
+    theme: { primary: "#1e40af", secondary: "#38bdf8", onPrimary: "#ffffff", tint: "#eff6ff", motif: "ブルー" },
+  },
 
   // ============================================================
   // Powerhouse High Schools (National High School Ekiden)
@@ -810,6 +1065,126 @@ const NAMED_TASUKI_THEMES: NamedRule[] = [
     types: HS_TYPES,
     theme: { primary: "#4d7c0f", secondary: "#a3e635", onPrimary: "#ffffff", tint: "#f7fee7", motif: "ライムグリーン" },
   },
+  {
+    match: ["鎮西学院"],
+    types: HS_TYPES,
+    theme: { primary: "#0369a1", secondary: "#38bdf8", onPrimary: "#ffffff", tint: "#f0f9ff", motif: "ブルー" },
+  },
+  {
+    match: ["鳥取城北"],
+    types: HS_TYPES,
+    theme: { primary: "#6d28d9", secondary: "#a78bfa", onPrimary: "#ffffff", tint: "#f5f3ff", motif: "パープル" },
+  },
+  {
+    match: ["滋賀学園"],
+    types: HS_TYPES,
+    theme: { primary: "#15803d", secondary: "#4ade80", onPrimary: "#ffffff", tint: "#f0fdf4", motif: "グリーン" },
+  },
+  {
+    match: ["関西大学北陽", "関大北陽"],
+    types: HS_TYPES,
+    theme: { primary: "#dc2626", secondary: "#15803d", onPrimary: "#ffffff", tint: "#fef2f2", motif: "レッド" },
+  },
+  {
+    match: ["遊学館"],
+    types: HS_TYPES,
+    theme: { primary: "#b45309", secondary: "#f59e0b", onPrimary: "#ffffff", tint: "#fffbeb", motif: "ゴールド" },
+  },
+  {
+    match: ["法政大学第二", "法政二"],
+    types: HS_TYPES,
+    theme: { primary: "#ea580c", secondary: "#1d4ed8", onPrimary: "#ffffff", tint: "#fff7ed", motif: "オレンジ" },
+  },
+  {
+    match: ["専修大学松戸", "専大松戸"],
+    types: HS_TYPES,
+    theme: { primary: "#15803d", secondary: "#86efac", onPrimary: "#ffffff", tint: "#f0fdf4", motif: "グリーン" },
+  },
+  {
+    match: ["北海道栄"],
+    types: HS_TYPES,
+    theme: { primary: "#1e3a8a", secondary: "#991b1b", onPrimary: "#ffffff", tint: "#eff6ff", motif: "ネイビー" },
+  },
+  {
+    match: ["美方高校", "美方高"],
+    types: HS_TYPES,
+    theme: { primary: "#1d4ed8", secondary: "#60a5fa", onPrimary: "#ffffff", tint: "#eff6ff", motif: "ブルー" },
+  },
+  {
+    match: ["東海大山形", "東海大学山形"],
+    types: HS_TYPES,
+    theme: { primary: "#0369a1", secondary: "#38bdf8", onPrimary: "#ffffff", tint: "#f0f9ff", motif: "東海ブルー" },
+  },
+  {
+    match: ["東海大相模", "東海大学付属相模"],
+    types: HS_TYPES,
+    theme: { primary: "#0369a1", secondary: "#38bdf8", onPrimary: "#ffffff", tint: "#f0f9ff", motif: "東海ブルー" },
+  },
+  {
+    match: ["東海大札幌", "東海大学付属札幌", "東海大四"],
+    types: HS_TYPES,
+    theme: { primary: "#0369a1", secondary: "#38bdf8", onPrimary: "#ffffff", tint: "#f0f9ff", motif: "東海ブルー" },
+  },
+  {
+    match: ["四日市工", "四日市工業"],
+    types: HS_TYPES,
+    theme: { primary: "#1e3a8a", secondary: "#dc2626", onPrimary: "#ffffff", tint: "#eff6ff", motif: "ネイビー" },
+  },
+  {
+    match: ["富山商", "富山商業"],
+    types: HS_TYPES,
+    theme: { primary: "#6b21a8", secondary: "#a855f7", onPrimary: "#ffffff", tint: "#faf5ff", motif: "パープル" },
+  },
+  {
+    match: ["高岡向陵"],
+    types: HS_TYPES,
+    theme: { primary: "#1e3a8a", secondary: "#38bdf8", onPrimary: "#ffffff", tint: "#eff6ff", motif: "ネイビー" },
+  },
+  {
+    match: ["樹徳"],
+    types: HS_TYPES,
+    theme: { primary: "#6d28d9", secondary: "#a78bfa", onPrimary: "#ffffff", tint: "#f5f3ff", motif: "パープル" },
+  },
+  {
+    match: ["東京農業大学第三", "東京農大三", "東農大三", "農大三"],
+    types: HS_TYPES,
+    theme: { primary: "#166534", secondary: "#4ade80", onPrimary: "#ffffff", tint: "#f0fdf4", motif: "松葉緑" },
+  },
+  {
+    match: ["東洋大牛久", "東洋大学附属牛久"],
+    types: HS_TYPES,
+    theme: { primary: "#172554", secondary: "#1e40af", onPrimary: "#ffffff", tint: "#eff6ff", motif: "鉄紺" },
+  },
+  {
+    match: ["作新学院"],
+    types: HS_TYPES,
+    theme: { primary: "#1d4ed8", secondary: "#60a5fa", onPrimary: "#ffffff", tint: "#eff6ff", motif: "ロイヤルブルー" },
+  },
+  {
+    match: ["花咲徳栄"],
+    types: HS_TYPES,
+    theme: { primary: "#dc2626", secondary: "#1e3a8a", onPrimary: "#ffffff", tint: "#fef2f2", motif: "レッド" },
+  },
+  {
+    match: ["拓殖大学第一", "拓大一", "拓大第一"],
+    types: HS_TYPES,
+    theme: { primary: "#ea580c", secondary: "#1e3a8a", onPrimary: "#ffffff", tint: "#fff7ed", motif: "オレンジ" },
+  },
+  {
+    match: ["智辯和歌山", "智弁和歌山"],
+    types: HS_TYPES,
+    theme: { primary: "#991b1b", secondary: "#f87171", onPrimary: "#ffffff", tint: "#fef2f2", motif: "臙脂" },
+  },
+  {
+    match: ["松山商", "松山商業"],
+    types: HS_TYPES,
+    theme: { primary: "#1e3a8a", secondary: "#94a3b8", onPrimary: "#ffffff", tint: "#eff6ff", motif: "ネイビー" },
+  },
+  {
+    match: ["中京大中京", "中京大学附属中京"],
+    types: HS_TYPES,
+    theme: { primary: "#005bac", secondary: "#38bdf8", onPrimary: "#ffffff", tint: "#eff6ff", motif: "ブルー" },
+  },
 ];
 
 const FALLBACK_BY_TYPE: Record<OrganizationType, TasukiTheme> = {
@@ -851,6 +1226,9 @@ export function getTasukiTheme(
   if (normalized && !normalized.includes("合同")) {
     for (const rule of NAMED_TASUKI_THEMES) {
       if (effectiveType && !rule.types.includes(effectiveType)) {
+        continue;
+      }
+      if (rule.exclude?.some((token) => normalized.includes(token))) {
         continue;
       }
       if (rule.match.some((token) => normalized.includes(token))) {
