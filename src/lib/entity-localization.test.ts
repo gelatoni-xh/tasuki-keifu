@@ -99,3 +99,16 @@ test("track event names handle divisions, consecutive stage text and heats", () 
 test("stored half-width kana can localize athlete names for Korean pages", () => {
   assert.equal(localizePersonName({ displayNameJa: "黒田朝日", displayNameKana: "ｸﾛﾀﾞ ｱｻﾋ" }, "ko"), "구로다 아사히");
 });
+
+test("localizeOrganizationName localizes New Year Ekiden katakana corporate teams and common suffixes", () => {
+  assert.equal(localizeOrganizationName({ nameJa: "マツダ" }, "zh"), "马自达 (Mazda)");
+  assert.equal(localizeOrganizationName({ nameJa: "マツダ" }, "zh-Hant"), "馬自達 (Mazda)");
+  assert.equal(localizeOrganizationName({ nameJa: "コニカミノルタ" }, "zh"), "柯尼卡美能达");
+  assert.equal(localizeOrganizationName({ nameJa: "トヨタ紡織" }, "zh"), "丰田纺织");
+  assert.equal(localizeOrganizationName({ nameJa: "ひらまつ病院" }, "zh"), "平松医院");
+  assert.equal(localizeOrganizationName({ nameJa: "クラフティア" }, "zh"), "Craftia");
+  assert.equal(localizeOrganizationName({ nameJa: "サンベルクス" }, "ko"), "선벨크스");
+  assert.equal(localizeOrganizationName({ nameJa: "東京農業大学" }, "zh"), "东京农业大学");
+  assert.equal(localizeOrganizationName({ nameJa: "富士見ランニングクラブ" }, "zh"), "富士见跑步俱乐部");
+  assert.equal(localizeOrganizationName({ nameJa: "富士見ランニングクラブ" }, "zh-Hant"), "富士見跑步俱樂部");
+});
