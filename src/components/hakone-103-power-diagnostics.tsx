@@ -318,12 +318,18 @@ export function Hakone103PowerDiagnostics({ locale, teams, seasonContext }: Prop
                 <p className="text-[11px] font-bold text-slate-500">{card.label}</p>
                 <p className="stat-num mt-1.5 font-mono text-xl font-extrabold text-[#0c1117]">{card.value}</p>
                 {card.team ? (
-                  <Link
-                    href={`/${locale}/organizations/${card.team.slug}`}
-                    className="mt-1 block truncate text-xs font-bold text-slate-700 hover:text-[#0c1117] hover:underline"
-                  >
-                    {localizeOrganizationName(card.team, locale)}
-                  </Link>
+                  card.team.slug === "kanto-student-union" || card.team.slug.startsWith("snapshot-") ? (
+                    <span className="mt-1 block truncate text-xs font-bold text-slate-700">
+                      {localizeOrganizationName(card.team, locale)}
+                    </span>
+                  ) : (
+                    <Link
+                      href={`/${locale}/organizations/${card.team.slug}`}
+                      className="mt-1 block truncate text-xs font-bold text-slate-700 hover:text-[#0c1117] hover:underline"
+                    >
+                      {localizeOrganizationName(card.team, locale)}
+                    </Link>
+                  )
                 ) : null}
               </div>
             </div>
@@ -392,13 +398,20 @@ export function Hakone103PowerDiagnostics({ locale, teams, seasonContext }: Prop
                       )}
                     </td>
                     <td className="py-2.5 pr-3">
-                      <Link
-                        href={`/${locale}/organizations/${team.slug}`}
-                        className="inline-flex items-center gap-2 font-bold text-[#0c1117] hover:underline"
-                      >
-                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: accent }} />
-                        <span>{localizeOrganizationName(team, locale)}</span>
-                      </Link>
+                      {team.slug === "kanto-student-union" || team.slug.startsWith("snapshot-") ? (
+                        <span className="inline-flex items-center gap-2 font-bold text-[#0c1117]">
+                          <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: accent }} />
+                          <span>{localizeOrganizationName(team, locale)}</span>
+                        </span>
+                      ) : (
+                        <Link
+                          href={`/${locale}/organizations/${team.slug}`}
+                          className="inline-flex items-center gap-2 font-bold text-[#0c1117] hover:underline"
+                        >
+                          <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: accent }} />
+                          <span>{localizeOrganizationName(team, locale)}</span>
+                        </Link>
+                      )}
                     </td>
                     <td className="py-2.5 pr-3">
                       <div className="flex items-center gap-1.5">

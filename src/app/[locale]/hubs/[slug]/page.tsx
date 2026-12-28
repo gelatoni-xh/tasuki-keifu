@@ -5,20 +5,25 @@ import { ArrowRight, Trophy } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { ShareBar } from "@/components/share-bar";
 import { Hakone103RosterSection } from "@/components/hakone-103-roster-section";
+import { HubLiveResultsSection } from "@/components/hub-live-results-section";
 import { NewYear71RosterSection } from "@/components/new-year-71-roster-section";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { localizeCompetitionEditionName, localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
+import { buildHubMeta } from "@/lib/hub-live-status";
 import {
   ENABLE_HAKONE_LEG_RANKINGS,
   FEATURED_COMPARE_PAIRS,
   getHakone103EntryData,
+  getHakone103LegLineupData,
   getHakone2027HubData,
+  getHakone2027LiveData,
   getNewYear71EntryData,
+  getNewYear71LegLineupData,
   getNewYearEkiden2027HubData,
+  getNewYearEkiden2027LiveData,
   HAKONE_LEG_RANKING_SLUGS,
   isSeoHubSlug,
   parseComparePair,
-  type SeoHubSlug,
 } from "@/lib/seo-hubs";
 import { buildLocalizedUrl, buildPageMetadata, getSiteEntityIds, htmlLangMap } from "@/lib/site";
 
@@ -26,105 +31,14 @@ export const revalidate = 1800;
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
-const HUB_META: Record<SeoHubSlug, Record<Locale, { title: string; description: string; h1: string; badge: string; keywords: string[] }>> = {
-  "hakone-2027": {
-    ja: {
-      title: "箱根駅伝2027（第103回）特集 | 出場校・エントリー・予想・歴代区間記録",
-      description: "2027年1月2日・3日開催の箱根駅伝2027（第103回東京箱根間往復大学駅伝競走）総合データハブ。出場校21チームのエントリー、シード10校、第103回予選会通過校、出雲・全日本最新成績、1区〜10区歴代記録を一覧で確認できます。",
-      h1: "第103回箱根駅伝 2027 総合データハブ",
-      badge: "2027年1月2日・3日 開催特集",
-      keywords: [
-        "箱根駅伝2027",
-        "第103回箱根駅伝",
-        "箱根駅伝2027 出場校",
-        "箱根駅伝2027 予想",
-        "箱根駅伝 エントリー",
-        "箱根駅伝 区間エントリー",
-        "箱根駅伝 シード校",
-        "箱根駅伝 予選会",
-        "箱根駅伝 コース",
-      ],
-    },
-    zh: {
-      title: "箱根驿传2027（第103届）专题 | 21校名单・种子校・预选赛出线校・历届纪录",
-      description: "2027年1月2-3日举办的第103届箱根驿传（箱根驿传2027）完整数据专题：汇总21支参赛大学名单、青山学院与驹泽等种子校、第103届预选赛晋级校、2026出云与全日本大学驿传战绩及1-10区历代榜单，亦适合从《强风吹拂》《我们的箱根驿传》入坑查阅真实箱根驿传资料。",
-      h1: "第103届箱根驿传 2027 综合数据枢纽",
-      badge: "2027年1月2日–3日 年度专题",
-      keywords: ["箱根驿传", "箱根驿传2027", "第103届箱根驿传", "青山学院大学", "驹泽大学", "箱根驿传种子校", "箱根驿传名单", "强风吹拂", "我们的箱根驿传"],
-    },
-    "zh-Hant": {
-      title: "箱根驛傳2027（第103屆）專題 | 21校名單・種子校・預選賽晉級校・歷屆紀錄",
-      description: "2027年1月2-3日舉辦的第103屆箱根驛傳（箱根驛傳2027）完整資料專題：彙整21支參賽大學名單、種子校、第103屆預選賽晉級校、2026出雲與全日本大學驛傳最新戰績與1-10區歷代榜單，亦適合從《強風吹拂》《我們的箱根驛傳》入坑查閱真實箱根驛傳資料。",
-      h1: "第103屆箱根驛傳 2027 綜合資料樞紐",
-      badge: "2027年1月2日–3日 年度專題",
-      keywords: ["箱根驛傳", "箱根驛傳2027", "第103屆箱根驛傳", "箱根驛傳種子校", "箱根驛傳成績", "強風吹拂", "我們的箱根驛傳"],
-    },
-    ko: {
-      title: "제103회 하코네 역전 2027 특집 데이터 허브 | 시드교・예선전 통과교・역대 우승",
-      description: "2027년 1월 2-3일 열리는 제103회 하코네 역전 종합 데이터. 시드 10개 대학, 제103회 예선전 통과 대학, 이즈모・전일본 대학 역전 최신 성적 및 구간별 역대 기록을 한눈에 확인하세요.",
-      h1: "제103회 하코네 역전 2027 종합 데이터 허브",
-      badge: "2027년 1월 2일–3일 특집",
-      keywords: ["제103회 하코네 역전", "하코네 역전 2027", "하코네 에키덴", "하코네 역전 시드"],
-    },
-    en: {
-      title: "103rd Hakone Ekiden 2027 Hub | Seeded Teams, Qualifiers & Historical Data",
-      description: "Complete data hub for the 103rd Hakone Ekiden (Jan 2–3, 2027): top 10 seeded universities, 103rd Qualifier advancers, recent Izumo & All-Japan University standings, and all-time leg rankings.",
-      h1: "103rd Hakone Ekiden 2027 Data Hub",
-      badge: "January 2–3, 2027 Special",
-      keywords: ["103rd Hakone Ekiden", "Hakone Ekiden 2027", "Hakone Ekiden teams", "Hakone Ekiden results"],
-    },
-  },
-  "new-year-ekiden-2027": {
-    ja: {
-      title: "ニューイヤー駅伝2027（第71回実業団駅伝）特集 | 全37チームエントリー・出身大学・PB",
-      description: "2027年1月1日開催のニューイヤー駅伝2027（第71回全日本実業団対抗駅伝）総合データハブ。全国6地区37チーム・440名の公式エントリー、出身大学別ランキング、上位7人平均PB比較と歴代優勝チームを一覧で確認できます。",
-      h1: "第71回ニューイヤー駅伝 2027 総合データハブ",
-      badge: "2027年1月1日（元日）9:15 スタート",
-      keywords: [
-        "ニューイヤー駅伝2027",
-        "第71回ニューイヤー駅伝",
-        "実業団駅伝",
-        "全日本実業団対抗駅伝",
-        "ニューイヤー駅伝2027 エントリー",
-        "ニューイヤー駅伝2027 コース",
-        "出身大学",
-      ],
-    },
-    zh: {
-      title: "新年驿传2027（第71届实业团驿传）专题 | 全37队官方名单・出身大学输送榜・平均PB",
-      description: "2027年1月1日举办的第71届全日本实业团对抗驿传（新年驿传2027）综合数据枢纽：汇总全国6大地区37支实业团440人官方名单、出身大学输送榜、前7人平均PB对比与历届冠军。",
-      h1: "第71届新年驿传 2027 综合数据枢纽",
-      badge: "2027年1月1日（元旦）9:15 开跑",
-      keywords: ["新年驿传2027", "第71届新年驿传", "日本实业团驿传", "新年驿传名单"],
-    },
-    "zh-Hant": {
-      title: "第71屆新年驛傳 2027 專題 | 全37隊官方名單・出身大學輸送榜・前7人平均PB",
-      description: "2027年1月1日舉辦的第71屆全日本實業團對抗驛傳（新年驛傳2027）綜合資料樞紐：彙整37隊440人官方名單、出身大學輸送榜、前7人平均PB對比與歷屆冠軍。",
-      h1: "第71屆新年驛傳 2027 綜合資料樞紐",
-      badge: "2027年1月1日（元旦）9:15 開跑",
-      keywords: ["第71屆新年驛傳", "新年驛傳2027", "實業團驛傳"],
-    },
-    ko: {
-      title: "제71회 뉴이어 역전 2027 특집 | 37개 실업팀 엔트리・출신 대학 랭킹・상위 7명 평균 PB",
-      description: "2027년 1월 1일 열리는 제71회 전일본 실업단 대항 역전(뉴이어 역전 2027) 종합 데이터 허브. 전국 6개 지역 37개 팀 440명 엔트리, 출신 대학 랭킹, 상위 7명 평균 PB를 한눈에 확인하세요.",
-      h1: "제71회 뉴이어 역전 2027 종합 데이터 허브",
-      badge: "2027년 1월 1일 9:15 스타트",
-      keywords: ["뉴이어 역전 2027", "제71회 뉴이어 역전", "일본 실업단 역전"],
-    },
-    en: {
-      title: "71st New Year Ekiden 2027 Hub | 37 Corporate Teams, University Pipeline & Top-7 Avg PB",
-      description: "Complete data hub for the 71st All-Japan Corporate Ekiden (New Year Ekiden 2027, Jan 1): 37 teams, 440 entered runners, feeder university rankings, Top-7 average PBs, and 2020–2026 champions.",
-      h1: "71st New Year Ekiden 2027 Data Hub",
-      badge: "January 1, 2027 · Gunma 7 Legs 100km",
-      keywords: ["New Year Ekiden 2027", "71st New Year Ekiden", "All-Japan Corporate Ekiden"],
-    },
-  },
-};
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
   if (!isLocale(locale) || !isSeoHubSlug(slug)) return {};
-  const meta = HUB_META[slug][locale];
+  const live =
+    slug === "hakone-2027"
+      ? await getHakone2027LiveData()
+      : await getNewYearEkiden2027LiveData();
+  const meta = buildHubMeta(slug, locale, live);
   return buildPageMetadata({
     locale,
     path: `/hubs/${slug}`,
@@ -259,7 +173,6 @@ export default async function SeoHubPage({ params }: Props) {
   const { locale, slug } = await params;
   if (!isLocale(locale) || !isSeoHubSlug(slug)) notFound();
 
-  const meta = HUB_META[slug][locale];
   const labels = getSectionLabels(locale);
   const siteEntityIds = getSiteEntityIds();
   const hubCanonicalUrl = buildLocalizedUrl(locale, `/hubs/${slug}`);
@@ -273,29 +186,32 @@ export default async function SeoHubPage({ params }: Props) {
     return Number.POSITIVE_INFINITY;
   };
 
-  const breadcrumbJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      {
-        "@type": "ListItem",
-        position: 1,
-        name: locale === "ja" ? "ホーム" : locale === "zh" ? "首页" : locale === "zh-Hant" ? "首頁" : locale === "ko" ? "홈" : "Home",
-        item: buildLocalizedUrl(locale),
-      },
-      { "@type": "ListItem", position: 2, name: meta.h1, item: buildLocalizedUrl(locale, `/hubs/${slug}`) },
-    ],
-  };
-
   if (slug === "hakone-2027") {
-    const [data, entry103] = await Promise.all([
+    const [data, entry103, live] = await Promise.all([
       getHakone2027HubData(),
       getHakone103EntryData(),
+      getHakone2027LiveData(),
     ]);
+    const legLineup = await getHakone103LegLineupData(entry103.teams);
+    const meta = buildHubMeta(slug, locale, live);
+    const breadcrumbJsonLd = {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: locale === "ja" ? "ホーム" : locale === "zh" ? "首页" : locale === "zh-Hant" ? "首頁" : locale === "ko" ? "홈" : "Home",
+          item: buildLocalizedUrl(locale),
+        },
+        { "@type": "ListItem", position: 2, name: meta.h1, item: buildLocalizedUrl(locale, `/hubs/${slug}`) },
+      ],
+    };
     const lastChampion = data.seededTeams[0]?.organization;
     const lastChampName = lastChampion ? localizeOrganizationName(lastChampion, locale) : "";
-    const answerSummary =
-      locale === "zh"
+    const answerSummary = live.hasLiveResults
+      ? meta.description
+      : locale === "zh"
         ? `第103届箱根驿传将于 2027年1月2日–3日 举行。上届（第102届）冠军为 ${lastChampName}，前10名自动获得种子席位，其余正赛席位由第103届箱根预选赛决出。本页实时汇总种子校、预选赛晋级校、出云与全日本大学驿传最新排名及历届1–10区纪录。`
         : locale === "zh-Hant"
           ? `第103屆箱根驛傳將於 2027年1月2日–3日 舉行。上屆（第102屆）冠軍為 ${lastChampName}，前10名自動獲得種子席位。本頁即時彙整種子校、預選賽晉級校、出雲與全日本大學驛傳最新排名及歷屆1–10區紀錄。`
@@ -346,9 +262,15 @@ export default async function SeoHubPage({ params }: Props) {
       return picked;
     })();
 
-    const hakoneDateModified = [data.latestHakone, data.qualifier103, data.izumo38, data.allJapan58]
+    const hakoneDateModified = [
+      data.latestHakone,
+      data.qualifier103,
+      data.izumo38,
+      data.allJapan58,
+    ]
       .filter((ed): ed is NonNullable<typeof ed> => Boolean(ed && "updatedAt" in ed && ed.updatedAt))
       .map((ed) => (ed as { updatedAt: Date }).updatedAt.getTime())
+      .concat(live.latestUpdatedAt ? [new Date(live.latestUpdatedAt).getTime()] : [])
       .reduce((max, t) => Math.max(max, t), 0);
 
     const hakoneEventJsonLd = {
@@ -361,7 +283,10 @@ export default async function SeoHubPage({ params }: Props) {
       sport: "Ekiden",
       startDate: "2027-01-02T08:00:00+09:00",
       endDate: "2027-01-03T14:00:00+09:00",
-      eventStatus: "https://schema.org/EventScheduled",
+      eventStatus:
+        live.phase === "final"
+          ? "https://schema.org/EventCompleted"
+          : "https://schema.org/EventScheduled",
       location: {
         "@type": "Place",
         name: locale === "ja" ? "東京・大手町〜箱根・芦ノ湖" : "Otemachi, Tokyo – Lake Ashi, Hakone",
@@ -419,6 +344,10 @@ export default async function SeoHubPage({ params }: Props) {
             </div>
           </section>
 
+          {live.hasLiveResults ? (
+            <HubLiveResultsSection locale={locale} slug="hakone-2027" live={live} />
+          ) : null}
+
           <Hakone103RosterSection
             locale={locale}
             totalRunners={entry103.totalRunners}
@@ -427,6 +356,7 @@ export default async function SeoHubPage({ params }: Props) {
             teams={entry103.teams}
             highSchoolPipelines={entry103.highSchoolPipelines}
             seasonContext={seasonContext}
+            legLineup={legLineup}
           />
 
           {featuredFreshmen.length > 0 ? (
@@ -634,17 +564,36 @@ export default async function SeoHubPage({ params }: Props) {
   }
 
   if (slug === "new-year-ekiden-2027") {
-    const nyData = await getNewYearEkiden2027HubData();
+    const [nyData, live] = await Promise.all([
+      getNewYearEkiden2027HubData(),
+      getNewYearEkiden2027LiveData(),
+    ]);
+    const meta = buildHubMeta(slug, locale, live);
+    const breadcrumbJsonLd = {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: locale === "ja" ? "ホーム" : locale === "zh" ? "首页" : locale === "zh-Hant" ? "首頁" : locale === "ko" ? "홈" : "Home",
+          item: buildLocalizedUrl(locale),
+        },
+        { "@type": "ListItem", position: 2, name: meta.h1, item: buildLocalizedUrl(locale, `/hubs/${slug}`) },
+      ],
+    };
     const lastYearRankBySlug: Record<string, number> = {};
     for (const row of nyData.latestEdition?.teamCompetitionResults ?? []) {
       if (row.finalRank && row.organization) lastYearRankBySlug[row.organization.slug] = row.finalRank;
     }
     const entry71 = await getNewYear71EntryData(lastYearRankBySlug);
+    const legLineup = await getNewYear71LegLineupData(entry71.teams);
     const defendingChamp = nyData.top8Teams[0]?.organization;
     const champName = defendingChamp ? localizeOrganizationName(defendingChamp, locale) : "";
 
-    const nySummary =
-      locale === "zh"
+    const nySummary = live.hasLiveResults
+      ? meta.description
+      : locale === "zh"
         ? `第71届全日本实业团对抗驿传（新年驿传2027）将于 2027年1月1日（元旦）9:15 在群马县发枪（全7区 100.0km），全国6大地区预选突围的37支实业团・440名选手出战。上届（第70届）冠军为 ${champName}。本届起首次引入前10名「种子权」新规，外援国际区间改为4区或6区二选一。`
         : locale === "zh-Hant"
           ? `第71屆全日本實業團對抗驛傳（新年驛傳2027）將於 2027年1月1日（元旦）9:15 在群馬縣開跑（全7區 100.0km），全國6大地區37支實業團出戰。上屆冠軍為 ${champName}，本屆起首次導入前10名「種子權」與4/6區外援區間選擇制。`
@@ -676,9 +625,13 @@ export default async function SeoHubPage({ params }: Props) {
               ? "New Year Ekiden Recent Champions (2020–2026)"
               : "ニューイヤー駅伝 歴代上位3チーム（2020〜2026）";
 
-    const nyDateModified = nyData.latestEdition && "updatedAt" in nyData.latestEdition && nyData.latestEdition.updatedAt
-      ? (nyData.latestEdition as { updatedAt: Date }).updatedAt.toISOString()
-      : undefined;
+    const nyDateModifiedMs = Math.max(
+      nyData.latestEdition && "updatedAt" in nyData.latestEdition && nyData.latestEdition.updatedAt
+        ? (nyData.latestEdition as { updatedAt: Date }).updatedAt.getTime()
+        : 0,
+      live.latestUpdatedAt ? new Date(live.latestUpdatedAt).getTime() : 0,
+    );
+    const nyDateModified = nyDateModifiedMs > 0 ? new Date(nyDateModifiedMs).toISOString() : undefined;
 
     const nyEventJsonLd = {
       "@context": "https://schema.org",
@@ -690,7 +643,10 @@ export default async function SeoHubPage({ params }: Props) {
       sport: "Ekiden",
       startDate: "2027-01-01T09:15:00+09:00",
       endDate: "2027-01-01T14:30:00+09:00",
-      eventStatus: "https://schema.org/EventScheduled",
+      eventStatus:
+        live.phase === "final"
+          ? "https://schema.org/EventCompleted"
+          : "https://schema.org/EventScheduled",
       location: {
         "@type": "Place",
         name: locale === "ja" ? "群馬県庁前発着（全7区間・100.0km）" : "Gunma Prefectural Office, Maebashi, Japan (7 legs, 100.0 km)",
@@ -736,6 +692,10 @@ export default async function SeoHubPage({ params }: Props) {
           </div>
         </section>
 
+        {live.hasLiveResults ? (
+          <HubLiveResultsSection locale={locale} slug="new-year-ekiden-2027" live={live} />
+        ) : null}
+
         <NewYear71RosterSection
           locale={locale}
           totalRunners={entry71.totalRunners}
@@ -743,6 +703,7 @@ export default async function SeoHubPage({ params }: Props) {
           totalUniversities={entry71.totalUniversities}
           teams={entry71.teams}
           universityPipelines={entry71.universityPipelines}
+          legLineup={legLineup}
         />
 
         <div className="grid gap-6 lg:grid-cols-2">

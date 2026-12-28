@@ -1,6 +1,20 @@
 import type { EventDiscipline } from "@prisma/client";
 import { getScopeVersion } from "@/lib/cache-invalidation";
+import { isEntryOnlyRaceSlug, isLegEntryRaceSlug, parseLegEntryRow } from "@/lib/entry-races";
 import { buildHakoneLegRankingWhere } from "@/lib/hakone-leg-rankings";
+import {
+  determineHubLivePhase,
+  reconcileLegLineup,
+  type EkidenLegLineupData,
+  type EkidenLineupRunner,
+  type HubLiveData,
+  type HubLiveLegRunnerRow,
+  type HubLiveLegSummary,
+  type HubLiveStandingRow,
+  type HubLocalizedOrg,
+  type RawLegEntryAssignment,
+  type RawLiveLegRun,
+} from "@/lib/hub-live-status";
 import { getUniversityMembership, inferCurrentUniversityGrade } from "@/lib/membership";
 import {
   inferNewYear71Region,
@@ -12,6 +26,7 @@ import { prisma } from "@/lib/prisma";
 import { getCachedValue } from "@/lib/server-cache";
 
 const HUB_CACHE_TTL_MS = 1000 * 60 * 15;
+const LIVE_HUB_CACHE_TTL_MS = 1000 * 60 * 3;
 
 /**
  * Public rankings feature flags:
@@ -203,8 +218,16 @@ export async function getHakone2027HubData() {
       }),
     ]);
 
-    const latestHakone = hakoneEditions[0] ?? null;
-    const seededTeams = latestHakone?.teamCompetitionResults.slice(0, 10) ?? [];
+    // Always pin seeded teams / previous-edition rank to the 102nd edition (< 103)
+    // so flipping hakone-ekiden-103 to isListed=true during race day never blanks
+    // or shifts the "Seeded Top 10" and "Last Year Rank" tables.
+    const previousHakone =
+      hakoneEditions.find(
+        (ed) => ed.slug === "hakone-ekiden-102" || (ed.editionNumber !== null && ed.editionNumber < 103),
+      ) ?? null;
+    const historyEditions = hakoneEditions.filter((ed) => ed.teamCompetitionResults.length > 0);
+    const latestHakone = previousHakone;
+    const seededTeams = previousHakone?.teamCompetitionResults.slice(0, 10) ?? [];
     const qualifiedTeams = qualifier103?.teamCompetitionResults.slice(0, 10) ?? [];
     const compareSlugs = Array.from(
       new Set(
@@ -220,7 +243,7 @@ export async function getHakone2027HubData() {
     });
 
     return {
-      hakoneEditions,
+      hakoneEditions: historyEditions,
       latestHakone,
       seededTeams,
       qualifier103,
@@ -527,6 +550,7 @@ export type Hakone103TeamEntry = {
   nameEn: string | null;
   type: string;
   orderIndex: number;
+  hasOrgPage?: boolean;
   runners: Hakone103EntryRunner[];
 };
 
@@ -606,7 +630,7 @@ export async function getHakone103EntryData() {
     >();
 
     for (const row of rows) {
-      const team = row.organization;
+      const team = resolveEntryTeamOrg(row.organization, row.organizationNameSnapshot);
       if (!team) continue;
 
       const highSchoolMembership = row.person.memberships.find((m) => m.organization.type === "high_school");
@@ -678,6 +702,7 @@ export async function getHakone103EntryData() {
           nameEn: team.nameEn,
           type: team.type,
           orderIndex: orderIdx >= 0 ? orderIdx : 99,
+          hasOrgPage: team.hasOrgPage,
           runners: [],
         };
         teamMap.set(team.slug, teamEntry);
@@ -795,11 +820,18 @@ export async function getNewYearEkiden2027HubData() {
       take: 10,
     });
 
-    const latestEdition = editions[0] ?? null;
-    const top8Teams = latestEdition?.teamCompetitionResults.slice(0, 8) ?? [];
+    // Always pin "Previous Edition (70th)" Top 8 & last-year rank map to < 71
+    // so flipping new-year-ekiden-71 to isListed=true on Jan 1 never shifts them.
+    const previousEdition =
+      editions.find(
+        (ed) => ed.slug === "new-year-ekiden-70" || (ed.editionNumber !== null && ed.editionNumber < 71),
+      ) ?? null;
+    const historyEditions = editions.filter((ed) => ed.teamCompetitionResults.length > 0);
+    const latestEdition = previousEdition;
+    const top8Teams = previousEdition?.teamCompetitionResults.slice(0, 8) ?? [];
 
     return {
-      editions,
+      editions: historyEditions,
       latestEdition,
       top8Teams,
     };
@@ -846,13 +878,13 @@ export async function getNewYear71EntryData(lastYearRankBySlug: Record<string, n
     >();
 
     for (const row of rows) {
-      const team = row.organization;
+      const team = resolveEntryTeamOrg(row.organization, row.organizationNameSnapshot);
       if (!team) continue;
 
       const univMembership = row.person.memberships.find((m) => m.organization.type === "university");
       const hsMembership = row.person.memberships.find((m) => m.organization.type === "high_school");
       const corpMembership = row.person.memberships.find(
-        (m) => m.organization.id === team.id || m.organization.type === "corporate_team",
+        (m) => m.organization.slug === team.slug || m.organization.type === "corporate_team",
       );
 
       const isRookie =
@@ -1016,5 +1048,659 @@ export async function getNewYear71EntryData(lastYearRankBySlug: Record<string, n
       teams,
       universityPipelines: universityPipelines.slice(0, 20),
     };
+  });
+}
+
+type ResolvedEntryOrg = {
+  slug: string;
+  nameJa: string;
+  nameKana: string | null;
+  nameRoman: string | null;
+  nameZh: string | null;
+  nameEn: string | null;
+  type: string;
+  hasOrgPage: boolean;
+};
+
+function resolveEntryTeamOrg(
+  organization: {
+    slug: string;
+    nameJa: string;
+    nameKana: string | null;
+    nameRoman: string | null;
+    nameZh: string | null;
+    nameEn: string | null;
+    type: string;
+  } | null,
+  snapshot: string | null | undefined,
+): ResolvedEntryOrg | null {
+  if (organization) {
+    return {
+      slug: organization.slug,
+      nameJa: organization.nameJa,
+      nameKana: organization.nameKana,
+      nameRoman: organization.nameRoman,
+      nameZh: organization.nameZh,
+      nameEn: organization.nameEn,
+      type: organization.type,
+      hasOrgPage: true,
+    };
+  }
+  const normalizedSnapshot = snapshot?.trim() ?? "";
+  if (!normalizedSnapshot) return null;
+  if (normalizedSnapshot.includes("関東学生連合") || normalizedSnapshot.includes("関東学連選抜")) {
+    return {
+      slug: "kanto-student-union",
+      nameJa: "関東学生連合",
+      nameKana: "かんとうがくせいれんごう",
+      nameRoman: "Kanto Student Union",
+      nameZh: "关东学生联合",
+      nameEn: "Kanto Student Union",
+      type: "student_union_select",
+      hasOrgPage: false,
+    };
+  }
+  const slug = `snapshot-${Buffer.from(normalizedSnapshot).toString("hex").slice(0, 16)}`;
+  return {
+    slug,
+    nameJa: normalizedSnapshot,
+    nameKana: null,
+    nameRoman: null,
+    nameZh: null,
+    nameEn: null,
+    type: "unknown",
+    hasOrgPage: false,
+  };
+}
+
+function isCompletedRaceResult(row: {
+  mark: string | null;
+  markMillis: number | null;
+  rank: number | null;
+  notes: string | null;
+}): boolean {
+  if (row.mark && row.mark.trim().length > 0) return true;
+  if (typeof row.markMillis === "number" && row.markMillis > 0) return true;
+  if (typeof row.rank === "number" && row.rank > 0) return true;
+  return false;
+}
+
+function toHubLocalizedOrg(org: ResolvedEntryOrg | null): HubLocalizedOrg | null {
+  if (!org) return null;
+  return {
+    slug: org.slug,
+    nameJa: org.nameJa,
+    nameKana: org.nameKana,
+    nameRoman: org.nameRoman,
+    nameZh: org.nameZh,
+    nameEn: org.nameEn,
+    type: org.type,
+    hasOrgPage: org.hasOrgPage,
+  };
+}
+
+function emptyLiveData(editionSlug: string, totalLegs: number): HubLiveData {
+  return {
+    editionSlug,
+    totalLegs,
+    isEditionListed: false,
+    phase: "pre",
+    hasLiveResults: false,
+    hasLegEntry: false,
+    legEntryCount: 0,
+    raceDayChangeCount: 0,
+    totalLegResults: 0,
+    completedLegs: [],
+    latestLeg: null,
+    latestSnapshotLeg: null,
+    hasOuroComplete: false,
+    hasFukuroComplete: false,
+    latestUpdatedAt: null,
+    standings: [],
+    legs: [],
+  };
+}
+
+async function getEkiden2027LiveBundle(editionSlug: string, totalLegs: number) {
+  const scopeVersion = await getScopeVersion("competition-detail");
+  return getCachedValue(
+    `seo-hub:live-bundle:${editionSlug}:v1:${scopeVersion}`,
+    LIVE_HUB_CACHE_TTL_MS,
+    async () => {
+      const edition = await prisma.competitionEdition.findUnique({
+        where: { slug: editionSlug },
+        select: {
+          id: true,
+          slug: true,
+          isListed: true,
+          updatedAt: true,
+          races: {
+            select: {
+              id: true,
+              slug: true,
+              name: true,
+              leg: true,
+              distanceMeters: true,
+              updatedAt: true,
+              raceResults: {
+                select: {
+                  id: true,
+                  personId: true,
+                  rank: true,
+                  mark: true,
+                  markMillis: true,
+                  gradeAtRace: true,
+                  notes: true,
+                  isEntry: true,
+                  isStarter: true,
+                  isRaceDayChange: true,
+                  updatedAt: true,
+                  organizationNameSnapshot: true,
+                  organization: {
+                    select: {
+                      slug: true,
+                      nameJa: true,
+                      nameKana: true,
+                      nameRoman: true,
+                      nameZh: true,
+                      nameEn: true,
+                      type: true,
+                    },
+                  },
+                  person: {
+                    select: {
+                      id: true,
+                      slug: true,
+                      displayNameJa: true,
+                      displayNameKana: true,
+                      displayNameRoman: true,
+                      displayNameZh: true,
+                      displayNameEn: true,
+                      memberships: {
+                        include: {
+                          organization: true,
+                        },
+                      },
+                      personalBests: {
+                        where: { discipline: { in: ["m5000", "m10000", "half_marathon"] } },
+                        orderBy: { markMillis: "asc" },
+                        select: { discipline: true, mark: true },
+                      },
+                    },
+                  },
+                },
+                orderBy: [{ rank: "asc" }, { markMillis: "asc" }, { id: "asc" }],
+              },
+            },
+            orderBy: [{ leg: "asc" }, { slug: "asc" }],
+          },
+          teamCompetitionResults: {
+            include: {
+              organization: {
+                select: {
+                  slug: true,
+                  nameJa: true,
+                  nameKana: true,
+                  nameRoman: true,
+                  nameZh: true,
+                  nameEn: true,
+                  type: true,
+                },
+              },
+              legSnapshots: {
+                orderBy: { leg: "asc" },
+              },
+            },
+            orderBy: [{ finalRank: "asc" }, { finalMarkMillis: "asc" }],
+          },
+        },
+      });
+
+      if (!edition) {
+        return {
+          live: emptyLiveData(editionSlug, totalLegs),
+          legEntryAssignments: [] as RawLegEntryAssignment[],
+          liveLegRuns: [] as RawLiveLegRun[],
+        };
+      }
+
+      const legEntryAssignments: RawLegEntryAssignment[] = [];
+      const liveLegRuns: RawLiveLegRun[] = [];
+      const legs: HubLiveLegSummary[] = [];
+      let totalLegResults = 0;
+      let latestUpdatedMs = 0;
+
+      const touchTimestamp = (d: Date | null | undefined) => {
+        if (!d) return;
+        const ms = d.getTime();
+        if (ms > latestUpdatedMs) latestUpdatedMs = ms;
+      };
+
+      const buildLineupRunner = (
+        row: (typeof edition.races)[number]["raceResults"][number],
+        teamSlug: string,
+      ): EkidenLineupRunner => {
+        const pbByDisc = new Map<string, string>();
+        for (const pb of row.person.personalBests) {
+          if (!pbByDisc.has(pb.discipline) && pb.mark) {
+            pbByDisc.set(pb.discipline, pb.mark);
+          }
+        }
+        const uniMembership = getUniversityMembership(row.person.memberships);
+        const grade = row.gradeAtRace ?? (uniMembership ? inferCurrentUniversityGrade(uniMembership) : null);
+        const hsOrg = row.person.memberships.find((m) => m.organization.type === "high_school")?.organization;
+        const univOrg = row.person.memberships.find((m) => m.organization.type === "university")?.organization;
+        const secondaryOrg = editionSlug.startsWith("hakone-") ? hsOrg : univOrg;
+        const isHakoneUnion = teamSlug === "kanto-student-union";
+
+        return {
+          personId: row.person.id,
+          slug: row.person.slug,
+          nameJa: row.person.displayNameJa,
+          nameZh: row.person.displayNameZh,
+          nameEn: row.person.displayNameEn ?? row.person.displayNameRoman,
+          displayNameKana: row.person.displayNameKana,
+          grade,
+          isCaptain: Boolean(row.notes?.includes("主将") || row.notes?.includes("キャプテン")),
+          isRookie: Boolean(row.notes?.includes("新人") || row.notes?.includes("ルーキー")),
+          pb5000: pbByDisc.get("m5000") ?? null,
+          pb10000: pbByDisc.get("m10000") ?? null,
+          pbHalf: pbByDisc.get("half_marathon") ?? null,
+          secondarySchoolLabel: secondaryOrg
+            ? {
+                slug: secondaryOrg.slug,
+                nameJa: secondaryOrg.nameJa,
+                nameKana: secondaryOrg.nameKana,
+                nameRoman: secondaryOrg.nameRoman,
+                nameZh: secondaryOrg.nameZh,
+                nameEn: secondaryOrg.nameEn,
+                type: secondaryOrg.type,
+                hasOrgPage: true,
+              }
+            : null,
+          realUniversity:
+            isHakoneUnion && univOrg
+              ? {
+                  slug: univOrg.slug,
+                  nameJa: univOrg.nameJa,
+                  nameKana: univOrg.nameKana,
+                  nameRoman: univOrg.nameRoman,
+                  nameZh: univOrg.nameZh,
+                  nameEn: univOrg.nameEn,
+                  type: univOrg.type,
+                  hasOrgPage: true,
+                }
+              : null,
+        };
+      };
+
+      for (const race of edition.races) {
+        // 1. Leg-entry / reserve-entry races
+        if (isLegEntryRaceSlug(editionSlug, race.slug)) {
+          for (const row of race.raceResults) {
+            const team = resolveEntryTeamOrg(row.organization, row.organizationNameSnapshot);
+            if (!team) continue;
+            touchTimestamp(row.updatedAt);
+            const parsed = parseLegEntryRow({
+              editionSlug,
+              raceSlug: race.slug,
+              raceLeg: race.leg,
+              rank: row.rank,
+              isRaceDayChange: row.isRaceDayChange,
+              notes: row.notes,
+              maxLeg: totalLegs,
+            });
+            legEntryAssignments.push({
+              teamSlug: team.slug,
+              team: toHubLocalizedOrg(team)!,
+              runner: buildLineupRunner(row, team.slug),
+              assignedLeg: parsed.assignedLeg,
+              isRaceDayChange: parsed.isRaceDayChange,
+              isReplacedOut: parsed.isReplacedOut,
+              replacedFromLeg: parsed.replacedFromLeg,
+              replacedRunnerNote: parsed.replacedRunnerNote,
+              notes: row.notes,
+            });
+          }
+          continue;
+        }
+
+        // 2. Ignore other entry-only races (such as *-team-entry)
+        if (isEntryOnlyRaceSlug(race.slug)) continue;
+
+        // 3. Actual ekiden leg results (leg 1..totalLegs)
+        if (typeof race.leg !== "number" || race.leg < 1 || race.leg > totalLegs) continue;
+        const completedRows = race.raceResults.filter(isCompletedRaceResult);
+        if (completedRows.length === 0) continue;
+
+        touchTimestamp(race.updatedAt);
+        totalLegResults += completedRows.length;
+
+        const mappedResults: HubLiveLegRunnerRow[] = completedRows.map((row) => {
+          touchTimestamp(row.updatedAt);
+          const resolvedOrg = resolveEntryTeamOrg(row.organization, row.organizationNameSnapshot);
+          const isRaceDayChange = Boolean(
+            row.isRaceDayChange ||
+              /(?:当日変更|区間変更|変更\s*IN)/iu.test(row.notes ?? ""),
+          );
+
+          if (resolvedOrg) {
+            liveLegRuns.push({
+              teamSlug: resolvedOrg.slug,
+              team: toHubLocalizedOrg(resolvedOrg)!,
+              leg: race.leg!,
+              runner: buildLineupRunner(row, resolvedOrg.slug),
+              mark: row.mark,
+              rank: row.rank,
+              isRaceDayChange,
+              notes: row.notes,
+            });
+          }
+
+          return {
+            id: row.id,
+            rank: row.rank,
+            mark: row.mark,
+            markMillis: row.markMillis,
+            notes: row.notes,
+            isRaceDayChange,
+            person: {
+              personId: row.person.id,
+              slug: row.person.slug,
+              nameJa: row.person.displayNameJa,
+              nameZh: row.person.displayNameZh,
+              nameEn: row.person.displayNameEn ?? row.person.displayNameRoman,
+              displayNameKana: row.person.displayNameKana,
+            },
+            organization: toHubLocalizedOrg(resolvedOrg),
+            organizationNameSnapshot: row.organizationNameSnapshot,
+          };
+        });
+
+        const winner =
+          mappedResults.find((r) => r.notes?.includes("区間賞")) ??
+          mappedResults.find((r) => r.rank === 1) ??
+          mappedResults[0] ??
+          null;
+
+        legs.push({
+          leg: race.leg,
+          raceSlug: race.slug,
+          raceName: race.name,
+          distanceMeters: race.distanceMeters,
+          runnerCount: mappedResults.length,
+          winner,
+          results: mappedResults,
+        });
+      }
+
+      legs.sort((a, b) => a.leg - b.leg);
+      const completedLegs = legs.map((l) => l.leg);
+      const latestLeg = completedLegs.length > 0 ? completedLegs[completedLegs.length - 1]! : null;
+
+      // Determine standings:
+      // 1) Official final TeamCompetitionResult if ranked rows exist
+      // 2) Latest TeamCompetitionLegSnapshot across teams
+      // 3) Fallback to latest leg's results when snapshots haven't been imported yet
+      let standings: HubLiveStandingRow[] = [];
+      let latestSnapshotLeg: number | null = null;
+      let hasFinalChampion = false;
+
+      const finalTeamRows = edition.teamCompetitionResults.filter(
+        (t) => t.finalRank !== null || (t.finalMark && t.finalMark.trim().length > 0),
+      );
+
+      for (const teamRow of edition.teamCompetitionResults) {
+        touchTimestamp(teamRow.updatedAt);
+        for (const snap of teamRow.legSnapshots) {
+          touchTimestamp(snap.updatedAt);
+          if (latestSnapshotLeg === null || snap.leg > latestSnapshotLeg) {
+            latestSnapshotLeg = snap.leg;
+          }
+        }
+      }
+
+      const hasFullFinalRanks =
+        completedLegs.length >= totalLegs &&
+        finalTeamRows.some((t) => t.finalRank === 1);
+
+      if (hasFullFinalRanks) {
+        hasFinalChampion = true;
+        standings = finalTeamRows
+          .sort(
+            (a, b) =>
+              (a.finalRank ?? 999) - (b.finalRank ?? 999) ||
+              (a.finalMarkMillis ?? Number.MAX_SAFE_INTEGER) -
+                (b.finalMarkMillis ?? Number.MAX_SAFE_INTEGER),
+          )
+          .map((row) => {
+            const resolved = resolveEntryTeamOrg(row.organization, row.teamNameSnapshot);
+            return {
+              key: row.id,
+              rank: row.finalRank,
+              cumulativeMark: row.finalMark,
+              gapFromLeader: null,
+              notes: row.notes,
+              organization: toHubLocalizedOrg(resolved),
+              teamNameSnapshot: row.teamNameSnapshot,
+              isFinalRank: true,
+            };
+          });
+      } else if (latestSnapshotLeg !== null) {
+        const snapshotRows = edition.teamCompetitionResults
+          .map((teamRow) => {
+            const snap = teamRow.legSnapshots.find((s) => s.leg === latestSnapshotLeg);
+            if (!snap) return null;
+            return { teamRow, snap };
+          })
+          .filter((item): item is NonNullable<typeof item> => Boolean(item))
+          .sort(
+            (a, b) =>
+              (a.snap.cumulativeRank ?? 999) - (b.snap.cumulativeRank ?? 999) ||
+              (a.snap.cumulativeMarkMillis ?? Number.MAX_SAFE_INTEGER) -
+                (b.snap.cumulativeMarkMillis ?? Number.MAX_SAFE_INTEGER),
+          );
+
+        standings = snapshotRows.map(({ teamRow, snap }) => {
+          const resolved = resolveEntryTeamOrg(teamRow.organization, teamRow.teamNameSnapshot);
+          return {
+            key: `${teamRow.id}-leg-${snap.leg}`,
+            rank: snap.cumulativeRank,
+            cumulativeMark: snap.cumulativeMark,
+            gapFromLeader: snap.gapFromLeader,
+            notes: snap.notes ?? teamRow.notes,
+            organization: toHubLocalizedOrg(resolved),
+            teamNameSnapshot: teamRow.teamNameSnapshot,
+            isFinalRank: false,
+          };
+        });
+      } else if (finalTeamRows.length > 0) {
+        standings = finalTeamRows.map((row) => {
+          const resolved = resolveEntryTeamOrg(row.organization, row.teamNameSnapshot);
+          return {
+            key: row.id,
+            rank: row.finalRank,
+            cumulativeMark: row.finalMark,
+            gapFromLeader: null,
+            notes: row.notes,
+            organization: toHubLocalizedOrg(resolved),
+            teamNameSnapshot: row.teamNameSnapshot,
+            isFinalRank: true,
+          };
+        });
+      } else if (legs.length === 1 && legs[0]!.leg === 1) {
+        standings = legs[0]!.results.map((r) => ({
+          key: `leg1-${r.id}`,
+          rank: r.rank,
+          cumulativeMark: r.mark,
+          gapFromLeader: null,
+          notes: r.notes,
+          organization: r.organization,
+          teamNameSnapshot: r.organizationNameSnapshot,
+          isFinalRank: false,
+        }));
+      }
+
+      const phase = determineHubLivePhase({
+        totalLegs,
+        completedLegs,
+        hasFinalChampion,
+      });
+
+      const legEntryStarterCount = legEntryAssignments.filter((a) => a.assignedLeg !== null).length;
+      const raceDayChangeCount =
+        legEntryAssignments.filter((a) => a.isRaceDayChange).length +
+        liveLegRuns.filter((r) => r.isRaceDayChange).length;
+
+      const live: HubLiveData = {
+        editionSlug,
+        totalLegs,
+        isEditionListed: edition.isListed,
+        phase,
+        hasLiveResults: completedLegs.length > 0,
+        hasLegEntry: legEntryStarterCount > 0 || legEntryAssignments.length > 0,
+        legEntryCount: legEntryStarterCount,
+        raceDayChangeCount,
+        totalLegResults,
+        completedLegs,
+        latestLeg,
+        latestSnapshotLeg,
+        hasOuroComplete: totalLegs === 10 && completedLegs.includes(5),
+        hasFukuroComplete: totalLegs === 10 && completedLegs.includes(10),
+        latestUpdatedAt: latestUpdatedMs > 0 ? new Date(latestUpdatedMs).toISOString() : null,
+        standings,
+        legs,
+      };
+
+      return {
+        live,
+        legEntryAssignments,
+        liveLegRuns,
+      };
+    },
+  );
+}
+
+export async function getHakone2027LiveData(): Promise<HubLiveData> {
+  const bundle = await getEkiden2027LiveBundle("hakone-ekiden-103", 10);
+  return bundle.live;
+}
+
+export async function getNewYearEkiden2027LiveData(): Promise<HubLiveData> {
+  const bundle = await getEkiden2027LiveBundle("new-year-ekiden-71", 7);
+  return bundle.live;
+}
+
+export async function getHakone103LegLineupData(
+  entryTeams: Hakone103TeamEntry[],
+): Promise<EkidenLegLineupData> {
+  const bundle = await getEkiden2027LiveBundle("hakone-ekiden-103", 10);
+  return reconcileLegLineup({
+    totalLegs: 10,
+    baseTeams: entryTeams.map((t) => ({
+      team: {
+        slug: t.slug,
+        nameJa: t.nameJa,
+        nameKana: t.nameKana,
+        nameRoman: t.nameRoman,
+        nameZh: t.nameZh,
+        nameEn: t.nameEn,
+        type: t.type,
+        hasOrgPage: t.hasOrgPage ?? true,
+      },
+      orderIndex: t.orderIndex,
+      runners: t.runners.map((r) => ({
+        personId: r.personId,
+        slug: r.slug,
+        nameJa: r.nameJa,
+        nameZh: r.nameZh,
+        nameEn: r.nameEn,
+        displayNameKana: r.displayNameKana,
+        grade: r.grade,
+        isCaptain: r.isCaptain,
+        isRookie: false,
+        pb5000: r.pb5000,
+        pb10000: r.pb10000,
+        pbHalf: r.pbHalf,
+        secondarySchoolLabel: r.highSchool
+          ? {
+              slug: r.highSchool.slug,
+              nameJa: r.highSchool.nameJa,
+              nameKana: r.highSchool.nameKana,
+              nameRoman: r.highSchool.nameRoman,
+              nameZh: r.highSchool.nameZh,
+              nameEn: r.highSchool.nameEn,
+              type: "high_school",
+              hasOrgPage: true,
+            }
+          : null,
+        realUniversity: r.realUniversity
+          ? {
+              slug: r.realUniversity.slug,
+              nameJa: r.realUniversity.nameJa,
+              nameKana: r.realUniversity.nameKana,
+              nameRoman: r.realUniversity.nameRoman,
+              nameZh: r.realUniversity.nameZh,
+              nameEn: r.realUniversity.nameEn,
+              type: "university",
+              hasOrgPage: true,
+            }
+          : null,
+      })),
+    })),
+    legEntryAssignments: bundle.legEntryAssignments,
+    liveLegRuns: bundle.liveLegRuns,
+  });
+}
+
+export async function getNewYear71LegLineupData(
+  entryTeams: NewYear71TeamEntry[],
+): Promise<EkidenLegLineupData> {
+  const bundle = await getEkiden2027LiveBundle("new-year-ekiden-71", 7);
+  return reconcileLegLineup({
+    totalLegs: 7,
+    baseTeams: entryTeams.map((t, index) => ({
+      team: {
+        slug: t.slug,
+        nameJa: t.nameJa,
+        nameKana: t.nameKana,
+        nameRoman: t.nameRoman,
+        nameZh: t.nameZh,
+        nameEn: t.nameEn,
+        type: t.type,
+        hasOrgPage: true,
+      },
+      orderIndex: index,
+      lastYearRank: t.lastYearRank,
+      region: t.region,
+      runners: t.runners.map((r) => ({
+        personId: r.personId,
+        slug: r.slug,
+        nameJa: r.nameJa,
+        nameZh: r.nameZh,
+        nameEn: r.nameEn,
+        displayNameKana: r.displayNameKana,
+        grade: null,
+        isCaptain: r.isCaptain,
+        isRookie: r.isRookie,
+        pb5000: r.pb5000,
+        pb10000: r.pb10000,
+        pbHalf: r.pbHalf,
+        secondarySchoolLabel: r.university
+          ? {
+              slug: r.university.slug,
+              nameJa: r.university.nameJa,
+              nameKana: r.university.nameKana,
+              nameRoman: r.university.nameRoman,
+              nameZh: r.university.nameZh,
+              nameEn: r.university.nameEn,
+              type: "university",
+              hasOrgPage: true,
+            }
+          : null,
+      })),
+    })),
+    legEntryAssignments: bundle.legEntryAssignments,
+    liveLegRuns: bundle.liveLegRuns,
   });
 }

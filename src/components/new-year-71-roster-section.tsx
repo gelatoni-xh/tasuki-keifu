@@ -4,9 +4,11 @@ import { localizeOrganizationName, localizePersonName } from "@/lib/entity-local
 
 import { useMemo, useState } from "react";
 import Link from "@/components/app-link";
-import { Activity, ChevronDown, ChevronUp, GraduationCap, Search, Users } from "lucide-react";
+import { Activity, ChevronDown, ChevronUp, ClipboardList, GraduationCap, Search, Users } from "lucide-react";
+import { EkidenLegLineupPanel } from "@/components/ekiden-leg-lineup-panel";
 import { RankBadge } from "@/components/rank-badge";
 import { getDictionary, type Locale } from "@/lib/i18n";
+import type { EkidenLegLineupData } from "@/lib/hub-live-status";
 import {
   buildNewYear71Comparison,
   formatDeltaSeconds,
@@ -27,6 +29,7 @@ type Props = {
   totalUniversities: number;
   teams: NewYear71TeamEntry[];
   universityPipelines: NewYear71UniversityPipeline[];
+  legLineup?: EkidenLegLineupData;
 };
 
 type SortMode = "lastYear" | DiagnosticMetric | "sub28";
@@ -37,6 +40,7 @@ const COPY: Record<
     badge: string;
     title: string;
     subtitle: (teams: number, runners: number, univs: number) => string;
+    tabLineup: string;
     tabRoster: string;
     tabPipeline: string;
     tabComparison: string;
@@ -81,6 +85,7 @@ const COPY: Record<
     badge: "第71回ニューイヤー駅伝 2027 · エントリー＆出身大学系譜",
     title: "第71回ニューイヤー駅伝 全37チームエントリー＆出身大学ランキング",
     subtitle: (t, r, u) => `公式チームエントリー全${t}チーム・${r}名（出身大学${u}校）の大学→実業団系譜を収録。`,
+    tabLineup: "区間オーダー＆補欠",
     tabRoster: "全37チーム一覧",
     tabPipeline: "出身大学ランキング",
     tabComparison: "37チームデータ比較",
@@ -124,6 +129,7 @@ const COPY: Record<
     badge: "第71届新年驿传 2027 · 报名名单与大学输送",
     title: "第71届新年驿传 全37队官方名单 ＆ 出身大学输送榜",
     subtitle: (t, r, u) => `收录官方团队报名 ${t} 支实业团・${r} 名选手（来自 ${u} 所大学）的“大学 → 实业团”完整系谱。`,
+    tabLineup: "区间棒次与替补",
     tabRoster: "全37队报名名单",
     tabPipeline: "出身大学输送榜",
     tabComparison: "37队数据对比",
@@ -167,6 +173,7 @@ const COPY: Record<
     badge: "第71屆新年驛傳 2027 · 報名名單與大學輸送",
     title: "第71屆新年驛傳 全37隊官方名單 ＆ 出身大學輸送榜",
     subtitle: (t, r, u) => `收錄官方團隊報名 ${t} 支實業團・${r} 名選手（來自 ${u} 所大學）的「大學 → 實業團」完整系譜。`,
+    tabLineup: "區間棒次與候補",
     tabRoster: "全37隊報名名單",
     tabPipeline: "出身大學輸送榜",
     tabComparison: "37隊資料對比",
@@ -210,6 +217,7 @@ const COPY: Record<
     badge: "제71회 뉴이어 역전 2027 · 엔트리 & 출신 대학 계보",
     title: "제71회 뉴이어 역전 37개 팀 공식 엔트리 & 출신 대학 랭킹",
     subtitle: (t, r, u) => `공식 엔트리 ${t}개 실업팀 ${r}명(${u}개 출신 대학)의 대학→실업단 계보를 확인하세요.`,
+    tabLineup: "구간 오더・후보",
     tabRoster: "37개 팀 엔트리",
     tabPipeline: "출신 대학 랭킹",
     tabComparison: "37개 팀 데이터 비교",
@@ -253,6 +261,7 @@ const COPY: Record<
     badge: "71ST NEW YEAR EKIDEN 2027 · ENTRY & UNIVERSITY PIPELINE",
     title: "71st New Year Ekiden: 37-Team Official Roster & University Pipeline",
     subtitle: (t, r, u) => `Full University → Corporate team genealogy across ${t} corporate teams, ${r} entered runners, and ${u} alma mater universities.`,
+    tabLineup: "Leg Order & Reserves",
     tabRoster: "37-Team Rosters",
     tabPipeline: "University Pipeline",
     tabComparison: "37-Team Data",
@@ -313,9 +322,13 @@ export function NewYear71RosterSection({
   totalUniversities,
   teams,
   universityPipelines,
+  legLineup,
 }: Props) {
   const c = COPY[locale];
-  const [activeTab, setActiveTab] = useState<"roster" | "pipeline" | "comparison">("roster");
+  const hasLineup = Boolean(legLineup?.hasData);
+  const [activeTab, setActiveTab] = useState<"lineup" | "roster" | "pipeline" | "comparison">(
+    hasLineup ? "lineup" : "roster",
+  );
   const [regionFilter, setRegionFilter] = useState<"all" | NewYearRegionKey>("all");
   const [selectedTeamSlug, setSelectedTeamSlug] = useState<string>(teams[0]?.slug ?? "");
   const [expandedUnivSlug, setExpandedUnivSlug] = useState<string | null>(universityPipelines[0]?.slug ?? null);
@@ -390,6 +403,29 @@ export function NewYear71RosterSection({
         </div>
 
         <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-slate-200 bg-slate-100/90 p-1 sm:inline-flex sm:shrink-0 sm:rounded-full">
+          {hasLineup ? (
+            <button
+              type="button"
+              onClick={() => setActiveTab("lineup")}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition ${
+                activeTab === "lineup"
+                  ? "bg-[#0c1117] text-white shadow-xs"
+                  : "border border-sky-200 bg-sky-50/90 text-sky-900 hover:border-sky-300 hover:bg-sky-100/80"
+              }`}
+            >
+              <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{c.tabLineup}</span>
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none tabular-nums ${
+                  activeTab === "lineup" ? "bg-sky-400 text-[#0c1117]" : "bg-sky-600 text-white"
+                }`}
+              >
+                {legLineup && legLineup.raceDayChangeCount > 0
+                  ? `${legLineup.raceDayChangeCount}`
+                  : "1-7"}
+              </span>
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => setActiveTab("roster")}
@@ -442,7 +478,7 @@ export function NewYear71RosterSection({
       </div>
 
       {/* Region filter bar for Roster & Comparison tabs */}
-      {activeTab !== "pipeline" ? (
+      {activeTab !== "pipeline" && activeTab !== "lineup" ? (
         <div className="mt-5 flex flex-wrap gap-1.5">
           <button
             type="button"
@@ -476,7 +512,11 @@ export function NewYear71RosterSection({
         </div>
       ) : null}
 
-      {activeTab === "pipeline" ? (
+      {activeTab === "lineup" && legLineup?.hasData ? (
+        <div className="mt-6">
+          <EkidenLegLineupPanel locale={locale} variant="new-year" lineup={legLineup} />
+        </div>
+      ) : activeTab === "pipeline" ? (
         <div className="mt-6 space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-sm font-bold text-[#0c1117]">{c.pipelineTitle}</h3>

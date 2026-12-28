@@ -3,7 +3,13 @@ import { ImageResponse } from "next/og";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { localizeOrganizationName } from "@/lib/entity-localization";
 import { buildOgOptions, getOgBrandSubtitle, loadOgFonts, OG_CONTENT_TYPE, OG_SIZE } from "@/lib/og-image";
-import { getHakone2027HubData, getNewYearEkiden2027HubData, isSeoHubSlug } from "@/lib/seo-hubs";
+import {
+  getHakone2027HubData,
+  getHakone2027LiveData,
+  getNewYearEkiden2027HubData,
+  getNewYearEkiden2027LiveData,
+  isSeoHubSlug,
+} from "@/lib/seo-hubs";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
 
 export const size = OG_SIZE;
@@ -23,10 +29,28 @@ export default async function HubOgImage({
   let pills: Array<{ name: string; color: string }> = [];
 
   if (isSeoHubSlug(slug) && slug === "hakone-2027") {
-    const data = await getHakone2027HubData();
-    dateBadge = "2027.01.02 – 03";
-    title =
-      locale === "zh"
+    const [data, live] = await Promise.all([
+      getHakone2027HubData(),
+      getHakone2027LiveData(),
+    ]);
+    const isLive = live.hasLiveResults;
+    const isFinal = live.phase === "final";
+    dateBadge = isLive
+      ? isFinal
+        ? "2027.01.02–03 · FINAL"
+        : `LIVE · LEG ${live.latestLeg ?? 1}/10`
+      : "2027.01.02 – 03";
+    title = isLive
+      ? locale === "zh"
+        ? "第103届箱根驿传 2027 速报・赛果"
+        : locale === "zh-Hant"
+          ? "第103屆箱根驛傳 2027 速報・賽果"
+          : locale === "ko"
+            ? "제103회 하코네 역전 2027 속보・결과"
+            : locale === "en"
+              ? "103rd Hakone Ekiden 2027 Results"
+              : "第103回箱根駅伝 2027 速報・結果"
+      : locale === "zh"
         ? "第103届箱根驿传 2027 专题"
         : locale === "zh-Hant"
           ? "第103屆箱根驛傳 2027 專題"
@@ -35,8 +59,17 @@ export default async function HubOgImage({
             : locale === "en"
               ? "103rd Hakone Ekiden 2027 Hub"
               : "第103回箱根駅伝 2027 データハブ";
-    subline =
-      locale === "zh"
+    subline = isLive
+      ? locale === "zh"
+        ? "综合顺位 · 1–10区区间顺位 · 区间赏"
+        : locale === "zh-Hant"
+          ? "綜合順位 · 1–10區區間順位 · 區間賞"
+          : locale === "ko"
+            ? "종합 순위 · 1–10구 구간 순위 · 구간상"
+            : locale === "en"
+              ? "Overall Standings · Leg 1–10 Splits · Stage Winners"
+              : "総合順位 · 1〜10区区間順位 · 区間賞"
+      : locale === "zh"
         ? "种子10校 · 预选赛晋级校 · 1–10区历代纪录"
         : locale === "zh-Hant"
           ? "種子10校 · 預選賽晉級校 · 1–10區歷代紀錄"
@@ -45,15 +78,41 @@ export default async function HubOgImage({
             : locale === "en"
               ? "Seeded Top 10 · Qualifier Advancers · Leg 1–10 Records"
               : "シード10校 · 第103回予選会通過校 · 1〜10区歴代記録";
-    pills = data.seededTeams.slice(0, 5).map((row) => ({
-      name: `${row.finalRank}. ${row.organization ? localizeOrganizationName(row.organization, locale) : (row.teamNameSnapshot ?? "")}`,
-      color: row.organization ? getTasukiTheme(row.organization.nameJa, row.organization.type).primary : "#334155",
-    }));
+    pills =
+      isLive && live.standings.length > 0
+        ? live.standings.slice(0, 5).map((row, idx) => ({
+            name: `${row.rank ?? idx + 1}. ${row.organization ? localizeOrganizationName(row.organization, locale) : (row.teamNameSnapshot ?? "")}`,
+            color: row.organization
+              ? getTasukiTheme(row.organization.nameJa, row.organization.type ?? "university").primary
+              : "#334155",
+          }))
+        : data.seededTeams.slice(0, 5).map((row) => ({
+            name: `${row.finalRank}. ${row.organization ? localizeOrganizationName(row.organization, locale) : (row.teamNameSnapshot ?? "")}`,
+            color: row.organization ? getTasukiTheme(row.organization.nameJa, row.organization.type).primary : "#334155",
+          }));
   } else if (isSeoHubSlug(slug) && slug === "new-year-ekiden-2027") {
-    const data = await getNewYearEkiden2027HubData();
-    dateBadge = `2027.01.01 · ${localizeJapanPrefecture("群馬県", locale)}`;
-    title =
-      locale === "zh"
+    const [data, live] = await Promise.all([
+      getNewYearEkiden2027HubData(),
+      getNewYearEkiden2027LiveData(),
+    ]);
+    const isLive = live.hasLiveResults;
+    const isFinal = live.phase === "final";
+    dateBadge = isLive
+      ? isFinal
+        ? "2027.01.01 · FINAL"
+        : `LIVE · LEG ${live.latestLeg ?? 1}/7`
+      : `2027.01.01 · ${localizeJapanPrefecture("群馬県", locale)}`;
+    title = isLive
+      ? locale === "zh"
+        ? "第71届新年驿传 2027 速报・赛果"
+        : locale === "zh-Hant"
+          ? "第71屆新年驛傳 2027 速報・賽果"
+          : locale === "ko"
+            ? "제71회 뉴이어 역전 2027 속보・결과"
+            : locale === "en"
+              ? "71st New Year Ekiden 2027 Results"
+              : "第71回ニューイヤー駅伝 2027 速報・結果"
+      : locale === "zh"
         ? "第71届新年驿传 2027 专题"
         : locale === "zh-Hant"
           ? "第71屆新年驛傳 2027 專題"
@@ -62,8 +121,17 @@ export default async function HubOgImage({
             : locale === "en"
               ? "71st New Year Ekiden 2027 Hub"
               : "第71回ニューイヤー駅伝 2027 特集";
-    subline =
-      locale === "zh"
+    subline = isLive
+      ? locale === "zh"
+        ? "全37队综合顺位 · 1–7区区间顺位 · 区间赏"
+        : locale === "zh-Hant"
+          ? "全37隊綜合順位 · 1–7區區間順位 · 區間賞"
+          : locale === "ko"
+            ? "37개 팀 종합 순위 · 1–7구 구간 순위 · 구간상"
+            : locale === "en"
+              ? "Overall Standings · Leg 1–7 Splits · Stage Winners"
+              : "全37チーム総合順位 · 1〜7区区間順位 · 区間賞"
+      : locale === "zh"
         ? "全国6大地区 37 支实业团 · 出身大学输送榜 · 前7人平均PB"
         : locale === "zh-Hant"
           ? "全國6大地區 37 支實業團 · 出身大學輸送榜 · 前7人平均PB"
@@ -72,10 +140,18 @@ export default async function HubOgImage({
             : locale === "en"
               ? "37 Corporate Teams · University Pipeline · Top-7 Avg PB"
               : "全国6地区 37チーム · 出身大学ランキング · 上位7人平均PB";
-    pills = data.top8Teams.slice(0, 5).map((row) => ({
-      name: `${row.finalRank}. ${row.organization ? localizeOrganizationName(row.organization, locale) : (row.teamNameSnapshot ?? "")}`,
-      color: row.organization ? getTasukiTheme(row.organization.nameJa, row.organization.type).primary : "#334155",
-    }));
+    pills =
+      isLive && live.standings.length > 0
+        ? live.standings.slice(0, 5).map((row, idx) => ({
+            name: `${row.rank ?? idx + 1}. ${row.organization ? localizeOrganizationName(row.organization, locale) : (row.teamNameSnapshot ?? "")}`,
+            color: row.organization
+              ? getTasukiTheme(row.organization.nameJa, row.organization.type ?? "corporate_team").primary
+              : "#334155",
+          }))
+        : data.top8Teams.slice(0, 5).map((row) => ({
+            name: `${row.finalRank}. ${row.organization ? localizeOrganizationName(row.organization, locale) : (row.teamNameSnapshot ?? "")}`,
+            color: row.organization ? getTasukiTheme(row.organization.nameJa, row.organization.type).primary : "#334155",
+          }));
   }
 
   const subtitle = getOgBrandSubtitle(locale);

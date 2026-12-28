@@ -1,5 +1,6 @@
 import type { CompetitionType } from "@prisma/client";
 import { getScopeVersion } from "@/lib/cache-invalidation";
+import { NON_ENTRY_RACE_WHERE } from "@/lib/entry-races";
 import { prisma } from "@/lib/prisma";
 import { publicCompetitionTypes } from "@/lib/public-competitions";
 import {
@@ -40,7 +41,7 @@ export async function getHomeDiscovery() {
         competition: { type: { in: publicCompetitionTypes } },
         startsOn: { lte: now },
         OR: [
-          { races: { some: { raceResults: { some: {} } } } },
+          { races: { some: { ...NON_ENTRY_RACE_WHERE, raceResults: { some: {} } } } },
           { teamCompetitionResults: { some: {} } },
         ],
       },
