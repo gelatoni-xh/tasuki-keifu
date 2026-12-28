@@ -640,6 +640,28 @@ function formatEnglishOrdinal(n: number): string {
   }
 }
 
+const EDITION_VENUE_OVERRIDES: Record<string, LocalizedEntry> = {
+  士別: { zh: "士别", "zh-Hant": "士別", ko: "시베쓰", en: "Shibetsu" },
+  深川: { zh: "深川", "zh-Hant": "深川", ko: "후카가와", en: "Fukagawa" },
+  北見: { zh: "北见", "zh-Hant": "北見", ko: "기타미", en: "Kitami" },
+  網走: { zh: "网走", "zh-Hant": "網走", ko: "아바시리", en: "Abashiri" },
+  千歳: { zh: "千岁", "zh-Hant": "千歲", ko: "치토세", en: "Chitose" },
+  紋別: { zh: "纹别", "zh-Hant": "紋別", ko: "몬베쓰", en: "Monbetsu" },
+};
+
+function extractLocalizedEditionVenue(
+  edition: { officialName: string; shortName?: string | null },
+  locale: Exclude<Locale, "ja">,
+): string | null {
+  const haystack = `${edition.shortName ?? ""} ${edition.officialName}`;
+  for (const [venueJa, labels] of Object.entries(EDITION_VENUE_OVERRIDES)) {
+    if (haystack.includes(venueJa)) {
+      return labels[locale] ?? venueJa;
+    }
+  }
+  return null;
+}
+
 export function localizeCompetitionEditionName(
   edition: {
     officialName: string;
@@ -675,6 +697,11 @@ export function localizeCompetitionEditionName(
 
   if (locale === "ja") {
     return edition.shortName ?? edition.officialName;
+  }
+
+  const venue = extractLocalizedEditionVenue(edition, locale);
+  if (venue) {
+    return locale === "en" ? `${compName} ${edition.year} (${venue})` : `${compName} ${edition.year} · ${venue}`;
   }
 
   return `${compName} ${edition.year}`;
