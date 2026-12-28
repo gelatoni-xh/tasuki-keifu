@@ -5,7 +5,11 @@ import {
   buildPlayerRelationScopeHash,
   isPlayerRelationCacheFresh,
 } from "./player-relations/relation-cache-freshness";
-import { isPublicOrganizationType, publicOrganizationTypes } from "./public-organizations";
+import {
+  isPublicOrganizationType,
+  isVisibleInOrganizationsDirectory,
+  publicOrganizationTypes,
+} from "./public-organizations";
 import { shouldIndexOrganizationPage } from "./seo";
 
 test("publicOrganizationTypes excludes retired organization types and blocks indexing", () => {
@@ -54,6 +58,33 @@ test("publicOrganizationTypes excludes retired organization types and blocks ind
       raceResults: 10,
       teamResults: 1,
     }),
+    false,
+  );
+});
+
+test("isVisibleInOrganizationsDirectory hides zero-member non-prefecture organizations", () => {
+  assert.equal(
+    isVisibleInOrganizationsDirectory({ type: "prefecture_representative", _count: { memberships: 0 } }),
+    true,
+  );
+  assert.equal(
+    isVisibleInOrganizationsDirectory({ type: "corporate_team", _count: { memberships: 0 } }),
+    false,
+  );
+  assert.equal(
+    isVisibleInOrganizationsDirectory({ type: "university", _count: { memberships: 0 } }),
+    false,
+  );
+  assert.equal(
+    isVisibleInOrganizationsDirectory({ type: "high_school", _count: { memberships: 0 } }),
+    false,
+  );
+  assert.equal(
+    isVisibleInOrganizationsDirectory({ type: "corporate_team", _count: { memberships: 1 } }),
+    true,
+  );
+  assert.equal(
+    isVisibleInOrganizationsDirectory({ type: "club", _count: { memberships: 5 } }),
     false,
   );
 });

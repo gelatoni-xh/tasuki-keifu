@@ -16,6 +16,21 @@ export function isPublicOrganizationType(type: OrganizationType | null | undefin
   return publicOrganizationTypes.includes(type);
 }
 
+export function isVisibleInOrganizationsDirectory(organization: {
+  type: OrganizationType;
+  _count: { memberships: number };
+}) {
+  if (!isPublicOrganizationType(organization.type)) {
+    return false;
+  }
+
+  if (organization.type === "prefecture_representative") {
+    return true;
+  }
+
+  return organization._count.memberships > 0;
+}
+
 export function isInactiveCorporateTeam(
   organization: { type: OrganizationType; isActive: boolean } | null | undefined,
 ) {
