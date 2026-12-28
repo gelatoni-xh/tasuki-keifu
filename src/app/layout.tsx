@@ -44,6 +44,11 @@ export const metadata: Metadata = {
     description: siteConfig.description,
     images: ["/social/tasuki-card.png"],
   },
+  verification: {
+    other: {
+      "shenma-site-verification": "2887d4e58b2d865cdaca18f450612d3e_1798449606",
+    },
+  },
   robots: {
     index: true,
     follow: true,
