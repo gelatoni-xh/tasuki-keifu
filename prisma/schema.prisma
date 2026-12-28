@@ -207,6 +207,10 @@ model Person {
   status               DataStatus     @default(pending)
   /// 备注
   notes                String?
+  /// 选手名录综合排序分（由大赛战绩、PB水平、近期活跃度与履历完整度预计算）
+  directoryScore       Int            @default(0)
+  /// 最近一次实际出场（isStarter=true）的比赛时间，用于同分排序与近期活跃排序
+  latestRaceAt         DateTime?
   /// 创建时间
   createdAt            DateTime       @default(now())
   /// 更新时间
@@ -230,6 +234,8 @@ model Person {
   @@index([status, updatedAt])
   @@index([type, status])
   @@index([hometown])
+  @@index([directoryScore(sort: Desc), latestRaceAt(sort: Desc), displayNameJa(sort: Asc)])
+  @@index([latestRaceAt(sort: Desc), directoryScore(sort: Desc)])
 
   @@schema("public")
 }
@@ -374,6 +380,7 @@ model PersonalBest {
 
   @@index([personId])
   @@index([discipline])
+  @@index([discipline, markMillis])
 
   @@schema("public")
 }

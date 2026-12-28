@@ -199,6 +199,14 @@
     "statusFilter": "Status",
     "personTypeFilter": "Person type",
     "hometownFilter": "Hometown",
+    "sortLabel": "Sort by",
+    "sortOptions": {
+      "featured": "Featured",
+      "recent": "Recently active",
+      "pb_10000m": "10000m PB",
+      "pb_5000m": "5000m PB",
+      "pb_half": "Half marathon PB"
+    },
     "name": "Name",
     "profile": "Person Profile",
     "personType": "Person type",
