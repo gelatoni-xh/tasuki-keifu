@@ -352,12 +352,14 @@ export function buildFormerMemberGroups(
   entries: RosterMemberEntry[],
   organizationType: OrganizationType,
   locale: Locale,
+  now = new Date(),
 ): OrganizationMemberGroup[] | undefined {
   if (entries.length === 0 || !isSchoolOrganizationType(organizationType)) {
     return undefined;
   }
 
   const labels = getSpecialGroupLabels(locale);
+  const maxCompletedGraduationYear = getAcademicYearStartYear(now);
   const cohortBuckets = new Map<number, OrganizationMemberItem[]>();
   const unknownGradItems: OrganizationMemberItem[] = [];
   const staffItems: OrganizationMemberItem[] = [];
@@ -369,7 +371,7 @@ export function buildFormerMemberGroups(
     }
 
     const gradYear = inferSchoolGraduationYear(entry.membership, organizationType);
-    if (gradYear == null) {
+    if (gradYear == null || gradYear > maxCompletedGraduationYear) {
       unknownGradItems.push(entry.item);
     } else {
       const bucket = cohortBuckets.get(gradYear) ?? [];

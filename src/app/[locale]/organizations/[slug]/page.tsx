@@ -518,7 +518,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
       key: "former" as const,
       label: dictionary.organizations.formerPeople,
       items: formerRosterEntries.map((entry) => entry.item),
-      groups: buildFormerMemberGroups(formerRosterEntries, organization.type, locale),
+      groups: buildFormerMemberGroups(formerRosterEntries, organization.type, locale, now),
       initialVisibleGroupCount: isSchoolOrg ? 5 : undefined,
     },
     {
