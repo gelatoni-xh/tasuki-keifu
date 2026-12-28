@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { OrganizationType } from "@prisma/client";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { Archive, ArrowLeft, ExternalLink } from "lucide-react";
 import {
   OrganizationEkidenHistoryPanel,
   type EkidenHistoryRow,
@@ -1194,7 +1194,8 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
                       </span>
                     ) : null}
                     {isInactiveCorporateTeam(organization) ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400 bg-amber-100 px-3.5 py-1 text-xs font-bold text-amber-950">
+                        <Archive className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         {organization.dissolvedAt
                           ? interpolate(dictionary.organizations.inactiveWithDate, {
                               date: formatDate(organization.dissolvedAt),
@@ -1206,6 +1207,18 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
                   <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#0c1117] sm:text-5xl">
                     {localizedOrgName}
                   </h1>
+                  {isInactiveCorporateTeam(organization) ? (
+                    <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-amber-300/90 bg-amber-50/95 px-4 py-3 text-sm font-semibold text-amber-950">
+                      <Archive className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+                      <span>
+                        {organization.dissolvedAt
+                          ? interpolate(dictionary.organizations.inactiveNoticeWithDate, {
+                              date: formatDate(organization.dissolvedAt),
+                            })
+                          : dictionary.organizations.inactiveNotice}
+                      </span>
+                    </div>
+                  ) : null}
                   <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-600">
                     {organizationSummary}
                   </p>

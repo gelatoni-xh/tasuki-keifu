@@ -387,7 +387,9 @@
     "emptyResults": "No race results have been recorded for this organization yet.",
     "inactiveBadge": "Inactive",
     "inactiveWithDate": "Inactive · {date}",
-    "inactiveWithYear": "Inactive ({year})"
+    "inactiveWithYear": "Inactive ({year})",
+    "inactiveNotice": "This corporate team is no longer active.",
+    "inactiveNoticeWithDate": "This corporate team ceased operations on {date}."
   },
   "status": {
     "verified": "Verified",

@@ -387,7 +387,9 @@
     "emptyResults": "这个组织还没有收录相关比赛结果。",
     "inactiveBadge": "已停办",
     "inactiveWithDate": "已停办 · {date}",
-    "inactiveWithYear": "已停办（{year}）"
+    "inactiveWithYear": "已停办（{year}）",
+    "inactiveNotice": "该实业团已停止活动（停办/休部）。",
+    "inactiveNoticeWithDate": "该实业团已于 {date} 停止活动（停办/休部）。"
   },
   "status": {
     "verified": "已确认",

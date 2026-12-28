@@ -387,7 +387,9 @@
     "emptyResults": "この組織に関連するレース結果はまだ収録されていません。",
     "inactiveBadge": "活動終了",
     "inactiveWithDate": "活動終了・{date}",
-    "inactiveWithYear": "活動終了（{year}）"
+    "inactiveWithYear": "活動終了（{year}）",
+    "inactiveNotice": "この実業団チームは活動を終了しています。",
+    "inactiveNoticeWithDate": "この実業団チームは {date} をもって活動を終了しています。"
   },
   "status": {
     "verified": "確認済み",

@@ -387,7 +387,9 @@
     "emptyResults": "이 조직에는 아직 관련 경기 결과가 수록되지 않았습니다.",
     "inactiveBadge": "활동 종료",
     "inactiveWithDate": "활동 종료 · {date}",
-    "inactiveWithYear": "활동 종료 ({year})"
+    "inactiveWithYear": "활동 종료 ({year})",
+    "inactiveNotice": "이 실업단 팀은 활동을 종료했습니다.",
+    "inactiveNoticeWithDate": "이 실업단 팀은 {date}부로 활동을 종료했습니다."
   },
   "status": {
     "verified": "확인됨",

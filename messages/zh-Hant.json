@@ -387,7 +387,9 @@
     "emptyResults": "這個組織還沒有收錄相關比賽結果。",
     "inactiveBadge": "已停辦",
     "inactiveWithDate": "已停辦 · {date}",
-    "inactiveWithYear": "已停辦（{year}）"
+    "inactiveWithYear": "已停辦（{year}）",
+    "inactiveNotice": "該實業團已停止活動（停辦／休部）。",
+    "inactiveNoticeWithDate": "該實業團已於 {date} 停止活動（停辦／休部）。"
   },
   "status": {
     "verified": "已確認",

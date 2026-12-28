@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound, redirect } from "next/navigation";
 import type { DataStatus, OrganizationType } from "@prisma/client";
-import { ArrowRight, Search, X } from "lucide-react";
+import { Archive, ArrowRight, Search, X } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { PaginationBar } from "@/components/pagination-bar";
 import { prisma } from "@/lib/prisma";
-import { formatOrganizationType } from "@/lib/format";
+import { formatDate, formatOrganizationType } from "@/lib/format";
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
 import { JAPAN_PREFECTURES, isJapanPrefecture, localizeJapanPrefecture } from "@/lib/japan-prefectures";
 import {
@@ -308,16 +308,21 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
             <div className="grid gap-4 sm:grid-cols-2">
               {paginatedOrganizations.map((organization) => {
                 const theme = getTasukiTheme(organization.nameJa, organization.type);
+                const isInactive = isInactiveCorporateTeam(organization);
 
                 return (
                   <Link
-                    className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 pt-6 shadow-2xs transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md"
+                    className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border p-5 pt-6 shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md ${
+                      isInactive
+                        ? "border-amber-200/90 bg-stone-50/80 hover:border-amber-300"
+                        : "border-slate-200/80 bg-white hover:border-slate-300"
+                    }`}
                     href={`/${locale}/organizations/${organization.slug}`}
                     key={organization.id}
                   >
                     <span
                       aria-hidden="true"
-                      className="absolute inset-x-0 top-0 h-1.5"
+                      className={`absolute inset-x-0 top-0 h-1.5 ${isInactive ? "opacity-55" : ""}`}
                       style={{
                         backgroundImage: `linear-gradient(115deg, ${theme.primary} 0%, ${theme.primary} 74%, ${theme.secondary} 74%, ${theme.secondary} 100%)`,
                       }}
@@ -337,11 +342,12 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
                             />
                             {formatOrganizationType(organization.type, locale)}
                           </span>
-                          {isInactiveCorporateTeam(organization) ? (
-                            <span className="inline-flex items-center rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-[0.65rem] font-semibold text-slate-600">
+                          {isInactive ? (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/90 bg-amber-100 px-2.5 py-0.5 text-[0.7rem] font-bold text-amber-950">
+                              <Archive className="h-3 w-3 shrink-0" aria-hidden="true" />
                               {organization.dissolvedAt
-                                ? interpolate(dictionary.organizations.inactiveWithYear, {
-                                    year: organization.dissolvedAt.getUTCFullYear(),
+                                ? interpolate(dictionary.organizations.inactiveWithDate, {
+                                    date: formatDate(organization.dissolvedAt),
                                   })
                                 : dictionary.organizations.inactiveBadge}
                             </span>
