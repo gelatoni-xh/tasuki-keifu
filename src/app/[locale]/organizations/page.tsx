@@ -12,6 +12,7 @@ import { JAPAN_PREFECTURES, isJapanPrefecture, localizeJapanPrefecture } from "@
 import {
   compareOrganizationsForDirectory,
   isInactiveCorporateTeam,
+  isVisibleInOrganizationsDirectory,
   publicOrganizationTypes,
 } from "@/lib/public-organizations";
 import { buildLocalizedUrl } from "@/lib/site";
@@ -150,19 +151,22 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
     `organizations:list:all:${organizationsListScopeVersion}`,
     ORGANIZATIONS_LIST_CACHE_TTL_MS,
     async () => {
-      const rows = await prisma.organization.findMany({
-        where: {
-          type: { in: publicOrganizationTypes },
-        },
-        include: {
-          nameVariants: {
-            select: { value: true },
+      const rows = (
+        await prisma.organization.findMany({
+          where: {
+            type: { in: publicOrganizationTypes },
+            OR: [{ type: "prefecture_representative" }, { memberships: { some: {} } }],
           },
-          _count: {
-            select: { memberships: true, raceResults: true, teamCompetitionResults: true },
+          include: {
+            nameVariants: {
+              select: { value: true },
+            },
+            _count: {
+              select: { memberships: true, raceResults: true, teamCompetitionResults: true },
+            },
           },
-        },
-      });
+        })
+      ).filter(isVisibleInOrganizationsDirectory);
 
       rows.sort(compareOrganizationsForDirectory);
 
