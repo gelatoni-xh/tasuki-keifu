@@ -384,7 +384,10 @@
     "emptyPeople": "這個組織還沒有收錄相關人物。",
     "unknownPeriodLabel": "時期未確定",
     "emptyEkidenResults": "這個組織還沒有收錄相關驛傳成績。",
-    "emptyResults": "這個組織還沒有收錄相關比賽結果。"
+    "emptyResults": "這個組織還沒有收錄相關比賽結果。",
+    "inactiveBadge": "已停辦",
+    "inactiveWithDate": "已停辦 · {date}",
+    "inactiveWithYear": "已停辦（{year}）"
   },
   "status": {
     "verified": "已確認",

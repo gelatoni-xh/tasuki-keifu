@@ -9,7 +9,11 @@ import { prisma } from "@/lib/prisma";
 import { formatOrganizationType } from "@/lib/format";
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
 import { JAPAN_PREFECTURES, isJapanPrefecture, localizeJapanPrefecture } from "@/lib/japan-prefectures";
-import { compareOrganizationsForDirectory, publicOrganizationTypes } from "@/lib/public-organizations";
+import {
+  compareOrganizationsForDirectory,
+  isInactiveCorporateTeam,
+  publicOrganizationTypes,
+} from "@/lib/public-organizations";
 import { buildLocalizedUrl } from "@/lib/site";
 import { buildDirectoryMetadata, getDirectoryPage } from "@/lib/directory-metadata";
 import { localizeOrganizationName } from "@/lib/entity-localization";
@@ -321,17 +325,28 @@ export default async function OrganizationsPage({ params, searchParams }: Organi
 
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span
-                          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.68rem] font-bold"
-                          style={{ backgroundColor: theme.tint, color: theme.primary }}
-                        >
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span
-                            className="inline-block h-1.5 w-1.5 -skew-x-12 rounded-[1px]"
-                            style={{ backgroundColor: theme.primary }}
-                            aria-hidden="true"
-                          />
-                          {formatOrganizationType(organization.type, locale)}
-                        </span>
+                            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.68rem] font-bold"
+                            style={{ backgroundColor: theme.tint, color: theme.primary }}
+                          >
+                            <span
+                              className="inline-block h-1.5 w-1.5 -skew-x-12 rounded-[1px]"
+                              style={{ backgroundColor: theme.primary }}
+                              aria-hidden="true"
+                            />
+                            {formatOrganizationType(organization.type, locale)}
+                          </span>
+                          {isInactiveCorporateTeam(organization) ? (
+                            <span className="inline-flex items-center rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-[0.65rem] font-semibold text-slate-600">
+                              {organization.dissolvedAt
+                                ? interpolate(dictionary.organizations.inactiveWithYear, {
+                                    year: organization.dissolvedAt.getUTCFullYear(),
+                                  })
+                                : dictionary.organizations.inactiveBadge}
+                            </span>
+                          ) : null}
+                        </div>
                         <span className="text-xs font-medium text-slate-400">
                           {localizeJapanPrefecture(organization.prefecture, locale) || dictionary.common.emptyDash}
                         </span>

@@ -16,6 +16,12 @@ export function isPublicOrganizationType(type: OrganizationType | null | undefin
   return publicOrganizationTypes.includes(type);
 }
 
+export function isInactiveCorporateTeam(
+  organization: { type: OrganizationType; isActive: boolean } | null | undefined,
+) {
+  return Boolean(organization && organization.type === "corporate_team" && !organization.isActive);
+}
+
 export type SortableDirectoryOrganization = {
   status: DataStatus;
   nameJa: string;

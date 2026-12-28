@@ -384,7 +384,10 @@
     "emptyPeople": "No people have been recorded for this organization yet.",
     "unknownPeriodLabel": "Period unknown",
     "emptyEkidenResults": "No ekiden team results have been recorded for this organization yet.",
-    "emptyResults": "No race results have been recorded for this organization yet."
+    "emptyResults": "No race results have been recorded for this organization yet.",
+    "inactiveBadge": "Inactive",
+    "inactiveWithDate": "Inactive · {date}",
+    "inactiveWithYear": "Inactive ({year})"
   },
   "status": {
     "verified": "Verified",

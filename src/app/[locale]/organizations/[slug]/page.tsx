@@ -52,6 +52,7 @@ import {
   type RosterMemberEntry,
 } from "@/lib/organization-roster";
 import { shouldIndexOrganizationPage } from "@/lib/seo";
+import { isInactiveCorporateTeam } from "@/lib/public-organizations";
 import {
   localizeCompetitionEditionName,
   localizeCompetitionName,
@@ -769,6 +770,10 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
     inLanguage: htmlLangMap[locale],
     sport: "Ekiden",
     url: orgCanonicalUrl,
+    dissolutionDate:
+      isInactiveCorporateTeam(organization) && organization.dissolvedAt
+        ? formatDate(organization.dissolvedAt)
+        : undefined,
     location: organization.prefecture
       ? {
           "@type": "Place",
@@ -1060,16 +1065,23 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
       )
       .sort((a, b) => (b.directoryScore ?? 0) - (a.directoryScore ?? 0));
 
+    const hideEmptyCurrentTab =
+      isInactiveCorporateTeam(organization) && currentRosterEntries.length === 0;
+
     memberPanelTabs = [
-      {
-        key: "current",
-        label: dictionary.organizations.currentPeople,
-        items: currentRosterEntries
-          .map((entry) => entry.item)
-          .sort((a, b) => (b.directoryScore ?? 0) - (a.directoryScore ?? 0)),
-        groups: buildCurrentMemberGroups(currentRosterEntries, organization.type, locale, now),
-        showGroupFilter: isSchoolOrg,
-      },
+      ...(hideEmptyCurrentTab
+        ? []
+        : [
+            {
+              key: "current" as const,
+              label: dictionary.organizations.currentPeople,
+              items: currentRosterEntries
+                .map((entry) => entry.item)
+                .sort((a, b) => (b.directoryScore ?? 0) - (a.directoryScore ?? 0)),
+              groups: buildCurrentMemberGroups(currentRosterEntries, organization.type, locale, now),
+              showGroupFilter: isSchoolOrg,
+            },
+          ]),
       {
         key: "former",
         label: dictionary.organizations.formerPeople,
@@ -1179,6 +1191,15 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
                     {organization.prefecture ? (
                       <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
                         {localizeJapanPrefecture(organization.prefecture, locale)}
+                      </span>
+                    ) : null}
+                    {isInactiveCorporateTeam(organization) ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">
+                        {organization.dissolvedAt
+                          ? interpolate(dictionary.organizations.inactiveWithDate, {
+                              date: formatDate(organization.dissolvedAt),
+                            })
+                          : dictionary.organizations.inactiveBadge}
                       </span>
                     ) : null}
                   </div>
