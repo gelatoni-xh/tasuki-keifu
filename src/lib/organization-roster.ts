@@ -7,6 +7,20 @@ import {
   type SchoolOrganizationType,
 } from "@/lib/membership";
 
+export type OrganizationMemberRelatedOrg = {
+  slug: string;
+  name: string;
+  color: string;
+  direction: "from" | "to";
+};
+
+export type OrganizationMemberPbData = {
+  m5000?: { mark: string; ms: number } | null;
+  m10000?: { mark: string; ms: number } | null;
+  half_marathon?: { mark: string; ms: number } | null;
+  marathon?: { mark: string; ms: number } | null;
+};
+
 export type OrganizationMemberItem = {
   id: string;
   slug: string;
@@ -16,6 +30,12 @@ export type OrganizationMemberItem = {
   period: string;
   linkType: string;
   badge?: string;
+  directoryScore?: number;
+  gradeOrCohortLabel?: string;
+  primaryPbLabel?: string;
+  pbs?: OrganizationMemberPbData;
+  relatedOrg?: OrganizationMemberRelatedOrg;
+  hasLegAward?: boolean;
 };
 
 export type OrganizationMemberGroup = {
@@ -23,6 +43,7 @@ export type OrganizationMemberGroup = {
   label: string;
   shortLabel?: string;
   sublabel?: string;
+  statsSummary?: string;
   kind: "grade" | "cohort" | "staff" | "other";
   items: OrganizationMemberItem[];
 };
@@ -236,6 +257,90 @@ function getSpecialGroupLabels(locale: Locale) {
   }
 }
 
+function sortMemberItemsByScore(items: OrganizationMemberItem[]): OrganizationMemberItem[] {
+  return [...items].sort((a, b) => {
+    const scoreA = a.directoryScore ?? 0;
+    const scoreB = b.directoryScore ?? 0;
+    if (scoreA !== scoreB) return scoreB - scoreA;
+    return 0;
+  });
+}
+
+function formatCohortStatsSummary(
+  items: OrganizationMemberItem[],
+  organizationType: SchoolOrganizationType,
+  locale: Locale,
+): string | undefined {
+  const nextStageCount = items.filter((item) => item.relatedOrg?.direction === "to").length;
+  const legAwardCount = items.filter((item) => item.hasLegAward).length;
+  const parts: string[] = [];
+
+  if (nextStageCount > 0) {
+    if (organizationType === "university") {
+      switch (locale) {
+        case "zh":
+          parts.push(`实业团去向 ${nextStageCount}人`);
+          break;
+        case "zh-Hant":
+          parts.push(`實業團去向 ${nextStageCount}人`);
+          break;
+        case "en":
+          parts.push(`${nextStageCount} to corporate`);
+          break;
+        case "ko":
+          parts.push(`실업팀 진로 ${nextStageCount}명`);
+          break;
+        case "ja":
+        default:
+          parts.push(`実業団進路 ${nextStageCount}人`);
+          break;
+      }
+    } else {
+      switch (locale) {
+        case "zh":
+          parts.push(`升学/职业去向 ${nextStageCount}人`);
+          break;
+        case "zh-Hant":
+          parts.push(`升學/職業去向 ${nextStageCount}人`);
+          break;
+        case "en":
+          parts.push(`${nextStageCount} next-stage`);
+          break;
+        case "ko":
+          parts.push(`진학·진로 ${nextStageCount}명`);
+          break;
+        case "ja":
+        default:
+          parts.push(`進路確認 ${nextStageCount}人`);
+          break;
+      }
+    }
+  }
+
+  if (legAwardCount > 0) {
+    switch (locale) {
+      case "zh":
+        parts.push(`区间赏 ${legAwardCount}人`);
+        break;
+      case "zh-Hant":
+        parts.push(`區間賞 ${legAwardCount}人`);
+        break;
+      case "en":
+        parts.push(`${legAwardCount} stage winners`);
+        break;
+      case "ko":
+        parts.push(`구간상 ${legAwardCount}명`);
+        break;
+      case "ja":
+      default:
+        parts.push(`区間賞経験 ${legAwardCount}人`);
+        break;
+    }
+  }
+
+  return parts.length > 0 ? parts.join(" · ") : undefined;
+}
+
 export function buildCurrentMemberGroups(
   entries: RosterMemberEntry[],
   organizationType: OrganizationType,
@@ -249,7 +354,9 @@ export function buildCurrentMemberGroups(
   const labels = getSpecialGroupLabels(locale);
 
   if (!isSchoolOrganizationType(organizationType)) {
-    const athletes = entries.filter((e) => e.membership.role === "athlete").map((e) => e.item);
+    const athletes = sortMemberItemsByScore(
+      entries.filter((e) => e.membership.role === "athlete").map((e) => e.item),
+    );
     const staff = entries
       .filter((e) => e.membership.role !== "athlete")
       .map((e) => ({ ...e.item, badge: e.item.roleLabel }));
@@ -305,7 +412,10 @@ export function buildCurrentMemberGroups(
       shortLabel,
       sublabel: formatEnrollmentYearSublabel(enrollmentYear, locale),
       kind: "grade",
-      items,
+      items: sortMemberItemsByScore(items).map((item) => ({
+        ...item,
+        gradeOrCohortLabel: item.gradeOrCohortLabel ?? shortLabel,
+      })),
     });
   }
 
@@ -321,7 +431,10 @@ export function buildCurrentMemberGroups(
       label,
       shortLabel,
       kind: "grade",
-      items: overflowItems,
+      items: sortMemberItemsByScore(overflowItems).map((item) => ({
+        ...item,
+        gradeOrCohortLabel: item.gradeOrCohortLabel ?? shortLabel,
+      })),
     });
   }
 
@@ -331,7 +444,7 @@ export function buildCurrentMemberGroups(
       label: labels.unknownGrade,
       shortLabel: labels.unknownGradeShort,
       kind: "other",
-      items: unknownGradeItems,
+      items: sortMemberItemsByScore(unknownGradeItems),
     });
   }
 
@@ -381,19 +494,27 @@ export function buildFormerMemberGroups(
   }
 
   const sortedYears = Array.from(cohortBuckets.keys()).sort((a, b) => b - a);
-  const groups: OrganizationMemberGroup[] = sortedYears.map((year) => ({
-    key: `cohort-${year}`,
-    label: formatGraduationCohortLabel(year, locale),
-    kind: "cohort",
-    items: cohortBuckets.get(year) ?? [],
-  }));
+  const groups: OrganizationMemberGroup[] = sortedYears.map((year) => {
+    const label = formatGraduationCohortLabel(year, locale);
+    const items = sortMemberItemsByScore(cohortBuckets.get(year) ?? []).map((item) => ({
+      ...item,
+      gradeOrCohortLabel: item.gradeOrCohortLabel ?? label,
+    }));
+    return {
+      key: `cohort-${year}`,
+      label,
+      statsSummary: formatCohortStatsSummary(items, organizationType, locale),
+      kind: "cohort",
+      items,
+    };
+  });
 
   if (unknownGradItems.length > 0) {
     groups.push({
       key: "cohort-unknown",
       label: labels.unknownGrad,
       kind: "other",
-      items: unknownGradItems,
+      items: sortMemberItemsByScore(unknownGradItems),
     });
   }
 

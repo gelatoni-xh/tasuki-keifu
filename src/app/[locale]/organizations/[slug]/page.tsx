@@ -2,21 +2,54 @@ import { localizeJapanPrefecture } from "@/lib/japan-prefectures";
 import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { ArrowLeft, ArrowRight, ExternalLink, GitBranch, Medal } from "lucide-react";
+import type { OrganizationType } from "@prisma/client";
+import { ArrowLeft, ExternalLink } from "lucide-react";
+import {
+  OrganizationEkidenHistoryPanel,
+  type EkidenHistoryRow,
+} from "@/components/organization-ekiden-history-panel";
+import { OrganizationLineagePanel } from "@/components/organization-lineage-panel";
 import { OrganizationMembersPanel } from "@/components/organization-members-panel";
-import { RankBadge } from "@/components/rank-badge";
 import { SiteHeader } from "@/components/site-header";
 import { ShareBar } from "@/components/share-bar";
 import { resolveFormerOrganizationSlug } from "@/lib/person-slug";
 import { prisma } from "@/lib/prisma";
 import { getTasukiTheme, localizeTasukiMotif } from "@/lib/tasuki-colors";
-import { formatDate, formatMembershipRole, formatOrganizationType, formatRaceMark, formatRankWithNotes } from "@/lib/format";
-import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
-import { isCurrentMembership, isMembershipPeriodUnknown, isSchoolOrganizationType } from "@/lib/membership";
+import {
+  formatDate,
+  formatMembershipRole,
+  formatOrganizationType,
+  formatRaceMark,
+  formatRankWithNotes,
+} from "@/lib/format";
+import { getDictionary, interpolate, isLocale, type Locale } from "@/lib/i18n";
+import {
+  formatMembershipPeriod,
+  getDisplayMembership,
+  isCurrentMembership,
+  isMembershipPeriodUnknown,
+  isSchoolOrganizationType,
+} from "@/lib/membership";
+import {
+  buildOrganizationEkidenTrends,
+  buildOrganizationHeroKpis,
+  buildPersonPbSummary,
+  classifyLegAward,
+  pickPrimaryPbDisplay,
+  type AnalyticsLegResult,
+  type AnalyticsMemberSnapshot,
+  type AnalyticsTeamResult,
+  type PipelineAthleteItem,
+  type PipelineGroupData,
+  type PipelineTargetItem,
+} from "@/lib/organization-analytics";
 import {
   buildCurrentMemberGroups,
   buildFormerMemberGroups,
   getRosterCopy,
+  type OrganizationMemberGroup,
+  type OrganizationMemberItem,
+  type OrganizationMemberRelatedOrg,
   type RosterMemberEntry,
 } from "@/lib/organization-roster";
 import { shouldIndexOrganizationPage } from "@/lib/seo";
@@ -40,6 +73,38 @@ type OrganizationDetailPageProps = {
 
 function formatOrganizationLabel(nameJa: string, shortName: string | null) {
   return shortName ? `${nameJa}（${shortName}）` : nameJa;
+}
+
+function getPrefectureRosterTabLabel(locale: Locale): string {
+  switch (locale) {
+    case "zh":
+      return "历届代表选手";
+    case "zh-Hant":
+      return "歷屆代表選手";
+    case "en":
+      return "Representative Runners";
+    case "ko":
+      return "역대 대표 선수";
+    case "ja":
+    default:
+      return "歴代代表選手";
+  }
+}
+
+function formatEditionYearGroupLabel(year: number, locale: Locale): string {
+  switch (locale) {
+    case "zh":
+      return `${year}年大会`;
+    case "zh-Hant":
+      return `${year}年大會`;
+    case "en":
+      return `${year} Edition`;
+    case "ko":
+      return `${year}년 대회`;
+    case "ja":
+    default:
+      return `${year}年大会`;
+  }
 }
 
 export async function generateMetadata({ params }: OrganizationDetailPageProps): Promise<Metadata> {
@@ -133,13 +198,15 @@ export async function generateMetadata({ params }: OrganizationDetailPageProps):
     useDynamicOgImage: true,
   });
 
-  if (!shouldIndexOrganizationPage({
-    slug,
-    type: organization.type,
-    memberships: organization._count.memberships,
-    raceResults: organization._count.raceResults,
-    teamResults: organization._count.teamCompetitionResults,
-  })) {
+  if (
+    !shouldIndexOrganizationPage({
+      slug,
+      type: organization.type,
+      memberships: organization._count.memberships,
+      raceResults: organization._count.raceResults,
+      teamResults: organization._count.teamCompetitionResults,
+    })
+  ) {
     metadata.robots = {
       index: false,
       follow: true,
@@ -168,7 +235,21 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
     include: {
       memberships: {
         include: {
-          person: true,
+          person: {
+            include: {
+              personalBests: {
+                where: {
+                  discipline: { in: ["m3000", "m5000", "m10000", "half_marathon", "marathon"] },
+                  markMillis: { gt: 0 },
+                },
+                select: {
+                  discipline: true,
+                  mark: true,
+                  markMillis: true,
+                },
+              },
+            },
+          },
         },
         orderBy: [{ startDate: "desc" }, { startYear: "desc" }],
       },
@@ -183,6 +264,14 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
             include: {
               competition: true,
             },
+          },
+          legSnapshots: {
+            select: {
+              leg: true,
+              cumulativeRank: true,
+              cumulativeMark: true,
+            },
+            orderBy: { leg: "asc" },
           },
         },
         orderBy: [
@@ -204,6 +293,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
   }
 
   const now = new Date();
+  const isPrefectureRep = organization.type === "prefecture_representative";
   const isYearOnlyUnknown = (m: (typeof organization.memberships)[number]) =>
     !m.startDate && !m.endDate && m.startYear != null && m.endYear == null && m.endState === "unknown";
   const unknownMemberships = organization.memberships.filter(
@@ -217,25 +307,457 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
   const formerMemberships = organization.memberships.filter(
     (membership) => !unknownIds.has(membership.id) && !currentIds.has(membership.id),
   );
+
   const ekidenResults = organization.teamCompetitionResults.filter((result) =>
     result.competitionEdition.competition.type?.includes("ekiden"),
   );
-  const formatMembershipSummary = (
-    startDate: Date | null,
-    startYear: number | null,
-    endDate: Date | null,
-    endYear: number | null,
-    endState?: string | null,
-    isFormer = false,
-  ) => {
-    const start = formatDate(startDate) || startYear?.toString() || dictionary.common.emptyDash;
-    const end =
-      formatDate(endDate) ||
-      endYear?.toString() ||
-      (isFormer || endState === "ended" ? "?" : dictionary.common.present);
+  const personIds = Array.from(new Set(organization.memberships.map((m) => m.personId)));
 
-    return `${start} - ${end}`;
-  };
+  // Batch fetch cross-stage memberships & ekiden leg race results in parallel
+  const [relatedMemberships, orgLegRaceResults] = await Promise.all([
+    personIds.length > 0
+      ? prisma.membership.findMany({
+          where: {
+            personId: { in: personIds },
+            organizationId: { not: organization.id },
+            organization: {
+              type: { in: ["junior_high_school", "high_school", "university", "corporate_team"] },
+            },
+          },
+          select: {
+            personId: true,
+            startDate: true,
+            endDate: true,
+            startYear: true,
+            endYear: true,
+            endState: true,
+            role: true,
+            organization: {
+              select: {
+                id: true,
+                slug: true,
+                nameJa: true,
+                nameKana: true,
+                nameRoman: true,
+                nameZh: true,
+                nameEn: true,
+                shortName: true,
+                type: true,
+              },
+            },
+          },
+        })
+      : Promise.resolve([]),
+    prisma.raceResult.findMany({
+      where: {
+        organizationId: organization.id,
+        isStarter: true,
+        race: {
+          leg: { not: null },
+        },
+      },
+      select: {
+        id: true,
+        personId: true,
+        rank: true,
+        mark: true,
+        markMillis: true,
+        gradeAtRace: true,
+        notes: true,
+        isStarter: true,
+        race: {
+          select: {
+            leg: true,
+            name: true,
+            competitionEditionId: true,
+            competitionEdition: {
+              select: {
+                year: true,
+                isListed: true,
+              },
+            },
+          },
+        },
+        person: {
+          select: {
+            id: true,
+            slug: true,
+            displayNameJa: true,
+            displayNameKana: true,
+            displayNameRoman: true,
+            displayNameZh: true,
+            displayNameEn: true,
+            directoryScore: true,
+          },
+        },
+      },
+      orderBy: [{ race: { leg: "asc" } }, { rank: "asc" }, { markMillis: "asc" }],
+    }),
+  ]);
+
+  // Index leg awards & expandable legs by editionId
+  const snapshotLookupByEdition = new Map<string, Map<number, { rank: number | null; mark: string | null }>>();
+  for (const res of ekidenResults) {
+    if (res.legSnapshots.length === 0) continue;
+    const existing = snapshotLookupByEdition.get(res.competitionEditionId);
+    if (!existing) {
+      const map = new Map<number, { rank: number | null; mark: string | null }>();
+      for (const snap of res.legSnapshots) {
+        map.set(snap.leg, { rank: snap.cumulativeRank, mark: snap.cumulativeMark });
+      }
+      snapshotLookupByEdition.set(res.competitionEditionId, map);
+    }
+  }
+
+  let legAwardCount = 0;
+  let legRecordCount = 0;
+  const legAwardPersonIds = new Set<string>();
+  const legsByEditionId: Record<string, AnalyticsLegResult[]> = {};
+
+  for (const rr of orgLegRaceResults) {
+    if (rr.race.leg == null) continue;
+    const { isLegWinner, isLegRecord } = classifyLegAward({
+      leg: rr.race.leg,
+      rank: rr.rank,
+      notes: rr.notes,
+      isStarter: rr.isStarter,
+    });
+    if (isLegWinner) {
+      legAwardCount += 1;
+      legAwardPersonIds.add(rr.personId);
+    }
+    if (isLegRecord) {
+      legRecordCount += 1;
+    }
+
+    if (rr.race.competitionEdition.isListed) {
+      const editionId = rr.race.competitionEditionId;
+      const snap = snapshotLookupByEdition.get(editionId)?.get(rr.race.leg);
+      const list = legsByEditionId[editionId] ?? [];
+      list.push({
+        id: rr.id,
+        competitionEditionId: editionId,
+        leg: rr.race.leg,
+        raceName: rr.race.name,
+        personId: rr.person.id,
+        personSlug: rr.person.slug,
+        personName: localizePersonName(rr.person, locale),
+        gradeAtRace: rr.gradeAtRace,
+        rank: rr.rank,
+        mark: rr.mark ? formatRaceMark(rr.mark, locale) : null,
+        markMillis: rr.markMillis,
+        notes: rr.notes,
+        isStarter: rr.isStarter,
+        isLegWinner,
+        isLegRecord,
+        cumulativeRank: snap?.rank ?? null,
+        cumulativeMark: snap?.mark ?? null,
+      });
+      legsByEditionId[editionId] = list;
+    }
+  }
+
+  // Build PB summaries and person lookup
+  const pbSummaryByPersonId = new Map<string, ReturnType<typeof buildPersonPbSummary>>();
+  const personById = new Map<string, (typeof organization.memberships)[number]["person"]>();
+  for (const m of organization.memberships) {
+    if (!personById.has(m.personId)) {
+      personById.set(m.personId, m.person);
+      pbSummaryByPersonId.set(m.personId, buildPersonPbSummary(m.person.personalBests));
+    }
+  }
+
+  // Group related memberships by personId for card badges & lineage pipeline
+  const relatedByPersonId = new Map<string, typeof relatedMemberships>();
+  for (const rm of relatedMemberships) {
+    const list = relatedByPersonId.get(rm.personId) ?? [];
+    list.push(rm);
+    relatedByPersonId.set(rm.personId, list);
+  }
+
+  const orgType = organization.type;
+
+  function pickRelatedOrgForCard(
+    personId: string,
+    isFormer: boolean,
+  ): OrganizationMemberRelatedOrg | undefined {
+    const rels = relatedByPersonId.get(personId);
+    if (!rels || rels.length === 0) return undefined;
+
+    const pickByTypes = (
+      types: OrganizationType[],
+      direction: "from" | "to",
+    ): OrganizationMemberRelatedOrg | undefined => {
+      for (const targetType of types) {
+        const candidates = rels.filter((r) => r.organization.type === targetType);
+        if (candidates.length === 0) continue;
+        // Prefer active / latest membership
+        const sorted = [...candidates].sort((a, b) => {
+          const aCur = Number(isCurrentMembership(a, now));
+          const bCur = Number(isCurrentMembership(b, now));
+          if (aCur !== bCur) return bCur - aCur;
+          const aYr = a.endYear ?? a.startYear ?? 0;
+          const bYr = b.endYear ?? b.startYear ?? 0;
+          return bYr - aYr;
+        });
+        const chosen = sorted[0];
+        const theme = getTasukiTheme(chosen.organization.nameJa, chosen.organization.type);
+        return {
+          slug: chosen.organization.slug,
+          name: localizeOrganizationName(chosen.organization, locale),
+          color: theme.primary,
+          direction,
+        };
+      }
+      return undefined;
+    };
+
+    if (!isFormer) {
+      if (orgType === "university") {
+        return pickByTypes(["high_school", "junior_high_school"], "from");
+      }
+      if (orgType === "corporate_team") {
+        return pickByTypes(["university", "high_school"], "from");
+      }
+      if (orgType === "high_school") {
+        return pickByTypes(["junior_high_school"], "from");
+      }
+      return undefined;
+    }
+
+    // Former member (OB): show where they went next if available, else origin
+    if (orgType === "university") {
+      return pickByTypes(["corporate_team"], "to") ?? pickByTypes(["high_school"], "from");
+    }
+    if (orgType === "high_school") {
+      return pickByTypes(["corporate_team", "university"], "to");
+    }
+    if (orgType === "junior_high_school") {
+      return pickByTypes(["university", "high_school"], "to");
+    }
+    if (orgType === "corporate_team") {
+      return pickByTypes(["university", "high_school"], "from");
+    }
+    return undefined;
+  }
+
+  // Build Drill-Down Lineage Pipeline Groups
+  const pipelineTargetDefs: Array<{
+    type: "high_school" | "university" | "corporate_team";
+    direction: "upstream" | "downstream";
+    title: Record<Locale, string>;
+  }> =
+    organization.type === "junior_high_school"
+      ? [
+          {
+            type: "high_school",
+            direction: "downstream",
+            title: { ja: "主な進学先高校", zh: "主要升学高中", "zh-Hant": "主要升學高中", en: "Top High School Destinations", ko: "주요 진학 고교" },
+          },
+          {
+            type: "university",
+            direction: "downstream",
+            title: { ja: "主な進学先大学", zh: "主要升学大学", "zh-Hant": "主要升學大學", en: "Top University Destinations", ko: "주요 진학 대학" },
+          },
+        ]
+      : organization.type === "high_school"
+        ? [
+            {
+              type: "university",
+              direction: "downstream",
+              title: { ja: "主な進学先大学", zh: "主要升学大学", "zh-Hant": "主要升學大學", en: "Top University Destinations", ko: "주요 진학 대학" },
+            },
+            {
+              type: "corporate_team",
+              direction: "downstream",
+              title: { ja: "主な実業団進路", zh: "主要实业团去向", "zh-Hant": "主要實業團去向", en: "Top Corporate Teams", ko: "주요 실업팀 진로" },
+            },
+          ]
+        : organization.type === "university"
+          ? [
+              {
+                type: "high_school",
+                direction: "upstream",
+                title: { ja: "主な出身高校", zh: "主要出身高中", "zh-Hant": "主要出身高中", en: "Top Feeder High Schools", ko: "주요 출신 고교" },
+              },
+              {
+                type: "corporate_team",
+                direction: "downstream",
+                title: { ja: "主な実業団進路", zh: "主要实业团去向", "zh-Hant": "主要實業團去向", en: "Top Corporate Destinations", ko: "주요 실업팀 진로" },
+              },
+            ]
+          : organization.type === "corporate_team"
+            ? [
+                {
+                  type: "university",
+                  direction: "upstream",
+                  title: { ja: "主な出身大学", zh: "主要出身大学", "zh-Hant": "主要出身大學", en: "Top Feeder Universities", ko: "주요 출신 대학" },
+                },
+                {
+                  type: "high_school",
+                  direction: "upstream",
+                  title: { ja: "主な出身高校", zh: "主要出身高中", "zh-Hant": "主要出身高中", en: "Top Feeder High Schools", ko: "주요 출신 고교" },
+                },
+              ]
+            : [];
+
+  const downstreamPeopleIds = new Set<string>();
+  const downstreamActivePeopleIds = new Set<string>();
+
+  const pipelineGroups: PipelineGroupData[] = pipelineTargetDefs
+    .map((groupDef) => {
+      const byTargetOrg = new Map<
+        string,
+        {
+          org: (typeof relatedMemberships)[number]["organization"];
+          athletesByPerson: Map<string, PipelineAthleteItem>;
+        }
+      >();
+
+      for (const row of relatedMemberships) {
+        if (row.organization.type !== groupDef.type) continue;
+        const person = personById.get(row.personId);
+        if (!person) continue;
+
+        const isActiveAtTarget = isCurrentMembership(row, now);
+        if (groupDef.direction === "downstream") {
+          downstreamPeopleIds.add(row.personId);
+          if (isActiveAtTarget) {
+            downstreamActivePeopleIds.add(row.personId);
+          }
+        }
+
+        const bucket = byTargetOrg.get(row.organization.id) ?? {
+          org: row.organization,
+          athletesByPerson: new Map<string, PipelineAthleteItem>(),
+        };
+
+        const existingAthlete = bucket.athletesByPerson.get(row.personId);
+        if (!existingAthlete || (isActiveAtTarget && !existingAthlete.isActiveAtTarget)) {
+          const pbs = pbSummaryByPersonId.get(row.personId) ?? {};
+          const primaryPb = pickPrimaryPbDisplay(pbs, row.organization.type);
+          bucket.athletesByPerson.set(row.personId, {
+            id: person.id,
+            slug: person.slug,
+            name: localizePersonName(person, locale),
+            isActiveAtTarget,
+            periodAtTarget: formatMembershipPeriod(row, locale),
+            pbLabel: primaryPb?.fullText,
+            directoryScore: person.directoryScore,
+          });
+        }
+        byTargetOrg.set(row.organization.id, bucket);
+      }
+
+      const items: PipelineTargetItem[] = [...byTargetOrg.values()]
+        .map((entry) => {
+          const athletes = [...entry.athletesByPerson.values()].sort(
+            (a, b) =>
+              Number(b.isActiveAtTarget) - Number(a.isActiveAtTarget) ||
+              b.directoryScore - a.directoryScore ||
+              a.name.localeCompare(b.name, "ja"),
+          );
+          const activeAtTargetCount = athletes.filter((a) => a.isActiveAtTarget).length;
+          const theme = getTasukiTheme(entry.org.nameJa, entry.org.type);
+          const [leftSlug, rightSlug] =
+            groupDef.direction === "upstream"
+              ? [entry.org.slug, organization.slug]
+              : [organization.slug, entry.org.slug];
+
+          return {
+            orgId: entry.org.id,
+            slug: entry.org.slug,
+            name: localizeOrganizationName(entry.org, locale),
+            type: entry.org.type,
+            color: theme.primary,
+            count: athletes.length,
+            activeAtTargetCount,
+            relationsLabHref: `/${locale}/relations-lab?tab=intersection&left=${encodeURIComponent(leftSlug)}&right=${encodeURIComponent(rightSlug)}`,
+            athletes,
+          };
+        })
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "ja"))
+        .slice(0, 6);
+
+      return {
+        type: groupDef.type,
+        direction: groupDef.direction,
+        title: groupDef.title[locale] ?? groupDef.title.ja,
+        items,
+      };
+    })
+    .filter((group) => group.items.length > 0);
+
+  // Build Hero Analytics KPIs & Ekiden Trends
+  const analyticsMembers: AnalyticsMemberSnapshot[] = organization.memberships.map((m) => ({
+    personId: m.personId,
+    role: m.role,
+    isCurrent: currentIds.has(m.id),
+    startDate: m.startDate,
+    endDate: m.endDate,
+    startYear: m.startYear,
+    endYear: m.endYear,
+    endState: m.endState,
+    pbs: pbSummaryByPersonId.get(m.personId) ?? {},
+  }));
+
+  const analyticsTeamResults: AnalyticsTeamResult[] = ekidenResults.map((result) => ({
+    id: result.id,
+    competitionEditionId: result.competitionEditionId,
+    competitionSlug: result.competitionEdition.competition.slug,
+    competitionName: localizeCompetitionName(result.competitionEdition.competition, locale),
+    editionYear: result.competitionEdition.year,
+    editionNumber: result.competitionEdition.editionNumber,
+    finalRank: result.finalRank,
+    finalMark: result.finalMark ? formatRaceMark(result.finalMark, locale) : null,
+    notes: result.notes,
+    squadLabel: result.squadLabel,
+  }));
+
+  const distinctPrefectureStarters = new Set(orgLegRaceResults.map((r) => r.personId)).size;
+
+  const heroKpis = buildOrganizationHeroKpis({
+    organizationType: organization.type,
+    locale,
+    members: analyticsMembers,
+    ekidenResults: analyticsTeamResults,
+    legAwardCount,
+    legRecordCount,
+    downstreamTotalCount: downstreamPeopleIds.size,
+    downstreamActiveCount: downstreamActivePeopleIds.size,
+    prefectureStarterCount: distinctPrefectureStarters,
+    now,
+  });
+
+  const ekidenTrendData = buildOrganizationEkidenTrends(analyticsTeamResults);
+
+  // Highlighted people sorted by directoryScore (not arbitrary startDate!)
+  const highlightedPeople = (() => {
+    if (organization.memberships.length > 0) {
+      const uniquePeople = new Map<string, (typeof organization.memberships)[number]["person"]>();
+      for (const m of organization.memberships) {
+        if (!uniquePeople.has(m.person.id)) {
+          uniquePeople.set(m.person.id, m.person);
+        }
+      }
+      return [...uniquePeople.values()]
+        .sort((a, b) => b.directoryScore - a.directoryScore || a.displayNameJa.localeCompare(b.displayNameJa, "ja"))
+        .slice(0, 8);
+    }
+    if (isPrefectureRep) {
+      const uniquePeople = new Map<string, (typeof orgLegRaceResults)[number]["person"]>();
+      for (const rr of orgLegRaceResults) {
+        if (!uniquePeople.has(rr.person.id)) {
+          uniquePeople.set(rr.person.id, rr.person);
+        }
+      }
+      return [...uniquePeople.values()]
+        .sort((a, b) => b.directoryScore - a.directoryScore || a.displayNameJa.localeCompare(b.displayNameJa, "ja"))
+        .slice(0, 8);
+    }
+    return [];
+  })();
+
   const highlightedEditions = Array.from(
     new Map(
       ekidenResults.map((result) => [
@@ -244,11 +766,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
       ]),
     ).values(),
   ).slice(0, 5);
-  const distinctEkidenEditionCount = new Set(ekidenResults.map((result) => result.competitionEditionId)).size;
-  const highlightedPeople = organization.memberships
-    .slice(0, 8)
-    .map((membership) => membership.person)
-    .filter((person, index, list) => list.findIndex((entry) => entry.id === person.id) === index);
+
   const organizationSummary = [
     interpolate(dictionary.organizations.detailSummaryIntro, {
       name: localizeOrganizationName(organization, locale),
@@ -272,12 +790,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
   ]
     .filter(Boolean)
     .join(" ");
-  const organizationStatItems = [
-    { label: dictionary.organizations.affiliatedPlayers, value: organization.memberships.length },
-    { label: dictionary.organizations.currentPeople, value: currentMemberships.length },
-    { label: dictionary.organizations.ekidenResults, value: distinctEkidenEditionCount },
-    { label: dictionary.organizations.featuredCompetitions, value: highlightedEditions.length },
-  ];
+
   const siteEntityIds = getSiteEntityIds();
   const orgCanonicalUrl = buildLocalizedUrl(locale, `/organizations/${organization.slug}`);
   const localizedOrgName = localizeOrganizationName(organization, locale);
@@ -346,102 +859,23 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
     ],
   };
 
-  const personIds = Array.from(new Set(organization.memberships.map((m) => m.personId)));
-  const pipelineTargetTypes: Array<{
-    type: "high_school" | "university" | "corporate_team";
-    title: Record<string, string>;
-  }> =
-    organization.type === "high_school"
-      ? [
-          {
-            type: "university",
-            title: { ja: "主な進学先大学", zh: "主要升学大学", "zh-Hant": "主要升學大學", en: "Top University Destinations", ko: "주요 진학 대학" },
-          },
-          {
-            type: "corporate_team",
-            title: { ja: "主な実業団進路", zh: "主要实业团去向", "zh-Hant": "主要實業團去向", en: "Top Corporate Teams", ko: "주요 실업팀 진로" },
-          },
-        ]
-      : organization.type === "university"
-        ? [
-            {
-              type: "high_school",
-              title: { ja: "主な出身高校", zh: "主要出身高中", "zh-Hant": "主要出身高中", en: "Top Feeder High Schools", ko: "주요 출신 고교" },
-            },
-            {
-              type: "corporate_team",
-              title: { ja: "主な実業団進路", zh: "主要实业团去向", "zh-Hant": "主要實業團去向", en: "Top Corporate Destinations", ko: "주요 실업팀 진로" },
-            },
-          ]
-        : organization.type === "corporate_team"
-          ? [
-              {
-                type: "university",
-                title: { ja: "主な出身大学", zh: "主要出身大学", "zh-Hant": "主要出身大學", en: "Top Feeder Universities", ko: "주요 출신 대학" },
-              },
-              {
-                type: "high_school",
-                title: { ja: "主な出身高校", zh: "主要出身高中", "zh-Hant": "主要出身高中", en: "Top Feeder High Schools", ko: "주요 출신 고교" },
-              },
-            ]
-          : [];
+  // Build Enriched Roster Panel Tabs
+  const formatMembershipSummary = (
+    startDate: Date | null,
+    startYear: number | null,
+    endDate: Date | null,
+    endYear: number | null,
+    endState?: string | null,
+    isFormer = false,
+  ) => {
+    const start = formatDate(startDate) || startYear?.toString() || dictionary.common.emptyDash;
+    const end =
+      formatDate(endDate) ||
+      endYear?.toString() ||
+      (isFormer || endState === "ended" ? "?" : dictionary.common.present);
 
-  const relatedMemberships =
-    personIds.length > 0 && pipelineTargetTypes.length > 0
-      ? await prisma.membership.findMany({
-          where: {
-            personId: { in: personIds },
-            organizationId: { not: organization.id },
-            organization: { type: { in: pipelineTargetTypes.map((item) => item.type) } },
-          },
-          select: {
-            personId: true,
-            organization: {
-              select: {
-                id: true,
-                slug: true,
-                nameJa: true,
-                nameKana: true,
-                nameRoman: true,
-                nameZh: true,
-                nameEn: true,
-                shortName: true,
-                type: true,
-              },
-            },
-          },
-        })
-      : [];
-
-  const pipelineGroups = pipelineTargetTypes
-    .map((group) => {
-      const countsByOrg = new Map<
-        string,
-        { org: (typeof relatedMemberships)[number]["organization"]; people: Set<string> }
-      >();
-      for (const row of relatedMemberships) {
-        if (row.organization.type !== group.type) continue;
-        const entry = countsByOrg.get(row.organization.id) ?? {
-          org: row.organization,
-          people: new Set<string>(),
-        };
-        entry.people.add(row.personId);
-        countsByOrg.set(row.organization.id, entry);
-      }
-      const items = [...countsByOrg.values()]
-        .map((entry) => ({
-          org: entry.org,
-          count: entry.people.size,
-        }))
-        .sort((a, b) => b.count - a.count || a.org.nameJa.localeCompare(b.org.nameJa, "ja"))
-        .slice(0, 5);
-      return {
-        type: group.type,
-        title: group.title[locale] ?? group.title.ja,
-        items,
-      };
-    })
-    .filter((group) => group.items.length > 0);
+    return `${start} - ${end}`;
+  };
 
   const isSchoolOrg = isSchoolOrganizationType(organization.type);
   const toRosterEntry = (
@@ -451,6 +885,10 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
     customPeriod?: string,
   ): RosterMemberEntry => {
     const name = localizePersonName(membership.person, locale);
+    const pbs = pbSummaryByPersonId.get(membership.personId) ?? {};
+    const primaryPb = pickPrimaryPbDisplay(pbs, organization.type);
+    const relatedOrg = pickRelatedOrgForCard(membership.personId, isFormer);
+
     return {
       membership,
       item: {
@@ -468,6 +906,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
           localizePersonName(membership.person, "zh"),
           localizePersonName(membership.person, "en"),
           localizePersonName(membership.person, "ko"),
+          relatedOrg?.name,
         ]
           .filter(Boolean)
           .join(" ")
@@ -484,52 +923,244 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
             isFormer,
           ),
         linkType,
+        directoryScore: membership.person.directoryScore,
+        primaryPbLabel: primaryPb?.fullText,
+        pbs: {
+          m5000: pbs.m5000 ? { mark: pbs.m5000.mark, ms: pbs.m5000.markMillis } : null,
+          m10000: pbs.m10000 ? { mark: pbs.m10000.mark, ms: pbs.m10000.markMillis } : null,
+          half_marathon: pbs.half_marathon
+            ? { mark: pbs.half_marathon.mark, ms: pbs.half_marathon.markMillis }
+            : null,
+          marathon: pbs.marathon ? { mark: pbs.marathon.mark, ms: pbs.marathon.markMillis } : null,
+        },
+        relatedOrg,
+        hasLegAward: legAwardPersonIds.has(membership.personId),
       },
     };
   };
 
-  const currentRosterEntries = currentMemberships.map((membership) =>
-    toRosterEntry(membership, "organization_current_player", false),
-  );
-  const formerRosterEntries = formerMemberships.map((membership) =>
-    toRosterEntry(membership, "organization_former_player", true),
-  );
-  const unknownRosterItems = unknownMemberships.map(
-    (membership) =>
-      toRosterEntry(
-        membership,
-        "organization_unknown_period_player",
-        false,
-        membership.startYear != null
-          ? `${membership.startYear} - ?`
-          : dictionary.organizations.unknownPeriodLabel,
-      ).item,
-  );
+  let memberPanelTabs: Array<{
+    key: "current" | "former" | "unknown";
+    label: string;
+    items: OrganizationMemberItem[];
+    groups?: OrganizationMemberGroup[];
+    showGroupFilter?: boolean;
+    initialVisibleGroupCount?: number;
+  }>;
 
-  const memberPanelTabs = [
-    {
-      key: "current" as const,
-      label: dictionary.organizations.currentPeople,
-      items: currentRosterEntries.map((entry) => entry.item),
-      groups: buildCurrentMemberGroups(currentRosterEntries, organization.type, locale, now),
-      showGroupFilter: isSchoolOrg,
-    },
-    {
-      key: "former" as const,
-      label: dictionary.organizations.formerPeople,
-      items: formerRosterEntries.map((entry) => entry.item),
-      groups: buildFormerMemberGroups(formerRosterEntries, organization.type, locale, now),
-      initialVisibleGroupCount: isSchoolOrg ? 5 : undefined,
-    },
-    {
-      key: "unknown" as const,
-      label: dictionary.organizations.unknownPeriodPeople,
-      items: unknownRosterItems,
-    },
-  ];
+  if (isPrefectureRep && organization.memberships.length === 0 && orgLegRaceResults.length > 0) {
+    // Fallback roster for the 47 prefecture_representative pages powered by RaceResult!
+    const latestAppearanceByPerson = new Map<
+      string,
+      {
+        year: number;
+        leg: number;
+        person: (typeof orgLegRaceResults)[number]["person"];
+        years: Set<number>;
+      }
+    >();
+
+    for (const rr of orgLegRaceResults) {
+      const year = rr.race.competitionEdition.year;
+      const existing = latestAppearanceByPerson.get(rr.personId);
+      if (!existing) {
+        latestAppearanceByPerson.set(rr.personId, {
+          year,
+          leg: rr.race.leg ?? 0,
+          person: rr.person,
+          years: new Set([year]),
+        });
+      } else {
+        existing.years.add(year);
+        if (year > existing.year) {
+          existing.year = year;
+          existing.leg = rr.race.leg ?? existing.leg;
+        }
+      }
+    }
+
+    const prefPersonIds = Array.from(latestAppearanceByPerson.keys());
+    const prefPeopleDetails = await prisma.person.findMany({
+      where: { id: { in: prefPersonIds } },
+      select: {
+        id: true,
+        personalBests: {
+          where: {
+            discipline: { in: ["m3000", "m5000", "m10000", "half_marathon", "marathon"] },
+            markMillis: { gt: 0 },
+          },
+          select: {
+            discipline: true,
+            mark: true,
+            markMillis: true,
+          },
+        },
+        memberships: {
+          include: {
+            organization: true,
+          },
+        },
+      },
+    });
+    const prefDetailById = new Map(prefPeopleDetails.map((p) => [p.id, p]));
+
+    const byYear = new Map<number, OrganizationMemberItem[]>();
+    const allPrefItems: OrganizationMemberItem[] = [];
+
+    for (const entry of latestAppearanceByPerson.values()) {
+      const name = localizePersonName(entry.person, locale);
+      const detail = prefDetailById.get(entry.person.id);
+      const pbs = buildPersonPbSummary(detail?.personalBests ?? []);
+      const primaryPb = pickPrimaryPbDisplay(pbs, "university");
+      const displayMem = getDisplayMembership(detail?.memberships ?? [], now);
+      const relatedOrg: OrganizationMemberRelatedOrg | undefined = displayMem
+        ? {
+            slug: displayMem.organization.slug,
+            name: localizeOrganizationName(displayMem.organization, locale),
+            color: getTasukiTheme(displayMem.organization.nameJa, displayMem.organization.type).primary,
+            direction: "from",
+          }
+        : undefined;
+
+      const sortedYears = [...entry.years].sort((a, b) => b - a);
+      const item: OrganizationMemberItem = {
+        id: `pref-${entry.person.id}`,
+        slug: entry.person.slug,
+        name,
+        searchText: [
+          name,
+          entry.person.displayNameJa,
+          entry.person.displayNameKana,
+          entry.person.displayNameRoman,
+          entry.person.displayNameZh,
+          entry.person.displayNameEn,
+          relatedOrg?.name,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase(),
+        roleLabel: "",
+        period: sortedYears.length > 1 ? `${sortedYears[sortedYears.length - 1]}-${sortedYears[0]}` : String(entry.year),
+        linkType: "organization_prefecture_player",
+        directoryScore: entry.person.directoryScore,
+        gradeOrCohortLabel: `${entry.year}`,
+        primaryPbLabel: primaryPb?.fullText,
+        pbs: {
+          m5000: pbs.m5000 ? { mark: pbs.m5000.mark, ms: pbs.m5000.markMillis } : null,
+          m10000: pbs.m10000 ? { mark: pbs.m10000.mark, ms: pbs.m10000.markMillis } : null,
+          half_marathon: pbs.half_marathon
+            ? { mark: pbs.half_marathon.mark, ms: pbs.half_marathon.markMillis }
+            : null,
+          marathon: pbs.marathon ? { mark: pbs.marathon.mark, ms: pbs.marathon.markMillis } : null,
+        },
+        relatedOrg,
+        hasLegAward: legAwardPersonIds.has(entry.person.id),
+      };
+
+      allPrefItems.push(item);
+      const bucket = byYear.get(entry.year) ?? [];
+      bucket.push(item);
+      byYear.set(entry.year, bucket);
+    }
+
+    const prefGroups: OrganizationMemberGroup[] = [...byYear.entries()]
+      .sort((a, b) => b[0] - a[0])
+      .map(([year, items]) => ({
+        key: `pref-year-${year}`,
+        label: formatEditionYearGroupLabel(year, locale),
+        kind: "cohort",
+        items: items.sort((a, b) => (b.directoryScore ?? 0) - (a.directoryScore ?? 0)),
+      }));
+
+    memberPanelTabs = [
+      {
+        key: "current",
+        label: getPrefectureRosterTabLabel(locale),
+        items: allPrefItems.sort((a, b) => (b.directoryScore ?? 0) - (a.directoryScore ?? 0)),
+        groups: prefGroups,
+        initialVisibleGroupCount: 5,
+      },
+    ];
+  } else {
+    const currentRosterEntries = currentMemberships.map((membership) =>
+      toRosterEntry(membership, "organization_current_player", false),
+    );
+    const formerRosterEntries = formerMemberships.map((membership) =>
+      toRosterEntry(membership, "organization_former_player", true),
+    );
+    const unknownRosterItems = unknownMemberships
+      .map(
+        (membership) =>
+          toRosterEntry(
+            membership,
+            "organization_unknown_period_player",
+            false,
+            membership.startYear != null
+              ? `${membership.startYear} - ?`
+              : dictionary.organizations.unknownPeriodLabel,
+          ).item,
+      )
+      .sort((a, b) => (b.directoryScore ?? 0) - (a.directoryScore ?? 0));
+
+    memberPanelTabs = [
+      {
+        key: "current",
+        label: dictionary.organizations.currentPeople,
+        items: currentRosterEntries
+          .map((entry) => entry.item)
+          .sort((a, b) => (b.directoryScore ?? 0) - (a.directoryScore ?? 0)),
+        groups: buildCurrentMemberGroups(currentRosterEntries, organization.type, locale, now),
+        showGroupFilter: isSchoolOrg,
+      },
+      {
+        key: "former",
+        label: dictionary.organizations.formerPeople,
+        items: formerRosterEntries
+          .map((entry) => entry.item)
+          .sort((a, b) => (b.directoryScore ?? 0) - (a.directoryScore ?? 0)),
+        groups: buildFormerMemberGroups(formerRosterEntries, organization.type, locale, now),
+        initialVisibleGroupCount: isSchoolOrg ? 5 : undefined,
+      },
+      {
+        key: "unknown",
+        label: dictionary.organizations.unknownPeriodPeople,
+        items: unknownRosterItems,
+      },
+    ];
+  }
+
+  const ekidenHistoryRows: EkidenHistoryRow[] = ekidenResults.map((result) => {
+    const ed = result.competitionEdition;
+    const editionLabel =
+      locale === "en"
+        ? ed.editionNumber
+          ? `${ed.year} · #${ed.editionNumber}`
+          : `${ed.year}`
+        : locale === "ko"
+          ? ed.editionNumber
+            ? `${ed.year}년・제${ed.editionNumber}회`
+            : `${ed.year}년`
+          : ed.editionNumber
+            ? `${ed.year}年・第${ed.editionNumber}回`
+            : `${ed.year}年`;
+
+    return {
+      id: result.id,
+      competitionEditionId: result.competitionEditionId,
+      editionSlug: ed.slug,
+      competitionName: localizeCompetitionName(ed.competition, locale),
+      squadLabel: result.squadLabel,
+      editionLabel,
+      finalRank: result.finalRank,
+      rankLabel:
+        formatRankWithNotes(result.finalRank, result.notes, locale) || dictionary.common.emptyDash,
+      finalMark: result.finalMark
+        ? formatRaceMark(result.finalMark, locale)
+        : dictionary.common.emptyDash,
+    };
+  });
 
   const rosterCopy = getRosterCopy(locale);
-
   const tasukiTheme = getTasukiTheme(organization.nameJa, organization.type);
 
   return (
@@ -553,7 +1184,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
             {dictionary.organizations.backToList}
           </Link>
 
-          {/* Team Tasuki Light Editorial Hero */}
+          {/* 1. Team Tasuki Light Editorial Hero + Processed Squad KPIs */}
           <header
             className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-[#0c1117] shadow-xs"
             style={
@@ -596,7 +1227,9 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
                   <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#0c1117] sm:text-5xl">
                     {localizedOrgName}
                   </h1>
-                  <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-600">{organizationSummary}</p>
+                  <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-600">
+                    {organizationSummary}
+                  </p>
 
                   <div className="mt-5 flex flex-wrap gap-2 text-xs">
                     {highlightedPeople.slice(0, 4).map((person) => (
@@ -649,91 +1282,45 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
               </div>
 
               <dl className="mt-6 grid grid-cols-2 gap-3 border-t border-slate-100 pt-6 sm:grid-cols-4">
-                {organizationStatItems.map((item) => (
-                  <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3" key={item.label}>
-                    <dt className="text-[0.68rem] font-bold uppercase tracking-[0.14em] text-slate-500">
+                {heroKpis.map((item) => (
+                  <div
+                    className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3"
+                    key={item.key}
+                    style={
+                      item.highlight
+                        ? { borderColor: `${tasukiTheme.primary}33`, backgroundColor: tasukiTheme.tint }
+                        : undefined
+                    }
+                  >
+                    <dt className="text-[0.68rem] font-bold uppercase tracking-[0.1em] text-slate-500">
                       {item.label}
                     </dt>
-                    <dd className="stat-num mt-1 text-2xl font-extrabold text-[#0c1117]">{item.value}</dd>
+                    <dd
+                      className="stat-num mt-1 font-mono text-2xl font-extrabold text-[#0c1117]"
+                      style={item.highlight ? { color: tasukiTheme.primary } : undefined}
+                    >
+                      {item.value}
+                    </dd>
+                    {item.sublabel ? (
+                      <p className="mt-1 truncate text-[0.7rem] font-medium text-slate-500">
+                        {item.sublabel}
+                      </p>
+                    ) : null}
                   </div>
                 ))}
               </dl>
             </div>
           </header>
 
-          {pipelineGroups.length > 0 ? (
-            <section className="panel">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/8 pb-3">
-                <div className="flex items-center gap-2">
-                  <GitBranch className="h-4 w-4 text-slate-600" aria-hidden="true" />
-                  <h2 className="text-lg font-bold text-[#0c1117]">
-                    {locale === "en"
-                      ? "Lineage & Talent Pipeline"
-                      : locale === "zh"
-                        ? "系谱流向（升学 / 来源）"
-                        : locale === "zh-Hant"
-                          ? "系譜流向（升學 / 來源）"
-                          : locale === "ko"
-                            ? "계보 및 진로 파이프라인"
-                            : "進路マップ・出身系譜"}
-                  </h2>
-                </div>
-                <Link
-                  href={`/${locale}/relations-lab`}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 transition hover:text-[#0c1117]"
-                >
-                  {dictionary.relationsLab.title}
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </div>
-              <div className={`mt-4 grid gap-6 ${pipelineGroups.length > 1 ? "md:grid-cols-2" : ""}`}>
-                {pipelineGroups.map((group) => {
-                  const maxCount = Math.max(1, ...group.items.map((item) => item.count));
-                  return (
-                    <div key={group.type} className="space-y-3">
-                      <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
-                        {group.title}
-                      </h3>
-                      <div className="space-y-2.5">
-                        {group.items.map((item) => {
-                          const itemTheme = getTasukiTheme(item.org.nameJa, item.org.type);
-                          const widthPct = Math.max(10, Math.round((item.count / maxCount) * 100));
-                          return (
-                            <Link
-                              key={item.org.id}
-                              href={`/${locale}/organizations/${item.org.slug}`}
-                              className="group block rounded-xl border border-slate-200/70 bg-slate-50/50 px-3.5 py-2.5 transition hover:border-[#0c1117] hover:bg-white"
-                            >
-                              <div className="flex items-center justify-between gap-2 text-sm">
-                                <span className="flex items-center gap-2 font-bold text-[#0c1117] group-hover:underline">
-                                  <span
-                                    className="inline-block h-2.5 w-2.5 shrink-0 -skew-x-12 rounded-[1px]"
-                                    style={{ backgroundColor: itemTheme.primary }}
-                                    aria-hidden="true"
-                                  />
-                                  <span className="truncate">{localizeOrganizationName(item.org, locale)}</span>
-                                </span>
-                                <span className="stat-num shrink-0 font-mono text-xs font-bold text-slate-600">
-                                  {interpolate(dictionary.relationsLab.peopleCount, { count: item.count })}
-                                </span>
-                              </div>
-                              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/70">
-                                <div
-                                  className="h-full rounded-full transition-all"
-                                  style={{ width: `${widthPct}%`, backgroundColor: itemTheme.primary }}
-                                />
-                              </div>
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          ) : null}
+          {/* 2. Drill-down Lineage & Talent Pipeline */}
+          <OrganizationLineagePanel
+            locale={locale}
+            organizationSlug={organization.slug}
+            groups={pipelineGroups}
+            relationsLabTitle={dictionary.relationsLab.title}
+          />
 
+          {/* 3. High-Density Roster + PB Leaderboard */}
           <OrganizationMembersPanel
             locale={locale}
             tabs={memberPanelTabs}
@@ -767,71 +1354,21 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
             }
           />
 
-          <section className="panel">
-            <div className="flex items-center gap-2 border-b border-black/8 pb-3">
-              <Medal className="h-4 w-4 text-[#0c1117]" aria-hidden="true" />
-              <h2 className="text-lg font-bold text-[#0c1117]">{dictionary.organizations.ekidenResults}</h2>
-            </div>
-            {ekidenResults.length > 0 ? (
-              <div className="mt-4 overflow-x-auto">
-                <div className="min-w-[640px]">
-                  <div className="grid grid-cols-[1.6fr_0.9fr_120px_140px] rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs font-bold uppercase tracking-[0.06em] text-slate-500">
-                    <span>{dictionary.organizations.competition}</span>
-                    <span>{dictionary.organizations.edition}</span>
-                    <span>{dictionary.organizations.finalRank}</span>
-                    <span>{dictionary.organizations.finalMark}</span>
-                  </div>
-                  <div className="divide-y divide-black/6">
-                    {ekidenResults.map((result) => {
-                      const ed = result.competitionEdition;
-                      const editionLabel =
-                        locale === "en"
-                          ? ed.editionNumber
-                            ? `${ed.year} · #${ed.editionNumber}`
-                            : `${ed.year}`
-                          : locale === "ko"
-                            ? ed.editionNumber
-                              ? `${ed.year}년・제${ed.editionNumber}회`
-                              : `${ed.year}년`
-                            : ed.editionNumber
-                              ? `${ed.year}年・第${ed.editionNumber}回`
-                              : `${ed.year}年`;
-                      return (
-                        <Link
-                          className="grid grid-cols-[1.6fr_0.9fr_120px_140px] items-center px-3.5 py-3 text-sm transition hover:bg-slate-50/70"
-                          href={`/${locale}/competitions/${ed.slug}`}
-                          key={result.id}
-                        >
-                          <span className="font-bold text-[#0c1117]">
-                            {localizeCompetitionName(ed.competition, locale)}
-                            {result.squadLabel ? (
-                              <span className="ml-1.5 inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[0.7rem] font-bold text-slate-600">
-                                {result.squadLabel}
-                              </span>
-                            ) : null}
-                          </span>
-                          <span className="stat-num font-mono text-xs font-semibold text-slate-600">
-                            {editionLabel}
-                          </span>
-                          <span>
-                            <RankBadge
-                              rank={result.finalRank}
-                              label={formatRankWithNotes(result.finalRank, result.notes, locale) || dictionary.common.emptyDash}
-                            />
-                          </span>
-                          <span className="stat-num font-mono text-xs font-semibold text-[#0c1117]">
-                            {result.finalMark ? formatRaceMark(result.finalMark, locale) : dictionary.common.emptyDash}
-                          </span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <p className="mt-4 text-sm text-slate-600">{dictionary.organizations.emptyEkidenResults}</p>
-            )}
-          </section>
+          {/* 4. Ekiden Trend Chart + Expandable Leg Lineups */}
+          <OrganizationEkidenHistoryPanel
+            locale={locale}
+            title={dictionary.organizations.ekidenResults}
+            emptyText={dictionary.organizations.emptyEkidenResults}
+            headers={{
+              competition: dictionary.organizations.competition,
+              edition: dictionary.organizations.edition,
+              finalRank: dictionary.organizations.finalRank,
+              finalMark: dictionary.organizations.finalMark,
+            }}
+            rows={ekidenHistoryRows}
+            legsByEditionId={legsByEditionId}
+            trendData={ekidenTrendData}
+          />
         </div>
       </main>
     </div>
