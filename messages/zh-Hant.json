@@ -300,6 +300,7 @@
     "yearHeading": "{year}年",
     "teamCount": "{count}支隊伍",
     "legCount": "{count}區間",
+    "raceUnitCount": "{count}場次",
     "recordCount": "{count}筆成績",
     "unrecorded": "暫無成績",
     "categories": {

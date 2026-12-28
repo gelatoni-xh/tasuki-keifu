@@ -300,6 +300,7 @@
     "yearHeading": "{year}년",
     "teamCount": "{count}팀",
     "legCount": "{count}구간",
+    "raceUnitCount": "{count}경기",
     "recordCount": "{count}건",
     "unrecorded": "미수록",
     "categories": {

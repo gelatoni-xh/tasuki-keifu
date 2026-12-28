@@ -300,6 +300,7 @@
     "yearHeading": "{year}",
     "teamCount": "{count} teams",
     "legCount": "{count} legs",
+    "raceUnitCount": "{count} races",
     "recordCount": "{count} results",
     "unrecorded": "No results yet",
     "categories": {

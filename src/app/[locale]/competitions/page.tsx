@@ -716,7 +716,11 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
                     if (edition.ekidenLegCount > 0) {
                       scaleParts.push(interpolate(dictionary.competitions.legCount, { count: edition.ekidenLegCount }));
                     } else if (edition.raceUnitCount > 0) {
-                      scaleParts.push(interpolate(dictionary.competitions.raceCount, { count: edition.raceUnitCount }));
+                      scaleParts.push(
+                        locale === "en" && edition.raceUnitCount === 1
+                          ? "1 race"
+                          : interpolate(dictionary.competitions.raceUnitCount, { count: edition.raceUnitCount }),
+                      );
                     }
 
                     return (

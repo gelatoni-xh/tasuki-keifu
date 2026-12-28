@@ -300,6 +300,7 @@
     "yearHeading": "{year}年",
     "teamCount": "{count}チーム",
     "legCount": "{count}区間",
+    "raceUnitCount": "{count}レース",
     "recordCount": "{count}件の記録",
     "unrecorded": "結果未収録",
     "categories": {
