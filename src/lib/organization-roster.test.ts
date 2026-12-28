@@ -138,7 +138,7 @@ test("buildFormerMemberGroups groups school alumni by graduation year descending
   ];
 
   assert.equal(inferSchoolGraduationYear(entries[1].membership, "university"), 2026);
-  const groups = buildFormerMemberGroups(entries, "university", "ja");
+  const groups = buildFormerMemberGroups(entries, "university", "ja", new Date("2026-12-20T00:00:00Z"));
   assert.ok(groups);
   assert.deepEqual(
     groups.map((g) => ({ key: g.key, label: g.label })),
@@ -147,6 +147,37 @@ test("buildFormerMemberGroups groups school alumni by graduation year descending
       { key: "cohort-2024", label: "2024年卒" },
       { key: "cohort-unknown", label: "卒業年不明" },
       { key: "staff", label: "指導者・スタッフ" },
+    ],
+  );
+});
+
+test("buildFormerMemberGroups routes future graduation years to unknown instead of fabricating future cohorts", () => {
+  const entries = [
+    makeEntry("ob26", "卒業26", { startDate: "2022-04-01", endDate: "2026-03-31", endState: "ended" }),
+    makeEntry("dropout28", "途中退学28", { startDate: "2024-04-01", endDate: "2028-03-31", endState: "ended" }),
+    makeEntry("future30", "未来30", { startDate: "2026-04-01", endDate: "2030-03-31", endState: "ended" }),
+    makeEntry("future27", "翌春27", { startDate: "2023-04-01", endDate: "2027-03-31", endState: "ended" }),
+  ];
+
+  const dec2026Groups = buildFormerMemberGroups(entries, "university", "ja", new Date("2026-12-28T00:00:00Z"));
+  assert.ok(dec2026Groups);
+  assert.deepEqual(
+    dec2026Groups.map((g) => ({ key: g.key, names: g.items.map((i) => i.name) })),
+    [
+      { key: "cohort-2026", names: ["卒業26"] },
+      { key: "cohort-unknown", names: ["途中退学28", "未来30", "翌春27"] },
+    ],
+  );
+
+  // Once the 2027 academic year starts (April 1, 2027), 2027年卒 becomes a completed cohort
+  const apr2027Groups = buildFormerMemberGroups(entries, "university", "ja", new Date("2027-04-01T00:00:00Z"));
+  assert.ok(apr2027Groups);
+  assert.deepEqual(
+    apr2027Groups.map((g) => ({ key: g.key, names: g.items.map((i) => i.name) })),
+    [
+      { key: "cohort-2027", names: ["翌春27"] },
+      { key: "cohort-2026", names: ["卒業26"] },
+      { key: "cohort-unknown", names: ["途中退学28", "未来30"] },
     ],
   );
 });
