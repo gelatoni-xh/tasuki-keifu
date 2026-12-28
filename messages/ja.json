@@ -199,6 +199,14 @@
     "statusFilter": "状態",
     "personTypeFilter": "人物タイプ",
     "hometownFilter": "出身地",
+    "sortLabel": "並び順",
+    "sortOptions": {
+      "featured": "おすすめ順",
+      "recent": "最近の出場順",
+      "pb_10000m": "10000m PB順",
+      "pb_5000m": "5000m PB順",
+      "pb_half": "ハーフPB順"
+    },
     "name": "氏名",
     "profile": "人物プロフィール",
     "personType": "人物タイプ",

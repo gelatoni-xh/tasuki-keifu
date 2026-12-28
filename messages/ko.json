@@ -199,6 +199,14 @@
     "statusFilter": "상태",
     "personTypeFilter": "인물 유형",
     "hometownFilter": "출신지",
+    "sortLabel": "정렬",
+    "sortOptions": {
+      "featured": "추천순",
+      "recent": "최근 출전순",
+      "pb_10000m": "10000m PB순",
+      "pb_5000m": "5000m PB순",
+      "pb_half": "하프 PB순"
+    },
     "name": "이름",
     "profile": "인물 프로필",
     "personType": "인물 유형",

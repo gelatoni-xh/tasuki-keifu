@@ -16,6 +16,7 @@
     "maint:backfill-organization-prefectures": "tsx scripts/maintenance/backfill-organization-prefectures.ts",
     "maint:backfill-hakone-team-results": "tsx scripts/maintenance/backfill-hakone-team-results.ts",
     "maint:recompute-player-relations": "tsx scripts/maintenance/recompute-player-relations.ts",
+    "maint:recompute-player-directory-scores": "tsx scripts/recompute-player-directory-scores.ts",
     "maint:recompute-person-types": "tsx scripts/maintenance/recompute-person-types.ts",
     "maint:audit-unconfirmed-organizations": "tsx scripts/maintenance/audit-unconfirmed-organizations.ts",
     "maint:audit-ranking-nationalities": "tsx scripts/audit-ranking-nationalities.ts",

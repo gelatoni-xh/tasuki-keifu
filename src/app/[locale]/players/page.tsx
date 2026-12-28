@@ -2,7 +2,7 @@ import { localizeOrganizationName, localizePersonName } from "@/lib/entity-local
 import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound, redirect } from "next/navigation";
-import type { DataStatus, Prisma } from "@prisma/client";
+import type { DataStatus, EventDiscipline, Prisma } from "@prisma/client";
 import { Search, X } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { PaginationBar } from "@/components/pagination-bar";
@@ -19,6 +19,13 @@ import {
 import { buildLocalizedUrl } from "@/lib/site";
 import { buildDirectoryMetadata, getDirectoryPage } from "@/lib/directory-metadata";
 import { buildPersonSearchWhere } from "@/lib/multilingual-search";
+import {
+  comparePlayerDirectoryCandidates,
+  findPlayerIdsSortedByPersonalBest,
+  getPersonalBestSortDiscipline,
+  isNonDefaultPlayerSort,
+  parsePlayerDirectorySort,
+} from "@/lib/player-directory-ranking";
 import { getScopeVersion } from "@/lib/cache-invalidation";
 import { getCachedValue } from "@/lib/server-cache";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
@@ -40,6 +47,7 @@ type PlayersPageProps = {
     organization?: string;
     status?: string;
     hometown?: string;
+    sort?: string;
     page?: string;
   }>;
 };
@@ -84,6 +92,7 @@ export async function generateMetadata({ params, searchParams }: Pick<PlayersPag
 
   const copy = PLAYERS_DIR_METADATA[localeParam];
   const queryParams = await searchParams;
+  const sort = parsePlayerDirectorySort(queryParams.sort);
   return buildDirectoryMetadata({
     title: copy.title,
     description: copy.description,
@@ -91,13 +100,22 @@ export async function generateMetadata({ params, searchParams }: Pick<PlayersPag
     locale: localeParam,
     keywords: copy.keywords,
     page: queryParams.page,
-    hasFilters: Boolean(queryParams.q || queryParams.organizationType || queryParams.organization || queryParams.status || queryParams.hometown),
+    hasFilters: Boolean(
+      queryParams.q ||
+        queryParams.organizationType ||
+        queryParams.organization ||
+        queryParams.status ||
+        queryParams.hometown ||
+        isNonDefaultPlayerSort(sort),
+    ),
   });
 }
 
 const allowedStatuses: DataStatus[] = ["verified", "pending", "conflicting", "missing"];
 const pageSize = 10;
 const PLAYERS_LIST_CACHE_TTL_MS = 1000 * 60 * 3;
+const MAX_IN_MEMORY_SEARCH_CANDIDATES = 2500;
+const DISPLAYED_PB_DISCIPLINES: EventDiscipline[] = ["m5000", "m10000", "half_marathon"];
 
 function buildPlayersPath(locale: string, params: Record<string, string | number | undefined>) {
   const searchParams = new URLSearchParams();
@@ -135,6 +153,45 @@ function getPaginationItems(currentPage: number, totalPages: number) {
   return items;
 }
 
+const playerListInclude = {
+  memberships: {
+    include: {
+      organization: true,
+    },
+    orderBy: [{ endDate: "desc" as const }, { startDate: "desc" as const }, { createdAt: "desc" as const }],
+  },
+  raceResults: {
+    where: { organizationId: { not: null }, race: { startsAt: { not: null } } },
+    include: {
+      organization: true,
+      race: { select: { startsAt: true } },
+    },
+    orderBy: [{ race: { startsAt: "desc" as const } }, { createdAt: "desc" as const }],
+    take: 1,
+  },
+  personalBests: {
+    where: {
+      discipline: {
+        in: DISPLAYED_PB_DISCIPLINES,
+      },
+    },
+    orderBy: [{ discipline: "asc" as const }],
+  },
+} satisfies Prisma.PersonInclude;
+
+async function hydrateOrderedPlayers(orderedIds: string[]) {
+  if (orderedIds.length === 0) {
+    return [];
+  }
+
+  const rows = await prisma.person.findMany({
+    where: { id: { in: orderedIds } },
+    include: playerListInclude,
+  });
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return orderedIds.map((id) => byId.get(id)).filter((row): row is NonNullable<typeof row> => Boolean(row));
+}
+
 export default async function PlayersPage({ params, searchParams }: PlayersPageProps) {
   const { locale: localeParam } = await params;
   const queryParams = await searchParams;
@@ -164,8 +221,12 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
     ? (queryParams.status as DataStatus)
     : "";
   const hometown = isJapanPrefecture(queryParams.hometown) ? queryParams.hometown : "";
+  const sort = parsePlayerDirectorySort(queryParams.sort);
+  const sortParam = isNonDefaultPlayerSort(sort) ? sort : undefined;
+  const pbSortDiscipline = getPersonalBestSortDiscipline(sort);
   const requestedPage = getDirectoryPage(queryParams.page);
-  const hasActiveFilters = Boolean(query || organizationType || organizationSlug || status || hometown);
+  const hasWhereFilters = Boolean(query || organizationType || organizationSlug || status || hometown);
+  const hasActiveFilters = Boolean(hasWhereFilters || sortParam);
   const pagePathWithQuery = `/players${hasActiveFilters ? `?${new URLSearchParams(
     Object.entries({
       q: query,
@@ -173,6 +234,7 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
       organization: organizationSlug,
       status,
       hometown,
+      sort: sortParam ?? "",
     }).filter(([, value]) => value),
   ).toString()}` : ""}`;
 
@@ -215,11 +277,11 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
     ...(playerWhereFilters.length > 0 ? { AND: playerWhereFilters } : {}),
   };
 
-  const playersListScopeVersion = !hasActiveFilters ? await getScopeVersion("players-list") : null;
+  const playersListScopeVersion = !hasWhereFilters ? await getScopeVersion("players-list") : null;
 
   const [organizationOptions, totalPlayers] = await Promise.all([
     organizationType ? getOrganizationFilterOptions(organizationType, locale) : Promise.resolve([]),
-    !hasActiveFilters && playersListScopeVersion
+    !hasWhereFilters && playersListScopeVersion
       ? getCachedValue(
           `players:list:default-count:${playersListScopeVersion}`,
           PLAYERS_LIST_CACHE_TTL_MS,
@@ -232,60 +294,122 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
   const totalPages = Math.max(1, Math.ceil(totalPlayers / pageSize));
   const currentPage = Number.isFinite(requestedPage) ? Math.min(Math.max(requestedPage, 1), totalPages) : 1;
   if (queryParams.page !== undefined && (queryParams.page !== String(currentPage) || currentPage === 1)) {
-    redirect(buildPlayersPath(locale, { q: queryParams.q, organizationType: queryParams.organizationType, organization: queryParams.organization, status: queryParams.status, hometown: queryParams.hometown, page: currentPage > 1 ? currentPage : undefined }));
+    redirect(
+      buildPlayersPath(locale, {
+        q: queryParams.q,
+        organizationType: queryParams.organizationType,
+        organization: queryParams.organization,
+        status: queryParams.status,
+        hometown: queryParams.hometown,
+        sort: sortParam,
+        page: currentPage > 1 ? currentPage : undefined,
+      }),
+    );
   }
-  const loadPaginatedPlayers = () =>
-    prisma.person.findMany({
+
+  const skip = (currentPage - 1) * pageSize;
+  const defaultOrderBy: Prisma.PersonOrderByWithRelationInput[] =
+    sort === "recent"
+      ? [
+          { latestRaceAt: { sort: "desc", nulls: "last" } },
+          { directoryScore: "desc" },
+          { displayNameJa: "asc" },
+        ]
+      : [
+          { directoryScore: "desc" },
+          { latestRaceAt: { sort: "desc", nulls: "last" } },
+          { displayNameJa: "asc" },
+        ];
+
+  const loadPaginatedPlayers = async () => {
+    if (totalPlayers === 0) {
+      return [];
+    }
+
+    if (query && totalPlayers <= MAX_IN_MEMORY_SEARCH_CANDIDATES) {
+      const candidates = await prisma.person.findMany({
+        where: playerWhere,
+        select: {
+          id: true,
+          slug: true,
+          displayNameJa: true,
+          displayNameJaSearch: true,
+          displayNameKana: true,
+          displayNameRoman: true,
+          displayNameZh: true,
+          displayNameEn: true,
+          directoryScore: true,
+          latestRaceAt: true,
+          nameVariants: {
+            select: { value: true },
+          },
+          ...(pbSortDiscipline
+            ? {
+                personalBests: {
+                  where: {
+                    discipline: pbSortDiscipline,
+                    markMillis: { not: null },
+                  },
+                  select: { markMillis: true },
+                  orderBy: { markMillis: "asc" as const },
+                  take: 1,
+                },
+              }
+            : {}),
+        },
+      });
+
+      const sortableCandidates = candidates.map((candidate) => ({
+        ...candidate,
+        bestSortPbMillis:
+          "personalBests" in candidate && Array.isArray(candidate.personalBests)
+            ? (candidate.personalBests[0]?.markMillis ?? null)
+            : null,
+      }));
+
+      sortableCandidates.sort((left, right) => comparePlayerDirectoryCandidates(left, right, sort, query));
+      const pageIds = sortableCandidates.slice(skip, skip + pageSize).map((candidate) => candidate.id);
+      return hydrateOrderedPlayers(pageIds);
+    }
+
+    if (!query && pbSortDiscipline) {
+      const pageIds = await findPlayerIdsSortedByPersonalBest(prisma, {
+        discipline: pbSortDiscipline,
+        status,
+        hometown,
+        organizationSlug,
+        organizationType,
+        skip,
+        take: pageSize,
+      });
+      return hydrateOrderedPlayers(pageIds);
+    }
+
+    return prisma.person.findMany({
       where: playerWhere,
-      orderBy: [
-        { personalBests: { _count: "desc" } },
-        { raceResults: { _count: "desc" } },
-        { memberships: { _count: "desc" } },
-        { updatedAt: "desc" },
-        { displayNameJa: "asc" },
-      ],
-      skip: (currentPage - 1) * pageSize,
+      orderBy: defaultOrderBy,
+      skip,
       take: pageSize,
-      include: {
-        memberships: {
-          include: {
-            organization: true,
-          },
-          orderBy: [{ endDate: "desc" }, { startDate: "desc" }, { createdAt: "desc" }],
-        },
-        raceResults: {
-          where: { organizationId: { not: null }, race: { startsAt: { not: null } } },
-          include: {
-            organization: true,
-            race: { select: { startsAt: true } },
-          },
-          orderBy: [{ race: { startsAt: "desc" } }, { createdAt: "desc" }],
-          take: 1,
-        },
-        personalBests: {
-          where: {
-            discipline: {
-              in: ["m5000", "m10000", "half_marathon"],
-            },
-          },
-          orderBy: [{ discipline: "asc" }],
-        },
-      },
+      include: playerListInclude,
     });
+  };
+
   const paginatedPlayers =
-    !hasActiveFilters && playersListScopeVersion
+    !hasWhereFilters && playersListScopeVersion
       ? await getCachedValue(
-          `players:list:default-page:${currentPage}:${playersListScopeVersion}`,
+          `players:list:default-page:${sort}:${currentPage}:${playersListScopeVersion}`,
           PLAYERS_LIST_CACHE_TTL_MS,
           loadPaginatedPlayers,
         )
       : await loadPaginatedPlayers();
+
   const paginationParams = {
     q: query,
     organizationType,
     organization: organizationSlug,
     status,
     hometown,
+    sort: sortParam,
   };
   const paginationItems = getPaginationItems(currentPage, totalPages);
   const playersListJsonLd = {
@@ -296,7 +420,7 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
     numberOfItems: paginatedPlayers.length,
     itemListElement: paginatedPlayers.map((player, index) => ({
       "@type": "ListItem",
-      position: (currentPage - 1) * pageSize + index + 1,
+      position: skip + index + 1,
       url: buildLocalizedUrl(locale, `/players/${player.slug}`),
       name: localizePersonName(player, locale),
     })),
@@ -315,13 +439,13 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
           </header>
 
           <form
-            key={`${query}|${organizationType}|${organizationSlug}|${hometown}`}
+            key={`${query}|${organizationType}|${organizationSlug}|${hometown}|${sort}`}
             className="panel"
             action={`/${locale}/players`}
             data-analytics-event={hasActiveFilters ? "players_filter_apply" : "players_search_submit"}
             data-analytics-form="players_search"
           >
-            <div className="grid gap-3 lg:grid-cols-[1.4fr_0.82fr_1.05fr_0.9fr_auto_auto]">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[1.3fr_0.85fr_1.05fr_0.8fr_0.95fr_auto_auto]">
               <label className="filter-field">
                 <span className="filter-label">{dictionary.common.search}</span>
                 <div className="flex items-center gap-2 rounded-[0.65rem] border border-[#dbe2ea] bg-[#f8fafc] px-3 py-2 focus-within:border-[#0c1117] focus-within:bg-white">
@@ -360,6 +484,17 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
                       {localizeJapanPrefecture(hometownOption, locale)}
                     </option>
                   ))}
+                </select>
+              </label>
+
+              <label className="filter-field">
+                <span className="filter-label">{dictionary.players.sortLabel}</span>
+                <select className="filter-input" defaultValue={sortParam ?? ""} name="sort">
+                  <option value="">{dictionary.players.sortOptions.featured}</option>
+                  <option value="recent">{dictionary.players.sortOptions.recent}</option>
+                  <option value="pb_10000m">{dictionary.players.sortOptions.pb_10000m}</option>
+                  <option value="pb_5000m">{dictionary.players.sortOptions.pb_5000m}</option>
+                  <option value="pb_half">{dictionary.players.sortOptions.pb_half}</option>
                 </select>
               </label>
 
@@ -406,10 +541,9 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
                     highSchool?.organization ??
                     juniorHighSchool?.organization;
                   const tasukiTheme = getTasukiTheme(themeOrg?.nameJa, themeOrg?.type);
-                  const pbSummary = player.personalBests
-                    .filter((pb) => ["m5000", "m10000", "half_marathon"].includes(pb.discipline))
-                    .map((pb) => `${formatDiscipline(pb.discipline, locale)} ${pb.mark}`)
-                    .join(" / ");
+                  const displayedPbs = player.personalBests.filter((pb) =>
+                    DISPLAYED_PB_DISCIPLINES.includes(pb.discipline),
+                  );
 
                   return (
                     <Link
@@ -453,7 +587,22 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
                         <span className="mr-1 font-sans text-[0.68rem] font-medium text-slate-400 md:mb-0.5 md:mr-0 md:block md:text-[0.7rem]">
                           {dictionary.players.personalBest}
                         </span>
-                        {pbSummary || dictionary.common.emptyDash}
+                        {displayedPbs.length > 0
+                          ? displayedPbs.map((pb, index) => (
+                              <span key={pb.id}>
+                                {index > 0 ? " / " : ""}
+                                <span
+                                  className={
+                                    pbSortDiscipline === pb.discipline
+                                      ? "font-bold text-[#0c1117]"
+                                      : undefined
+                                  }
+                                >
+                                  {formatDiscipline(pb.discipline, locale)} {pb.mark}
+                                </span>
+                              </span>
+                            ))
+                          : dictionary.common.emptyDash}
                       </span>
                     </Link>
                   );
