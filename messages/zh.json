@@ -384,7 +384,10 @@
     "emptyPeople": "这个组织还没有收录相关人物。",
     "unknownPeriodLabel": "时期未确定",
     "emptyEkidenResults": "这个组织还没有收录相关驿传成绩。",
-    "emptyResults": "这个组织还没有收录相关比赛结果。"
+    "emptyResults": "这个组织还没有收录相关比赛结果。",
+    "inactiveBadge": "已停办",
+    "inactiveWithDate": "已停办 · {date}",
+    "inactiveWithYear": "已停办（{year}）"
   },
   "status": {
     "verified": "已确认",

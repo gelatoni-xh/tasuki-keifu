@@ -269,6 +269,10 @@ model Organization {
   country      String           @default("JP")
   /// 官方网站
   websiteUrl   String?
+  /// 组织当前是否仍在活动（默认 true；主要用于实业团标识休部/廃部/活動終了）
+  isActive     Boolean          @default(true)
+  /// 活动终止/解散日期（可空；通常与 isActive = false 配套，主要用于实业团）
+  dissolvedAt  DateTime?
   /// 数据确认状态
   status       DataStatus       @default(pending)
   /// 备注

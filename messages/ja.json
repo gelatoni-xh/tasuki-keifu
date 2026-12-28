@@ -384,7 +384,10 @@
     "emptyPeople": "この組織に関連する人物はまだ収録されていません。",
     "unknownPeriodLabel": "時期未確定",
     "emptyEkidenResults": "この組織に関連する駅伝成績はまだ収録されていません。",
-    "emptyResults": "この組織に関連するレース結果はまだ収録されていません。"
+    "emptyResults": "この組織に関連するレース結果はまだ収録されていません。",
+    "inactiveBadge": "活動終了",
+    "inactiveWithDate": "活動終了・{date}",
+    "inactiveWithYear": "活動終了（{year}）"
   },
   "status": {
     "verified": "確認済み",

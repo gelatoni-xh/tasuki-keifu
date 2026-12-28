@@ -384,7 +384,10 @@
     "emptyPeople": "이 조직에는 아직 관련 인물이 수록되지 않았습니다.",
     "unknownPeriodLabel": "시기 미확정",
     "emptyEkidenResults": "이 조직에는 아직 관련 에키덴 성적이 수록되지 않았습니다.",
-    "emptyResults": "이 조직에는 아직 관련 경기 결과가 수록되지 않았습니다."
+    "emptyResults": "이 조직에는 아직 관련 경기 결과가 수록되지 않았습니다.",
+    "inactiveBadge": "활동 종료",
+    "inactiveWithDate": "활동 종료 · {date}",
+    "inactiveWithYear": "활동 종료 ({year})"
   },
   "status": {
     "verified": "확인됨",

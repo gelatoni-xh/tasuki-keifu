@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   compareOrganizationsForDirectory,
+  isInactiveCorporateTeam,
   type SortableDirectoryOrganization,
 } from "./public-organizations";
 
@@ -97,4 +98,12 @@ test("compareOrganizationsForDirectory still demotes conflicting and missing org
     sorted.map((org) => org.nameJa),
     ["通常中学校", "重複疑い大学", "欠損大学"],
   );
+});
+
+test("isInactiveCorporateTeam returns true only for inactive corporate teams", () => {
+  assert.equal(isInactiveCorporateTeam({ type: "corporate_team", isActive: false }), true);
+  assert.equal(isInactiveCorporateTeam({ type: "corporate_team", isActive: true }), false);
+  assert.equal(isInactiveCorporateTeam({ type: "university", isActive: false }), false);
+  assert.equal(isInactiveCorporateTeam({ type: "high_school", isActive: false }), false);
+  assert.equal(isInactiveCorporateTeam(null), false);
 });
