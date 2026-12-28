@@ -10,6 +10,7 @@ export type CompetitionSelectorOption = {
   slug: string;
   label: string;
   searchText: string;
+  editionCount?: number;
 };
 
 export type CompetitionSelectorGroup = {
@@ -143,12 +144,12 @@ export function CompetitionCascadingSelector({
   const hasSelection = Boolean(category || competition);
 
   return (
-    <div className="filter-field relative" ref={containerRef}>
+    <div className="filter-field" ref={containerRef}>
       <span className="filter-label">{seriesLabel}</span>
       <input ref={categoryInputRef} name="category" type="hidden" value={category} />
       <input ref={competitionInputRef} name="competition" type="hidden" value={competition} />
 
-      <div className="relative flex items-center">
+      <div className="relative">
         <button
           aria-expanded={isOpen}
           aria-haspopup="dialog"
@@ -189,14 +190,13 @@ export function CompetitionCascadingSelector({
             />
           </span>
         </button>
-      </div>
 
-      {isOpen ? (
-        <div
-          aria-label={seriesLabel}
-          className="absolute right-0 left-0 z-50 mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl sm:left-auto sm:w-[560px] lg:right-auto lg:left-0"
-          role="dialog"
-        >
+        {isOpen ? (
+          <div
+            aria-label={seriesLabel}
+            className="absolute top-full left-0 z-50 mt-2 flex max-h-[60dvh] w-[calc(100vw-4.25rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl sm:block sm:max-h-none sm:w-[580px] lg:w-[600px]"
+            role="dialog"
+          >
           {/* Compact search bar at top of popover */}
           <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/70 px-3 py-2.5">
             <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
@@ -257,11 +257,11 @@ export function CompetitionCascadingSelector({
             </div>
           ) : (
             /* Two-pane cascading layout: Left = Level 1 categories, Right = Level 2 competitions */
-            <div className="flex flex-col sm:grid sm:h-[336px] sm:grid-cols-[200px_1fr]">
+            <div className="flex min-h-0 flex-1 flex-col sm:grid sm:h-[344px] sm:grid-cols-[236px_1fr]">
               {/* Left pane: Level 1 Categories */}
               <div
                 aria-label={categoryLabel}
-                className="flex gap-1 overflow-x-auto border-b border-slate-100 bg-slate-50/70 p-2 sm:flex-col sm:overflow-x-visible sm:overflow-y-auto sm:border-r sm:border-b-0"
+                className="flex shrink-0 flex-wrap gap-1 border-b border-slate-100 bg-slate-50/70 p-2 sm:flex-col sm:flex-nowrap sm:overflow-y-auto sm:border-r sm:border-b-0"
               >
                 <button
                   className={`flex shrink-0 cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-bold transition sm:w-full ${
@@ -306,7 +306,7 @@ export function CompetitionCascadingSelector({
               </div>
 
               {/* Right pane: Level 2 Competitions in active category */}
-              <div className="max-h-[260px] overflow-y-auto p-2 sm:max-h-none">
+              <div className="min-h-0 flex-1 overflow-y-auto p-2 sm:max-h-none">
                 {activePaneGroup ? (
                   <ul className="space-y-0.5">
                     <li>
@@ -342,7 +342,18 @@ export function CompetitionCascadingSelector({
                             type="button"
                           >
                             <span className="truncate">{item.label}</span>
-                            {isSelected ? <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
+                            <span className="flex shrink-0 items-center gap-1.5">
+                              {item.editionCount !== undefined ? (
+                                <span
+                                  className={`stat-num font-mono text-[0.7rem] ${
+                                    isSelected ? "text-slate-300" : "text-slate-400"
+                                  }`}
+                                >
+                                  {item.editionCount}
+                                </span>
+                              ) : null}
+                              {isSelected ? <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
+                            </span>
                           </button>
                         </li>
                       );
@@ -352,8 +363,9 @@ export function CompetitionCascadingSelector({
               </div>
             </div>
           )}
-        </div>
-      ) : null}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

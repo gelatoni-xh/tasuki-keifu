@@ -112,3 +112,18 @@ test("localizeOrganizationName localizes New Year Ekiden katakana corporate team
   assert.equal(localizeOrganizationName({ nameJa: "富士見ランニングクラブ" }, "zh"), "富士见跑步俱乐部");
   assert.equal(localizeOrganizationName({ nameJa: "富士見ランニングクラブ" }, "zh-Hant"), "富士見跑步俱樂部");
 });
+
+test("localizeCompetitionEditionName preserves Hokuren sub-meet venues across locales", () => {
+  const shibetsu = {
+    officialName: "ホクレン・ディスタンスチャレンジ2026 第5戦 士別大会",
+    shortName: "ホクレンDC2026 士別",
+    editionNumber: null,
+    year: 2026,
+    competition: { nameJa: "ホクレン・ディスタンスチャレンジ" },
+  };
+  assert.equal(localizeCompetitionEditionName(shibetsu, "ja"), "ホクレンDC2026 士別");
+  assert.equal(localizeCompetitionEditionName(shibetsu, "zh"), "Hokuren 长距离挑战赛 2026 · 士别");
+  assert.equal(localizeCompetitionEditionName(shibetsu, "zh-Hant"), "Hokuren 長距離挑戰賽 2026 · 士別");
+  assert.equal(localizeCompetitionEditionName(shibetsu, "ko"), "호쿠렌 디스턴스 챌린지 2026 · 시베쓰");
+  assert.equal(localizeCompetitionEditionName(shibetsu, "en"), "Hokuren Distance Challenge 2026 (Shibetsu)");
+});
