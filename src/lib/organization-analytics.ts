@@ -286,9 +286,9 @@ function getKpiCopy(locale: Locale): KpiCopy {
         timesUnit: (n) => `${n}次`,
         editionsUnit: (n) => `${n}届`,
         championships: (n) => `夺冠 ${n}次`,
-        bestRankLabel: "驿传最佳战绩",
+        bestRankLabel: "收录驿传最佳",
         ekidenHistory: "驿传出场",
-        legAwards: "历代区间赏",
+        legAwards: "收录区间赏",
         legRecordsSub: (n) => `含区间新纪录 ${n}次`,
         topNAvg10k: (n) => `现役 10000m 前${n}均值`,
         topNAvg5k: (n) => `现役 5000m 前${n}均值`,
@@ -301,13 +301,13 @@ function getKpiCopy(locale: Locale): KpiCopy {
         graduatingSeniorsSub: (total, inTop, topN) =>
           inTop > 0 ? `毕业年级 ${total}人 · 占前${topN}中 ${inTop}席` : `毕业年级 ${total}人`,
         seniorsCountSub: (n, grade) => `${grade}年级 ${n}人`,
-        totalRecordedSub: (n) => `含历代共收录 ${n}人`,
+        totalRecordedSub: (n) => `含OB共收录 ${n}人`,
         alumniPipelineLabel: "升学 / 职业输送",
         corporatePipelineLabel: "实业团输送",
         activeAlumniSub: (n) => `其中现役在籍 ${n}人`,
-        prefectureStartersLabel: "历届出赛选手",
+        prefectureStartersLabel: "收录出赛选手",
         prefectureEditionsLabel: "都道府县驿传",
-        trackedRacesSub: (n) => `共收录 ${n}届成绩`,
+        trackedRacesSub: (n) => `收录 ${n}届成绩`,
       };
     case "zh-Hant":
       return {
@@ -317,9 +317,9 @@ function getKpiCopy(locale: Locale): KpiCopy {
         timesUnit: (n) => `${n}次`,
         editionsUnit: (n) => `${n}屆`,
         championships: (n) => `奪冠 ${n}次`,
-        bestRankLabel: "驛傳最佳戰績",
+        bestRankLabel: "收錄驛傳最佳",
         ekidenHistory: "驛傳出場",
-        legAwards: "歷代區間賞",
+        legAwards: "收錄區間賞",
         legRecordsSub: (n) => `含區間新紀錄 ${n}次`,
         topNAvg10k: (n) => `現役 10000m 前${n}均值`,
         topNAvg5k: (n) => `現役 5000m 前${n}均值`,
@@ -332,13 +332,13 @@ function getKpiCopy(locale: Locale): KpiCopy {
         graduatingSeniorsSub: (total, inTop, topN) =>
           inTop > 0 ? `畢業年級 ${total}人 · 佔前${topN}中 ${inTop}席` : `畢業年級 ${total}人`,
         seniorsCountSub: (n, grade) => `${grade}年級 ${n}人`,
-        totalRecordedSub: (n) => `含歷代共收錄 ${n}人`,
+        totalRecordedSub: (n) => `含OB共收錄 ${n}人`,
         alumniPipelineLabel: "升學 / 職業輸送",
         corporatePipelineLabel: "實業團輸送",
         activeAlumniSub: (n) => `其中現役在籍 ${n}人`,
-        prefectureStartersLabel: "歷屆出賽選手",
+        prefectureStartersLabel: "收錄出賽選手",
         prefectureEditionsLabel: "都道府縣驛傳",
-        trackedRacesSub: (n) => `共收錄 ${n}屆成績`,
+        trackedRacesSub: (n) => `收錄 ${n}屆成績`,
       };
     case "en":
       return {
@@ -348,9 +348,9 @@ function getKpiCopy(locale: Locale): KpiCopy {
         timesUnit: (n) => `${n}`,
         editionsUnit: (n) => `${n} eds`,
         championships: (n) => `${n} ${n === 1 ? "Title" : "Titles"}`,
-        bestRankLabel: "Best Ekiden Finish",
+        bestRankLabel: "Best Finish (Recorded)",
         ekidenHistory: "Ekiden Appearances",
-        legAwards: "Stage Wins",
+        legAwards: "Stage Wins (Recorded)",
         legRecordsSub: (n) => `${n} stage ${n === 1 ? "record" : "records"}`,
         topNAvg10k: (n) => `Active 10000m Top-${n} Avg`,
         topNAvg5k: (n) => `Active 5000m Top-${n} Avg`,
@@ -367,7 +367,7 @@ function getKpiCopy(locale: Locale): KpiCopy {
         alumniPipelineLabel: "Next-Stage Alumni",
         corporatePipelineLabel: "Corporate Alumni",
         activeAlumniSub: (n) => `${n} currently active`,
-        prefectureStartersLabel: "Representative Runners",
+        prefectureStartersLabel: "Recorded Runners",
         prefectureEditionsLabel: "Ekiden Editions",
         trackedRacesSub: (n) => `${n} recorded editions`,
       };
@@ -379,9 +379,9 @@ function getKpiCopy(locale: Locale): KpiCopy {
         timesUnit: (n) => `${n}회`,
         editionsUnit: (n) => `${n}회`,
         championships: (n) => `우승 ${n}회`,
-        bestRankLabel: "역전 최고 성적",
+        bestRankLabel: "수록 역전 최고 성적",
         ekidenHistory: "역전 출전",
-        legAwards: "역대 구간상",
+        legAwards: "수록 구간상",
         legRecordsSub: (n) => `구간 신기록 ${n}회`,
         topNAvg10k: (n) => `현역 10000m 상위 ${n}명 평균`,
         topNAvg5k: (n) => `현역 5000m 상위 ${n}명 평균`,
@@ -394,13 +394,13 @@ function getKpiCopy(locale: Locale): KpiCopy {
         graduatingSeniorsSub: (total, inTop, topN) =>
           inTop > 0 ? `졸업 학년 ${total}명 · 상위 ${topN}명 중 ${inTop}명` : `졸업 학년 ${total}명`,
         seniorsCountSub: (n, grade) => `${grade}학년 ${n}명`,
-        totalRecordedSub: (n) => `역대 포함 총 ${n}명`,
+        totalRecordedSub: (n) => `OB 포함 총 ${n}명`,
         alumniPipelineLabel: "진학・실업 배출",
         corporatePipelineLabel: "실업팀 배출",
         activeAlumniSub: (n) => `현역 활동 ${n}명`,
-        prefectureStartersLabel: "역대 출전 선수",
+        prefectureStartersLabel: "수록 출전 선수",
         prefectureEditionsLabel: "도도부현 역전",
-        trackedRacesSub: (n) => `총 ${n}개 대회 수록`,
+        trackedRacesSub: (n) => `수록 ${n}개 대회`,
       };
     case "ja":
     default:
@@ -411,9 +411,9 @@ function getKpiCopy(locale: Locale): KpiCopy {
         timesUnit: (n) => `${n}回`,
         editionsUnit: (n) => `${n}大会`,
         championships: (n) => `優勝 ${n}回`,
-        bestRankLabel: "駅伝 最高順位",
+        bestRankLabel: "収録駅伝 最高順位",
         ekidenHistory: "駅伝チーム成績",
-        legAwards: "歴代区間賞",
+        legAwards: "区間賞（収録）",
         legRecordsSub: (n) => `うち区間新 ${n}回`,
         topNAvg10k: (n) => `現役10000m 上位${n}名平均`,
         topNAvg5k: (n) => `現役5000m 上位${n}名平均`,
@@ -426,13 +426,13 @@ function getKpiCopy(locale: Locale): KpiCopy {
         graduatingSeniorsSub: (total, inTop, topN) =>
           inTop > 0 ? `卒業学年 ${total}人 · 上位${topN}名中 ${inTop}人` : `卒業学年 ${total}人`,
         seniorsCountSub: (n, grade) => `${grade}年生 ${n}人`,
-        totalRecordedSub: (n) => `歴代含む計 ${n}人収録`,
+        totalRecordedSub: (n) => `OB含む計 ${n}人収録`,
         alumniPipelineLabel: "進学・実業団進路",
         corporatePipelineLabel: "実業団進路",
         activeAlumniSub: (n) => `うち現役在籍 ${n}人`,
-        prefectureStartersLabel: "歴代出走選手",
+        prefectureStartersLabel: "収録 出走選手",
         prefectureEditionsLabel: "駅伝出場大会",
-        trackedRacesSub: (n) => `全 ${n}大会収録`,
+        trackedRacesSub: (n) => `収録 ${n}大会`,
       };
   }
 }
@@ -804,7 +804,13 @@ export function buildOrganizationEkidenTrends(
     };
   });
 
-  const years = [...yearSet].sort((a, b) => a - b);
+  const sortedActualYears = [...yearSet].sort((a, b) => a - b);
+  const minYear = sortedActualYears[0];
+  const maxYear = sortedActualYears[sortedActualYears.length - 1];
+  const years: number[] =
+    minYear != null && maxYear != null && maxYear - minYear <= 25
+      ? Array.from({ length: maxYear - minYear + 1 }, (_, idx) => minYear + idx)
+      : sortedActualYears;
 
   return {
     series,

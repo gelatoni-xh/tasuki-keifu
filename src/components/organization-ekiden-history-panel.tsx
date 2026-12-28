@@ -49,6 +49,7 @@ type EkidenPanelCopy = {
   trendSubtitle: string;
   expandHint: string;
   seedLineLabel: string;
+  absentYearLabel: string;
   rankLabel: (rank: number) => string;
   legHeader: string;
   runnerHeader: string;
@@ -66,10 +67,11 @@ function getEkidenPanelCopy(locale: Locale): EkidenPanelCopy {
   switch (locale) {
     case "zh":
       return {
-        trendTitle: "历届主要驿传顺位推移",
-        trendSubtitle: "第 1 名在最上方，点击标签可切换赛事曲线",
+        trendTitle: "主要驿传顺位推移",
+        trendSubtitle: "第 1 名在最上方 · 虚线表示缺席或无记录年份",
         expandHint: "点击有区间记录的届次可原地展开出走阵容",
         seedLineLabel: "第10名 种子线",
+        absentYearLabel: "缺席 / 无记录",
         rankLabel: (rank) => `第${rank}名`,
         legHeader: "区间",
         runnerHeader: "出赛选手",
@@ -84,10 +86,11 @@ function getEkidenPanelCopy(locale: Locale): EkidenPanelCopy {
       };
     case "zh-Hant":
       return {
-        trendTitle: "歷屆主要驛傳順位推移",
-        trendSubtitle: "第 1 名在最上方，點擊標籤可切換賽事曲線",
+        trendTitle: "主要驛傳順位推移",
+        trendSubtitle: "第 1 名在最上方 · 虛線表示缺席或無紀錄年份",
         expandHint: "點擊有區間紀錄的屆次可原地展開出走陣容",
         seedLineLabel: "第10名 種子線",
+        absentYearLabel: "缺席 / 無紀錄",
         rankLabel: (rank) => `第${rank}名`,
         legHeader: "區間",
         runnerHeader: "出賽選手",
@@ -102,10 +105,11 @@ function getEkidenPanelCopy(locale: Locale): EkidenPanelCopy {
       };
     case "en":
       return {
-        trendTitle: "Historical Ekiden Rank Trend",
-        trendSubtitle: "1st place at top · toggle competitions below",
+        trendTitle: "Recorded Ekiden Rank Trend",
+        trendSubtitle: "1st place at top · dashed lines indicate absent or unrecorded years",
         expandHint: "Click any edition row with leg data to inspect the lineup",
         seedLineLabel: "Top 10 Seed Line",
+        absentYearLabel: "Absent / No record",
         rankLabel: (rank) => `#${rank}`,
         legHeader: "Leg",
         runnerHeader: "Runner",
@@ -120,10 +124,11 @@ function getEkidenPanelCopy(locale: Locale): EkidenPanelCopy {
       };
     case "ko":
       return {
-        trendTitle: "역대 주요 역전 순위 추이",
-        trendSubtitle: "1위가 최상단 · 아래 버튼으로 대회를 전환할 수 있습니다",
+        trendTitle: "주요 역전 순위 추이",
+        trendSubtitle: "1위가 최상단 · 점선은 불참 또는 기록 없는 구간",
         expandHint: "구간 기록이 있는 대회를 클릭하면 출전 라인업을 바로 볼 수 있습니다",
         seedLineLabel: "10위 시드권",
+        absentYearLabel: "불참 / 기록 없음",
         rankLabel: (rank) => `${rank}위`,
         legHeader: "구간",
         runnerHeader: "출전 선수",
@@ -140,9 +145,10 @@ function getEkidenPanelCopy(locale: Locale): EkidenPanelCopy {
     default:
       return {
         trendTitle: "主要駅伝 総合順位の推移",
-        trendSubtitle: "1位が最上部・大会チップをクリックして表示を切り替えられます",
+        trendSubtitle: "1位が最上部・点線は欠場または未収録の年を示します",
         expandHint: "区間記録がある大会はクリックで出走オーダーを展開できます",
         seedLineLabel: "10位 シード権ライン",
+        absentYearLabel: "欠場・記録なし",
         rankLabel: (rank) => `${rank}位`,
         legHeader: "区間",
         runnerHeader: "出走選手",
@@ -188,11 +194,26 @@ export function OrganizationEkidenHistoryPanel({
       const pointRow: Record<string, number | string | null> = { year: String(year) };
       for (const s of activeSeries) {
         const pt = s.points.find((p) => p.year === year);
-        pointRow[s.slug] = pt ? pt.rank : null;
+        const rankValue = pt ? pt.rank : null;
+        pointRow[s.slug] = rankValue;
+        pointRow[`${s.slug}__bridge`] = rankValue;
       }
       return pointRow;
     });
   }, [trendData, activeSeries]);
+
+  const seriesSpanLookup = useMemo(() => {
+    const map = new Map<string, { minYear: number; maxYear: number }>();
+    if (!trendData) return map;
+    for (const s of trendData.series) {
+      if (s.points.length === 0) continue;
+      map.set(s.slug, {
+        minYear: s.points[0].year,
+        maxYear: s.points[s.points.length - 1].year,
+      });
+    }
+    return map;
+  }, [trendData]);
 
   const pointMetaLookup = useMemo(() => {
     const map = new Map<string, { mark: string | null; editionNumber: number | null }>();
@@ -307,36 +328,68 @@ export function OrganizationEkidenHistoryPanel({
                 ) : null}
                 <Tooltip
                   content={({ active, payload, label }) => {
-                    if (!active || !payload || payload.length === 0) return null;
-                    const valid = payload.filter((entry) => typeof entry.value === "number");
-                    if (valid.length === 0) return null;
+                    if (!active || !label) return null;
+                    const yearNum = Number(label);
+                    const rankedBySlug = new Map<string, number>();
+                    for (const entry of payload ?? []) {
+                      const key = String(entry.dataKey);
+                      if (key.endsWith("__bridge")) continue;
+                      if (typeof entry.value === "number") {
+                        rankedBySlug.set(key, entry.value);
+                      }
+                    }
+
+                    const tooltipItems = activeSeries
+                      .map((s) => {
+                        const rank = rankedBySlug.get(s.slug) ?? null;
+                        const span = seriesSpanLookup.get(s.slug);
+                        const isAbsentGap =
+                          rank === null &&
+                          span != null &&
+                          yearNum > span.minYear &&
+                          yearNum < span.maxYear;
+                        if (rank === null && !isAbsentGap) return null;
+                        return {
+                          slug: s.slug,
+                          name: s.name,
+                          color: s.color,
+                          rank,
+                          meta: pointMetaLookup.get(`${s.slug}:${label}`),
+                        };
+                      })
+                      .filter((item): item is NonNullable<typeof item> => item !== null);
+
+                    if (tooltipItems.length === 0) return null;
+
                     return (
                       <div className="rounded-xl border border-slate-200 bg-white/95 p-3 text-xs shadow-lg backdrop-blur">
                         <p className="mb-1.5 font-mono font-bold text-[#0c1117]">{label}</p>
                         <div className="space-y-1">
-                          {valid.map((entry) => {
-                            const slug = String(entry.dataKey);
-                            const meta = pointMetaLookup.get(`${slug}:${label}`);
-                            return (
-                              <div key={slug} className="flex items-center justify-between gap-4">
-                                <span className="flex items-center gap-1.5 font-semibold text-slate-700">
-                                  <span
-                                    className="inline-block h-2 w-2 rounded-full"
-                                    style={{ backgroundColor: entry.color }}
-                                  />
-                                  <span>{entry.name}</span>
-                                </span>
+                          {tooltipItems.map((item) => (
+                            <div key={item.slug} className="flex items-center justify-between gap-4">
+                              <span className="flex items-center gap-1.5 font-semibold text-slate-700">
+                                <span
+                                  className="inline-block h-2 w-2 rounded-full"
+                                  style={{ backgroundColor: item.color }}
+                                />
+                                <span>{item.name}</span>
+                              </span>
+                              {item.rank !== null ? (
                                 <span className="stat-num font-mono font-bold text-[#0c1117]">
-                                  {copy.rankLabel(Number(entry.value))}
-                                  {meta?.mark ? (
+                                  {copy.rankLabel(item.rank)}
+                                  {item.meta?.mark ? (
                                     <span className="ml-1.5 font-normal text-slate-500">
-                                      {meta.mark}
+                                      {item.meta.mark}
                                     </span>
                                   ) : null}
                                 </span>
-                              </div>
-                            );
-                          })}
+                              ) : (
+                                <span className="text-[0.7rem] text-slate-400">
+                                  {copy.absentYearLabel}
+                                </span>
+                              )}
+                            </div>
+                          ))}
                         </div>
                       </div>
                     );
@@ -344,15 +397,31 @@ export function OrganizationEkidenHistoryPanel({
                 />
                 {activeSeries.map((s) => (
                   <Line
+                    key={`${s.slug}__bridge`}
+                    type="linear"
+                    dataKey={`${s.slug}__bridge`}
+                    name={s.name}
+                    stroke={s.color}
+                    strokeWidth={1.8}
+                    strokeOpacity={0.55}
+                    strokeDasharray="5 5"
+                    dot={false}
+                    activeDot={false}
+                    connectNulls
+                    isAnimationActive={false}
+                  />
+                ))}
+                {activeSeries.map((s) => (
+                  <Line
                     key={s.slug}
-                    type="monotone"
+                    type="linear"
                     dataKey={s.slug}
                     name={s.name}
                     stroke={s.color}
                     strokeWidth={2.5}
                     dot={{ r: 3.5, strokeWidth: 1.5, fill: "#ffffff" }}
                     activeDot={{ r: 5.5 }}
-                    connectNulls
+                    connectNulls={false}
                     isAnimationActive={false}
                   />
                 ))}

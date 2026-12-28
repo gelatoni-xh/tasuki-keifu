@@ -32,12 +32,10 @@ import {
 } from "@/lib/membership";
 import {
   buildOrganizationEkidenTrends,
-  buildOrganizationHeroKpis,
   buildPersonPbSummary,
   classifyLegAward,
   pickPrimaryPbDisplay,
   type AnalyticsLegResult,
-  type AnalyticsMemberSnapshot,
   type AnalyticsTeamResult,
   type PipelineAthleteItem,
   type PipelineGroupData,
@@ -78,16 +76,16 @@ function formatOrganizationLabel(nameJa: string, shortName: string | null) {
 function getPrefectureRosterTabLabel(locale: Locale): string {
   switch (locale) {
     case "zh":
-      return "历届代表选手";
+      return "收录代表选手";
     case "zh-Hant":
-      return "歷屆代表選手";
+      return "收錄代表選手";
     case "en":
-      return "Representative Runners";
+      return "Recorded Runners";
     case "ko":
-      return "역대 대표 선수";
+      return "수록 대표 선수";
     case "ja":
     default:
-      return "歴代代表選手";
+      return "代表出走選手（収録）";
   }
 }
 
@@ -409,8 +407,6 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
     }
   }
 
-  let legAwardCount = 0;
-  let legRecordCount = 0;
   const legAwardPersonIds = new Set<string>();
   const legsByEditionId: Record<string, AnalyticsLegResult[]> = {};
 
@@ -423,11 +419,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
       isStarter: rr.isStarter,
     });
     if (isLegWinner) {
-      legAwardCount += 1;
       legAwardPersonIds.add(rr.personId);
-    }
-    if (isLegRecord) {
-      legRecordCount += 1;
     }
 
     if (rr.race.competitionEdition.isListed) {
@@ -601,9 +593,6 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
               ]
             : [];
 
-  const downstreamPeopleIds = new Set<string>();
-  const downstreamActivePeopleIds = new Set<string>();
-
   const pipelineGroups: PipelineGroupData[] = pipelineTargetDefs
     .map((groupDef) => {
       const byTargetOrg = new Map<
@@ -620,12 +609,6 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
         if (!person) continue;
 
         const isActiveAtTarget = isCurrentMembership(row, now);
-        if (groupDef.direction === "downstream") {
-          downstreamPeopleIds.add(row.personId);
-          if (isActiveAtTarget) {
-            downstreamActivePeopleIds.add(row.personId);
-          }
-        }
 
         const bucket = byTargetOrg.get(row.organization.id) ?? {
           org: row.organization,
@@ -688,19 +671,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
     })
     .filter((group) => group.items.length > 0);
 
-  // Build Hero Analytics KPIs & Ekiden Trends
-  const analyticsMembers: AnalyticsMemberSnapshot[] = organization.memberships.map((m) => ({
-    personId: m.personId,
-    role: m.role,
-    isCurrent: currentIds.has(m.id),
-    startDate: m.startDate,
-    endDate: m.endDate,
-    startYear: m.startYear,
-    endYear: m.endYear,
-    endState: m.endState,
-    pbs: pbSummaryByPersonId.get(m.personId) ?? {},
-  }));
-
+  // Build Ekiden Trends
   const analyticsTeamResults: AnalyticsTeamResult[] = ekidenResults.map((result) => ({
     id: result.id,
     competitionEditionId: result.competitionEditionId,
@@ -713,21 +684,6 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
     notes: result.notes,
     squadLabel: result.squadLabel,
   }));
-
-  const distinctPrefectureStarters = new Set(orgLegRaceResults.map((r) => r.personId)).size;
-
-  const heroKpis = buildOrganizationHeroKpis({
-    organizationType: organization.type,
-    locale,
-    members: analyticsMembers,
-    ekidenResults: analyticsTeamResults,
-    legAwardCount,
-    legRecordCount,
-    downstreamTotalCount: downstreamPeopleIds.size,
-    downstreamActiveCount: downstreamActivePeopleIds.size,
-    prefectureStarterCount: distinctPrefectureStarters,
-    now,
-  });
 
   const ekidenTrendData = buildOrganizationEkidenTrends(analyticsTeamResults);
 
@@ -1280,35 +1236,6 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
                   </div>
                 ) : null}
               </div>
-
-              <dl className="mt-6 grid grid-cols-2 gap-3 border-t border-slate-100 pt-6 sm:grid-cols-4">
-                {heroKpis.map((item) => (
-                  <div
-                    className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3"
-                    key={item.key}
-                    style={
-                      item.highlight
-                        ? { borderColor: `${tasukiTheme.primary}33`, backgroundColor: tasukiTheme.tint }
-                        : undefined
-                    }
-                  >
-                    <dt className="text-[0.68rem] font-bold uppercase tracking-[0.1em] text-slate-500">
-                      {item.label}
-                    </dt>
-                    <dd
-                      className="stat-num mt-1 font-mono text-2xl font-extrabold text-[#0c1117]"
-                      style={item.highlight ? { color: tasukiTheme.primary } : undefined}
-                    >
-                      {item.value}
-                    </dd>
-                    {item.sublabel ? (
-                      <p className="mt-1 truncate text-[0.7rem] font-medium text-slate-500">
-                        {item.sublabel}
-                      </p>
-                    ) : null}
-                  </div>
-                ))}
-              </dl>
             </div>
           </header>
 

@@ -191,3 +191,15 @@ test("buildOrganizationEkidenTrends prioritizes major ekidens, deduplicates A/B 
   assert.equal(trend.series[0].seedLineRank, 10);
   assert.equal(trend.series[1].points.find((p) => p.year === 2026)?.rank, 3);
 });
+
+test("buildOrganizationEkidenTrends fills absent intermediate years continuously", () => {
+  const results: AnalyticsTeamResult[] = [
+    { id: "h1", competitionEditionId: "h1", competitionSlug: "hakone-ekiden", competitionName: "箱根駅伝", editionYear: 2016, editionNumber: 92, finalRank: 17, finalMark: null, notes: null, squadLabel: "" },
+    { id: "h2", competitionEditionId: "h2", competitionSlug: "hakone-ekiden", competitionName: "箱根駅伝", editionYear: 2018, editionNumber: 94, finalRank: 17, finalMark: null, notes: null, squadLabel: "" },
+    { id: "h3", competitionEditionId: "h3", competitionSlug: "hakone-ekiden", competitionName: "箱根駅伝", editionYear: 2020, editionNumber: 96, finalRank: 5, finalMark: null, notes: null, squadLabel: "" },
+  ];
+
+  const trend = buildOrganizationEkidenTrends(results);
+  assert.ok(trend);
+  assert.deepEqual(trend.years, [2016, 2017, 2018, 2019, 2020]);
+});
