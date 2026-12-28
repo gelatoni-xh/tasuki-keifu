@@ -101,6 +101,7 @@ enum EventDiscipline {
   m5000
   m10000
   ten_mile
+  road_20k
   half_marathon
   road_30k
   marathon

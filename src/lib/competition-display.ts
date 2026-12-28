@@ -7,6 +7,7 @@ const DISCIPLINE_DISTANCE_ORDER: Record<string, number> = {
   m5000: 5000,
   m10000: 10000,
   ten_mile: 16093,
+  road_20k: 20000,
   half_marathon: 21098,
   road_30k: 30000,
   marathon: 42195,
