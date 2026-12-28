@@ -4,9 +4,11 @@ import { localizeOrganizationName, localizePersonName } from "@/lib/entity-local
 
 import { useMemo, useState } from "react";
 import Link from "@/components/app-link";
-import { Activity, ChevronDown, ChevronUp, GraduationCap, Search, Users } from "lucide-react";
+import { Activity, ChevronDown, ChevronUp, ClipboardList, GraduationCap, Search, Users } from "lucide-react";
+import { EkidenLegLineupPanel } from "@/components/ekiden-leg-lineup-panel";
 import { Hakone103PowerDiagnostics } from "@/components/hakone-103-power-diagnostics";
 import { getDictionary, type Locale } from "@/lib/i18n";
+import type { EkidenLegLineupData } from "@/lib/hub-live-status";
 import { localizeJapanPrefecture } from "@/lib/japan-prefectures";
 import type { Hakone103HighSchoolPipeline, Hakone103TeamEntry } from "@/lib/seo-hubs";
 import type { TeamSeasonRecord } from "@/lib/hakone-103-diagnostics";
@@ -21,6 +23,7 @@ type Props = {
   teams: Hakone103TeamEntry[];
   highSchoolPipelines: Hakone103HighSchoolPipeline[];
   seasonContext?: Record<string, Partial<TeamSeasonRecord>>;
+  legLineup?: EkidenLegLineupData;
 };
 
 const COPY: Record<
@@ -29,6 +32,7 @@ const COPY: Record<
     badge: string;
     title: string;
     subtitle: (teams: number, runners: number, schools: number) => string;
+    tabLineup: string;
     tabPipeline: string;
     tabRoster: string;
     tabDiagnostics: string;
@@ -52,6 +56,7 @@ const COPY: Record<
     badge: "第103回箱根駅伝 2027 · エントリー＆出身高校系譜",
     title: "第103回箱根駅伝 全21校エントリー＆出身高校ランキング",
     subtitle: (t, r, s) => `公式チームエントリー全${t}校・${r}名（出身高校${s}校）の高校→大学系譜を完全収録。`,
+    tabLineup: "区間エントリー＆補欠",
     tabPipeline: "出身高校ランキング",
     tabRoster: "全21校エントリー一覧",
     tabDiagnostics: "21校データ比較",
@@ -74,6 +79,7 @@ const COPY: Record<
     badge: "第103届箱根驿传 2027 · 报名名单与高中输送",
     title: "第103届箱根驿传 全21校官方名单 ＆ 出身高中输送榜",
     subtitle: (t, r, s) => `收录官方团队报名 ${t} 校・${r} 名选手（来自 ${s} 所高中）的完整“高中 → 大学”系谱。`,
+    tabLineup: "区间名单与替补",
     tabPipeline: "出身高中输送榜",
     tabRoster: "全21校报名名单",
     tabDiagnostics: "21校数据对比",
@@ -96,6 +102,7 @@ const COPY: Record<
     badge: "第103屆箱根驛傳 2027 · 報名名單與高中輸送",
     title: "第103屆箱根驛傳 全21校官方名單 ＆ 出身高中輸送榜",
     subtitle: (t, r, s) => `收錄官方團隊報名 ${t} 校・${r} 名選手（來自 ${s} 所高中）的完整「高中 → 大學」系譜。`,
+    tabLineup: "區間名單與候補",
     tabPipeline: "出身高中輸送榜",
     tabRoster: "全21校報名名單",
     tabDiagnostics: "21校資料對比",
@@ -118,6 +125,7 @@ const COPY: Record<
     badge: "제103회 하코네 역전 2027 · 엔트리 & 출신 고교 계보",
     title: "제103회 하코네 역전 21개교 공식 엔트리 & 출신 고교 랭킹",
     subtitle: (t, r, s) => `공식 엔트리 ${t}개 팀 ${r}명(${s}개 출신 고교)의 고교→대학 계보를 한눈에 확인하세요.`,
+    tabLineup: "구간 엔트리・후보",
     tabPipeline: "출신 고교 랭킹",
     tabRoster: "21개교 엔트리",
     tabDiagnostics: "21개교 데이터 비교",
@@ -140,6 +148,7 @@ const COPY: Record<
     badge: "103RD HAKONE EKIDEN 2027 · ENTRY & PIPELINE",
     title: "103rd Hakone Ekiden: 21-Team Official Roster & High School Pipeline",
     subtitle: (t, r, s) => `Full High School → University genealogy across ${t} teams, ${r} entered runners, and ${s} feeder high schools.`,
+    tabLineup: "Leg Lineups & Reserves",
     tabPipeline: "High School Pipeline",
     tabRoster: "21-Team Rosters",
     tabDiagnostics: "21-Team Data",
@@ -180,9 +189,13 @@ export function Hakone103RosterSection({
   teams,
   highSchoolPipelines,
   seasonContext,
+  legLineup,
 }: Props) {
   const c = COPY[locale];
-  const [activeTab, setActiveTab] = useState<"roster" | "pipeline" | "diagnostics">("roster");
+  const hasLineup = Boolean(legLineup?.hasData);
+  const [activeTab, setActiveTab] = useState<"lineup" | "roster" | "pipeline" | "diagnostics">(
+    hasLineup ? "lineup" : "roster",
+  );
   const [selectedTeamSlug, setSelectedTeamSlug] = useState<string>(teams[0]?.slug ?? "");
   const [expandedHsSlug, setExpandedHsSlug] = useState<string | null>(highSchoolPipelines[0]?.slug ?? null);
   const [query, setQuery] = useState("");
@@ -232,6 +245,29 @@ export function Hakone103RosterSection({
         </div>
 
         <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-slate-200 bg-slate-100/90 p-1 sm:inline-flex sm:shrink-0 sm:rounded-full">
+          {hasLineup ? (
+            <button
+              type="button"
+              onClick={() => setActiveTab("lineup")}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition ${
+                activeTab === "lineup"
+                  ? "bg-[#0c1117] text-white shadow-xs"
+                  : "border border-sky-200 bg-sky-50/90 text-sky-900 hover:border-sky-300 hover:bg-sky-100/80"
+              }`}
+            >
+              <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{c.tabLineup}</span>
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none tabular-nums ${
+                  activeTab === "lineup" ? "bg-sky-400 text-[#0c1117]" : "bg-sky-600 text-white"
+                }`}
+              >
+                {legLineup && legLineup.raceDayChangeCount > 0
+                  ? `${legLineup.raceDayChangeCount}`
+                  : "1-10"}
+              </span>
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => setActiveTab("roster")}
@@ -289,7 +325,11 @@ export function Hakone103RosterSection({
         </div>
       </div>
 
-      {activeTab === "diagnostics" ? (
+      {activeTab === "lineup" && legLineup?.hasData ? (
+        <div className="mt-6">
+          <EkidenLegLineupPanel locale={locale} variant="hakone" lineup={legLineup} />
+        </div>
+      ) : activeTab === "diagnostics" ? (
         <div className="mt-6">
           <Hakone103PowerDiagnostics locale={locale} teams={teams} seasonContext={seasonContext} />
         </div>
@@ -466,12 +506,18 @@ export function Hakone103RosterSection({
                 style={{ borderLeft: `6px solid ${selectedTheme?.primary ?? "#0c1117"}` }}
               >
                 <div className="flex items-center gap-2.5">
-                  <Link
-                    href={`/${locale}/organizations/${selectedTeam.slug}`}
-                    className="text-base font-extrabold text-[#0c1117] hover:underline"
-                  >
-                    {localizeOrganizationName(selectedTeam, locale)}
-                  </Link>
+                  {selectedTeam.hasOrgPage === false ? (
+                    <span className="text-base font-extrabold text-[#0c1117]">
+                      {localizeOrganizationName(selectedTeam, locale)}
+                    </span>
+                  ) : (
+                    <Link
+                      href={`/${locale}/organizations/${selectedTeam.slug}`}
+                      className="text-base font-extrabold text-[#0c1117] hover:underline"
+                    >
+                      {localizeOrganizationName(selectedTeam, locale)}
+                    </Link>
+                  )}
                   <span className="rounded-full bg-[#0c1117] px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-white">
                     {c.runnersUnit(selectedTeam.runners.length)}
                   </span>

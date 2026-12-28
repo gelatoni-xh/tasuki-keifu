@@ -10,6 +10,7 @@ import { RankBadge } from "@/components/rank-badge";
 import { SiteHeader } from "@/components/site-header";
 import { ShareBar } from "@/components/share-bar";
 import { getScopeVersion } from "@/lib/cache-invalidation";
+import { NON_ENTRY_RACE_WHERE } from "@/lib/entry-races";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
 import { createLogger } from "@/lib/logger";
 import { getCachedValue } from "@/lib/server-cache";
@@ -134,7 +135,11 @@ export async function generateMetadata({ params }: PlayerDetailPageProps): Promi
         },
         _count: {
           select: {
-            raceResults: true,
+            raceResults: {
+              where: {
+                race: NON_ENTRY_RACE_WHERE,
+              },
+            },
           },
         },
       },
@@ -341,6 +346,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
     prisma.raceResult.findMany({
       where: {
         personId: player.id,
+        race: NON_ENTRY_RACE_WHERE,
         OR: [
           { race: { competitionEdition: { isListed: true } } },
           { mark: { not: null } },
@@ -366,6 +372,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
     prisma.raceResult.count({
       where: {
         personId: player.id,
+        race: NON_ENTRY_RACE_WHERE,
         OR: [
           { race: { competitionEdition: { isListed: true } } },
           { mark: { not: null } },

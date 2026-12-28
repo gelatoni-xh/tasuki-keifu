@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getScopeVersion } from "@/lib/cache-invalidation";
+import { isEntryOnlyRaceSlug } from "@/lib/entry-races";
 import { getCachedValue } from "@/lib/server-cache";
 import { isPublicCompetitionType } from "@/lib/public-competitions";
 
@@ -8,6 +9,7 @@ export function buildCompetitionRacePath(editionSlug: string, raceSlug: string) 
 }
 
 export async function getCompetitionRace(editionSlug: string, raceSlug: string) {
+  if (isEntryOnlyRaceSlug(raceSlug)) return null;
   const version = await getScopeVersion("competition-detail");
   return getCachedValue(`competition:race-page:${editionSlug}:${raceSlug}:${version}`, 120_000, async () => {
     const race = await prisma.race.findFirst({

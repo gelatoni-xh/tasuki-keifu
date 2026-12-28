@@ -1,4 +1,5 @@
 import { getScopeVersion } from "@/lib/cache-invalidation";
+import { NON_ENTRY_RACE_WHERE } from "@/lib/entry-races";
 import { publicCompetitionTypes } from "@/lib/public-competitions";
 import { publicOrganizationTypes } from "@/lib/public-organizations";
 import { prisma } from "@/lib/prisma";
@@ -129,6 +130,7 @@ export async function getIndexableCompetitions() {
             },
           },
           races: {
+            where: NON_ENTRY_RACE_WHERE,
             select: {
               id: true,
               _count: {
@@ -170,6 +172,7 @@ export async function getIndexableCompetitionRaces() {
   return getCachedValue(`search-discovery:competition-races:${scopeVersion}`, SEARCH_DISCOVERY_CACHE_TTL_MS, async () => {
     const races = await prisma.race.findMany({
       where: {
+        ...NON_ENTRY_RACE_WHERE,
         raceResults: { some: {} },
         competitionEdition: { isListed: true, competition: { type: { in: ekidenCompetitionTypes } } },
       },

@@ -15,6 +15,7 @@ import { buildCompetitionRacePath } from "@/lib/competition-races";
 import { resolveLocalizedInclusionNote } from "@/lib/competition-inclusion";
 import { compareRaceUnits, formatCompetitionDate } from "@/lib/competition-display";
 import { getScopeVersion } from "@/lib/cache-invalidation";
+import { NON_ENTRY_RACE_WHERE } from "@/lib/entry-races";
 import { createLogger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import { getCachedValue } from "@/lib/server-cache";
@@ -81,6 +82,7 @@ export async function generateMetadata({ params, searchParams }: CompetitionEdit
           select: { id: true },
         },
         races: {
+          where: NON_ENTRY_RACE_WHERE,
           include: {
             _count: {
               select: { raceResults: true },
@@ -212,6 +214,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
         competition: true,
         source: true,
         races: {
+          where: NON_ENTRY_RACE_WHERE,
           select: {
             id: true,
             slug: true,

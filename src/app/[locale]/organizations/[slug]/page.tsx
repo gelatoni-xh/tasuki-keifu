@@ -13,6 +13,7 @@ import { OrganizationMembersPanel } from "@/components/organization-members-pane
 import { SiteHeader } from "@/components/site-header";
 import { ShareBar } from "@/components/share-bar";
 import { resolveFormerOrganizationSlug } from "@/lib/person-slug";
+import { NON_ENTRY_RACE_WHERE } from "@/lib/entry-races";
 import { prisma } from "@/lib/prisma";
 import { getTasukiTheme, localizeTasukiMotif } from "@/lib/tasuki-colors";
 import {
@@ -351,6 +352,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
         organizationId: organization.id,
         isStarter: true,
         race: {
+          ...NON_ENTRY_RACE_WHERE,
           leg: { not: null },
         },
       },

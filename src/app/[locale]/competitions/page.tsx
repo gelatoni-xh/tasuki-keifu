@@ -22,6 +22,7 @@ import { buildDirectoryMetadata, getDirectoryPage } from "@/lib/directory-metada
 import { localizeCompetitionEditionName, localizeCompetitionName } from "@/lib/entity-localization";
 import { matchesMultilingualQuery } from "@/lib/multilingual-search";
 import { getScopeVersion } from "@/lib/cache-invalidation";
+import { NON_ENTRY_RACE_WHERE } from "@/lib/entry-races";
 import { getCachedValue } from "@/lib/server-cache";
 
 type CompetitionsPageProps = {
@@ -193,6 +194,7 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
             select: { teamCompetitionResults: true },
           },
           races: {
+            where: NON_ENTRY_RACE_WHERE,
             select: {
               discipline: true,
               _count: {
