@@ -743,6 +743,12 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
       organization: membership.organization,
       periodLabel: formatMembershipPeriod(membership, locale) || dictionary.common.emptyDash,
       isCurrent: currentMembership?.id === membership.id,
+      startDate: membership.startDate,
+      endDate: membership.endDate,
+      startYear: membership.startYear,
+      endYear: membership.endYear,
+      endState: membership.endState,
+      role: membership.role,
     }));
 
   const ekiden2027Badges = await getPlayerEkiden2027Badges(player.id);
