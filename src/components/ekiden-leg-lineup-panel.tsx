@@ -19,6 +19,8 @@ type Props = {
   locale: Locale;
   variant: "hakone" | "new-year";
   lineup: EkidenLegLineupData;
+  initialTeamSlug?: string;
+  initialLeg?: number | "reserves";
 };
 
 type ViewMode = "by-team" | "by-leg";
@@ -261,11 +263,15 @@ function isSub28(pb10000: string | null): boolean {
   return ms !== null && ms > 0 && ms < 28 * 60 * 1000;
 }
 
-export function EkidenLegLineupPanel({ locale, variant, lineup }: Props) {
+export function EkidenLegLineupPanel({ locale, variant, lineup, initialTeamSlug, initialLeg }: Props) {
   const c = COPY[locale];
-  const [viewMode, setViewMode] = useState<ViewMode>("by-team");
-  const [selectedTeamSlug, setSelectedTeamSlug] = useState<string>(lineup.teams[0]?.team.slug ?? "");
-  const [selectedLeg, setSelectedLeg] = useState<number | "reserves">(1);
+  const [viewMode, setViewMode] = useState<ViewMode>(initialLeg !== undefined ? "by-leg" : "by-team");
+  const [selectedTeamSlug, setSelectedTeamSlug] = useState<string>(
+    initialTeamSlug && lineup.teams.some((t) => t.team.slug === initialTeamSlug)
+      ? initialTeamSlug
+      : (lineup.teams[0]?.team.slug ?? ""),
+  );
+  const [selectedLeg, setSelectedLeg] = useState<number | "reserves">(initialLeg ?? 1);
   const [sortMode, setSortMode] = useState<LegSortMode>("order");
   const [onlyChanges, setOnlyChanges] = useState(false);
   const [query, setQuery] = useState("");

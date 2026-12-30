@@ -3,13 +3,14 @@ import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Source } from "@prisma/client";
-import { ArrowLeft, ArrowRight, ExternalLink, Medal, Network, Timer, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, Flag, Medal, Network, Timer, UserRound } from "lucide-react";
 import { CareerLineageBar } from "@/components/career-lineage-bar";
 import { PlayerRaceResultsExpander } from "@/components/player-race-results-expander";
 import { RankBadge } from "@/components/rank-badge";
 import { SiteHeader } from "@/components/site-header";
 import { ShareBar } from "@/components/share-bar";
 import { getScopeVersion } from "@/lib/cache-invalidation";
+import { getPlayerEkiden2027Badges, type PlayerEkiden2027EntryBadge } from "@/lib/ekiden-2027-spotlight";
 import { NON_ENTRY_RACE_WHERE } from "@/lib/entry-races";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
 import { createLogger } from "@/lib/logger";
@@ -56,6 +57,68 @@ const relationPreviewCopy = {
   en: { shared: "Shared teams", rivals: "Race rivals", sharedHint: "Athletes with a shared organization", rivalHint: "Frequent head-to-head meetings", all: "Explore all connections", allWithCount: "View all {count}" },
   ko: { shared: "공통 소속", rivals: "경기 상대", sharedHint: "같은 조직에 소속된 선수", rivalHint: "여러 번 같은 경기에서 만난 선수", all: "모든 관계 보기", allWithCount: "전체 {count}명 보기" },
 } as const;
+
+function formatPlayerEkiden2027BadgeLabel(badge: PlayerEkiden2027EntryBadge, locale: Locale): string {
+  const isHakone = badge.edition === "hakone-2027";
+  const eventName =
+    locale === "zh"
+      ? isHakone
+        ? "第103届箱根驿传"
+        : "第71届新年驿传"
+      : locale === "zh-Hant"
+        ? isHakone
+          ? "第103屆箱根驛傳"
+          : "第71屆新年驛傳"
+        : locale === "ko"
+          ? isHakone
+            ? "제103회 하코네 역전"
+            : "제71회 뉴이어 역전"
+          : locale === "en"
+            ? isHakone
+              ? "103rd Hakone"
+              : "71st New Year Ekiden"
+            : isHakone
+              ? "第103回箱根駅伝"
+              : "第71回ニューイヤー駅伝";
+
+  if (badge.role === "starter" && badge.leg !== null) {
+    const legLabel =
+      locale === "en"
+        ? `Leg ${badge.leg}`
+        : locale === "ko"
+          ? `${badge.leg}구 등록`
+          : locale === "zh"
+            ? `${badge.leg}区正选`
+            : locale === "zh-Hant"
+              ? `${badge.leg}區正選`
+              : `${badge.leg}区登録`;
+    return badge.liveMark ? `${eventName} ${legLabel} (${badge.liveMark})` : `${eventName} ${legLabel}`;
+  }
+  if (badge.role === "reserve") {
+    const resLabel =
+      locale === "en"
+        ? "Reserve"
+        : locale === "ko"
+          ? "후보 등록"
+          : locale === "zh"
+            ? "替补名单"
+            : locale === "zh-Hant"
+              ? "候補名單"
+              : "補欠登録";
+    return `${eventName} ${resLabel}`;
+  }
+  const entryLabel =
+    locale === "en"
+      ? "Entered"
+      : locale === "ko"
+        ? "엔트리"
+        : locale === "zh"
+          ? "已报名"
+          : locale === "zh-Hant"
+            ? "已登錄"
+            : "エントリー";
+  return `${eventName} ${entryLabel}`;
+}
 
 function compactJaName(value: string) {
   const normalized = value.replace(/　/g, " ").replace(/\s+/g, " ").trim();
@@ -682,6 +745,8 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
       isCurrent: currentMembership?.id === membership.id,
     }));
 
+  const ekiden2027Badges = await getPlayerEkiden2027Badges(player.id);
+
   return (
     <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
       <script
@@ -750,6 +815,20 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                         {interpolate(dictionary.players.gradeValue, { grade: currentUniversityGrade })}
                       </span>
                     ) : null}
+                    {ekiden2027Badges.map((badge) => (
+                      <Link
+                        key={`${badge.edition}-${badge.team.slug}`}
+                        href={`/${locale}/hubs/${badge.edition}?${badge.hubDeepLinkQuery}`}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition ${
+                          badge.role === "starter"
+                            ? "bg-sky-600 text-white hover:bg-sky-700"
+                            : "border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+                        }`}
+                      >
+                        <Flag className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span>{formatPlayerEkiden2027BadgeLabel(badge, locale)}</span>
+                      </Link>
+                    ))}
                   </div>
 
                   <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#0c1117] sm:text-5xl">

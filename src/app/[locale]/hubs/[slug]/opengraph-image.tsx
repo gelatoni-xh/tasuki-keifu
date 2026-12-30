@@ -35,11 +35,14 @@ export default async function HubOgImage({
     ]);
     const isLive = live.hasLiveResults;
     const isFinal = live.phase === "final";
+    const hasLineup = !isLive && live.hasLegEntry;
     dateBadge = isLive
       ? isFinal
         ? "2027.01.02–03 · FINAL"
         : `LIVE · LEG ${live.latestLeg ?? 1}/10`
-      : "2027.01.02 – 03";
+      : hasLineup
+        ? "2027.01.02–03 · LINEUP"
+        : "2027.01.02 – 03";
     title = isLive
       ? locale === "zh"
         ? "第103届箱根驿传 2027 速报・赛果"
@@ -69,15 +72,25 @@ export default async function HubOgImage({
             : locale === "en"
               ? "Overall Standings · Leg 1–10 Splits · Stage Winners"
               : "総合順位 · 1〜10区区間順位 · 区間賞"
-      : locale === "zh"
-        ? "种子10校 · 预选赛晋级校 · 1–10区历代纪录"
-        : locale === "zh-Hant"
-          ? "種子10校 · 預選賽晉級校 · 1–10區歷代紀錄"
-          : locale === "ko"
-            ? "시드 10개 대학 · 예선전 통과교 · 1–10구 역대 기록"
-            : locale === "en"
-              ? "Seeded Top 10 · Qualifier Advancers · Leg 1–10 Records"
-              : "シード10校 · 第103回予選会通過校 · 1〜10区歴代記録";
+      : hasLineup
+        ? locale === "zh"
+          ? "全21校 1–10区名单＆替补已公开 · 出身高中系谱 · 历代纪录"
+          : locale === "zh-Hant"
+            ? "全21校 1–10區名單＆候補已公開 · 出身高中系譜 · 歷代紀錄"
+            : locale === "ko"
+              ? "21개교 1–10구 구간 엔트리・후보 공개 · 출신 고교 계보"
+              : locale === "en"
+                ? "21-Team Leg 1–10 Lineups & Reserves · High School Pipeline"
+                : "全21校 区間エントリー＆補欠公開 · 出身高校系譜 · 歴代記録"
+        : locale === "zh"
+          ? "种子10校 · 预选赛晋级校 · 1–10区历代纪录"
+          : locale === "zh-Hant"
+            ? "種子10校 · 預選賽晉級校 · 1–10區歷代紀錄"
+            : locale === "ko"
+              ? "시드 10개 대학 · 예선전 통과교 · 1–10구 역대 기록"
+              : locale === "en"
+                ? "Seeded Top 10 · Qualifier Advancers · Leg 1–10 Records"
+                : "シード10校 · 第103回予選会通過校 · 1〜10区歴代記録";
     pills =
       isLive && live.standings.length > 0
         ? live.standings.slice(0, 5).map((row, idx) => ({
@@ -97,11 +110,14 @@ export default async function HubOgImage({
     ]);
     const isLive = live.hasLiveResults;
     const isFinal = live.phase === "final";
+    const hasLineup = !isLive && live.hasLegEntry;
     dateBadge = isLive
       ? isFinal
         ? "2027.01.01 · FINAL"
         : `LIVE · LEG ${live.latestLeg ?? 1}/7`
-      : `2027.01.01 · ${localizeJapanPrefecture("群馬県", locale)}`;
+      : hasLineup
+        ? `2027.01.01 · LINEUP`
+        : `2027.01.01 · ${localizeJapanPrefecture("群馬県", locale)}`;
     title = isLive
       ? locale === "zh"
         ? "第71届新年驿传 2027 速报・赛果"
@@ -131,15 +147,25 @@ export default async function HubOgImage({
             : locale === "en"
               ? "Overall Standings · Leg 1–7 Splits · Stage Winners"
               : "全37チーム総合順位 · 1〜7区区間順位 · 区間賞"
-      : locale === "zh"
-        ? "全国6大地区 37 支实业团 · 出身大学输送榜 · 前7人平均PB"
-        : locale === "zh-Hant"
-          ? "全國6大地區 37 支實業團 · 出身大學輸送榜 · 前7人平均PB"
-          : locale === "ko"
-            ? "전국 6개 지역 37개 실업팀 · 출신 대학 랭킹 · 상위 7명 평균 PB"
-            : locale === "en"
-              ? "37 Corporate Teams · University Pipeline · Top-7 Avg PB"
-              : "全国6地区 37チーム · 出身大学ランキング · 上位7人平均PB";
+      : hasLineup
+        ? locale === "zh"
+          ? "全37队 1–7区棒次＆替补已公开 · 出身大学输送榜 · 前7人平均PB"
+          : locale === "zh-Hant"
+            ? "全37隊 1–7區棒次＆候補已公開 · 出身大學輸送榜 · 前7人平均PB"
+            : locale === "ko"
+              ? "37개 팀 1–7구 구간 오더・후보 공개 · 출신 대학 랭킹 · 상위 7명 PB"
+              : locale === "en"
+                ? "37-Team Leg 1–7 Order & Reserves · University Pipeline · Top-7 PB"
+                : "全37チーム 区間オーダー＆補欠公開 · 出身大学ランキング · 上位7人PB"
+        : locale === "zh"
+          ? "全国6大地区 37 支实业团 · 出身大学输送榜 · 前7人平均PB"
+          : locale === "zh-Hant"
+            ? "全國6大地區 37 支實業團 · 出身大學輸送榜 · 前7人平均PB"
+            : locale === "ko"
+              ? "전국 6개 지역 37개 실업팀 · 출신 대학 랭킹 · 상위 7명 평균 PB"
+              : locale === "en"
+                ? "37 Corporate Teams · University Pipeline · Top-7 Avg PB"
+                : "全国6地区 37チーム · 出身大学ランキング · 上位7人平均PB";
     pills =
       isLive && live.standings.length > 0
         ? live.standings.slice(0, 5).map((row, idx) => ({
