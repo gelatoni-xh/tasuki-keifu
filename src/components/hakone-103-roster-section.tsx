@@ -471,7 +471,7 @@ export function Hakone103RosterSection({
       ) : (
         <div className="mt-6 space-y-5">
           {/* 21-Team Selector Pills */}
-          <div className="flex flex-wrap gap-1.5">
+          <div className="pill-rail">
             {teams.map((team) => {
               const active = team.slug === selectedTeam?.slug;
               const tTheme = getTasukiTheme(team.nameJa, team.type);

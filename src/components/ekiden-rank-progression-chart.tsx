@@ -40,6 +40,7 @@ const CHART_COPY: Record<
     top10: string;
     clear: string;
     legLabel: (leg: number) => string;
+    legAxisLabel: (leg: number) => string;
     rankLabel: (rank: number) => string;
     selectHint: string;
   }
@@ -51,6 +52,7 @@ const CHART_COPY: Record<
     top10: "上位10チーム",
     clear: "選択解除",
     legLabel: (leg) => `${leg}区`,
+    legAxisLabel: (leg) => `${leg}区`,
     rankLabel: (rank) => `${rank}位`,
     selectHint: "比較したいチームを1つ以上選択してください。",
   },
@@ -61,6 +63,7 @@ const CHART_COPY: Record<
     top10: "前 10 名",
     clear: "清空选择",
     legLabel: (leg) => `第${leg}区`,
+    legAxisLabel: (leg) => `${leg}区`,
     rankLabel: (rank) => `第${rank}名`,
     selectHint: "请至少选择 1 支队伍进行对比。",
   },
@@ -71,6 +74,7 @@ const CHART_COPY: Record<
     top10: "前 10 名",
     clear: "清空選擇",
     legLabel: (leg) => `第${leg}區`,
+    legAxisLabel: (leg) => `${leg}區`,
     rankLabel: (rank) => `第${rank}名`,
     selectHint: "請至少選擇 1 支隊伍進行對比。",
   },
@@ -81,6 +85,7 @@ const CHART_COPY: Record<
     top10: "상위 10팀",
     clear: "선택 해제",
     legLabel: (leg) => `${leg}구간`,
+    legAxisLabel: (leg) => `${leg}구`,
     rankLabel: (rank) => `${rank}위`,
     selectHint: "비교할 팀을 1개 이상 선택하세요.",
   },
@@ -91,6 +96,7 @@ const CHART_COPY: Record<
     top10: "Top 10",
     clear: "Clear",
     legLabel: (leg) => `Leg ${leg}`,
+    legAxisLabel: (leg) => `L${leg}`,
     rankLabel: (rank) => `#${rank}`,
     selectHint: "Select at least one team to plot.",
   },
@@ -201,6 +207,7 @@ export function EkidenRankProgressionChart({
       const row: Record<string, number | string | null> = {
         leg,
         legLabel: copy.legLabel(leg),
+        legAxisLabel: copy.legAxisLabel(leg),
       };
       for (const team of selectedTeams) {
         const snap = team.snapshots.find((s) => s.leg === leg);
@@ -222,7 +229,7 @@ export function EkidenRankProgressionChart({
   }
 
   return (
-    <div className="mb-6 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 sm:p-5">
+    <div className="mb-6 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-base font-extrabold text-[#0c1117]">{copy.title}</h3>
@@ -255,7 +262,7 @@ export function EkidenRankProgressionChart({
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-1.5">
+      <div className="pill-rail mt-3">
         {sortedTeams.map((team) => {
           const active = selectedSet.has(team.id);
           return (
@@ -284,13 +291,14 @@ export function EkidenRankProgressionChart({
       </div>
 
       {selectedTeams.length > 0 ? (
-        <div className="mt-4 h-[320px] w-full rounded-xl border border-slate-200/70 bg-white p-2 sm:h-[360px] sm:p-4">
+        <div className="mt-4 h-[300px] w-full rounded-xl border border-slate-200/70 bg-white p-1.5 sm:h-[360px] sm:p-4">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData} margin={{ top: 12, right: 18, left: 0, bottom: 6 }}>
+            <LineChart data={chartData} margin={{ top: 10, right: 12, left: 0, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
               <XAxis
-                dataKey="legLabel"
-                tick={{ fontSize: 12, fill: "#475569", fontWeight: 600 }}
+                dataKey="legAxisLabel"
+                interval={0}
+                tick={{ fontSize: 11, fill: "#475569", fontWeight: 600 }}
                 axisLine={{ stroke: "#cbd5e1" }}
                 tickLine={false}
               />
@@ -301,18 +309,19 @@ export function EkidenRankProgressionChart({
                 tick={{ fontSize: 11, fill: "#64748b" }}
                 axisLine={false}
                 tickLine={false}
-                width={32}
+                width={26}
               />
               <Tooltip
-                content={({ active, payload, label }) => {
+                content={({ active, payload }) => {
                   if (!active || !payload || payload.length === 0) return null;
                   const legNum = Number(payload[0]?.payload?.leg ?? 0);
+                  const fullLabel = String(payload[0]?.payload?.legLabel ?? "");
                   const sortedPayload = [...payload]
                     .filter((entry) => typeof entry.value === "number")
                     .sort((a, b) => Number(a.value) - Number(b.value));
                   return (
                     <div className="rounded-xl border border-slate-200 bg-white/95 p-3 text-xs shadow-lg backdrop-blur">
-                      <p className="mb-2 font-bold text-[#0c1117]">{label}</p>
+                      <p className="mb-2 font-bold text-[#0c1117]">{fullLabel}</p>
                       <div className="space-y-1">
                         {sortedPayload.map((entry) => {
                           const teamId = String(entry.dataKey);

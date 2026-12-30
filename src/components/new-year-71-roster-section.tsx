@@ -480,7 +480,7 @@ export function NewYear71RosterSection({
 
       {/* Region filter bar for Roster & Comparison tabs */}
       {activeTab !== "pipeline" && activeTab !== "lineup" ? (
-        <div className="mt-5 flex flex-wrap gap-1.5">
+        <div className="pill-rail mt-5">
           <button
             type="button"
             onClick={() => setRegionFilter("all")}
@@ -722,7 +722,7 @@ export function NewYear71RosterSection({
       ) : (
         /* Tab 1: 37-Team Official Rosters */
         <div className="mt-5 space-y-5">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="pill-rail">
             {filteredRegionTeams.map((team) => {
               const active = selectedTeam?.slug === team.slug;
               const accent = getTasukiTheme(team.nameJa, "corporate_team").primary;
