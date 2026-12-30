@@ -89,20 +89,20 @@ test("isVisibleInOrganizationsDirectory hides zero-member non-prefecture organiz
   );
 });
 
-test("PlayerRelationCache freshness invalidates immediately when player-detail scope advances", () => {
+test("PlayerRelationCache freshness invalidates immediately when player-detail scope or cache version advances", () => {
   const now = Date.parse("2026-12-14T10:10:00.000Z");
   const scopeV1 = "2026-12-14T10:00:00.000Z";
   const scopeV2 = "2026-12-14T10:05:00.000Z";
 
-  assert.equal(buildPlayerRelationScopeHash("0"), null);
-  assert.equal(buildPlayerRelationScopeHash(scopeV1), `scope:${scopeV1}`);
+  assert.equal(buildPlayerRelationScopeHash("0"), "v2:scope:0");
+  assert.equal(buildPlayerRelationScopeHash(scopeV1), `v2:scope:${scopeV1}`);
 
-  // Fresh when sourceHash matches current scope and within TTL
+  // Fresh when sourceHash matches current version+scope and within TTL
   assert.equal(
     isPlayerRelationCacheFresh(
       {
         generatedAt: new Date("2026-12-14T10:01:00.000Z"),
-        sourceHash: `scope:${scopeV1}`,
+        sourceHash: `v2:scope:${scopeV1}`,
       },
       scopeV1,
       now,
@@ -115,22 +115,22 @@ test("PlayerRelationCache freshness invalidates immediately when player-detail s
     isPlayerRelationCacheFresh(
       {
         generatedAt: new Date("2026-12-14T10:01:00.000Z"),
+        sourceHash: `v2:scope:${scopeV1}`,
+      },
+      scopeV2,
+      now,
+    ),
+    false,
+  );
+
+  // Pre-v2 rows (legacy unversioned scope hash or null sourceHash) are invalidated immediately
+  assert.equal(
+    isPlayerRelationCacheFresh(
+      {
+        generatedAt: new Date("2026-12-14T10:09:00.000Z"),
         sourceHash: `scope:${scopeV1}`,
       },
-      scopeV2,
-      now,
-    ),
-    false,
-  );
-
-  // Legacy row without sourceHash falls back to generatedAt vs scope timestamp
-  assert.equal(
-    isPlayerRelationCacheFresh(
-      {
-        generatedAt: new Date("2026-12-14T10:01:00.000Z"),
-        sourceHash: null,
-      },
-      scopeV2,
+      scopeV1,
       now,
     ),
     false,
@@ -138,21 +138,21 @@ test("PlayerRelationCache freshness invalidates immediately when player-detail s
   assert.equal(
     isPlayerRelationCacheFresh(
       {
-        generatedAt: new Date("2026-12-14T10:06:00.000Z"),
+        generatedAt: new Date("2026-12-14T10:09:00.000Z"),
         sourceHash: null,
       },
       scopeV2,
       now,
     ),
-    true,
+    false,
   );
 
-  // Expired by 30m TTL even when scope matches
+  // Expired by 30m TTL even when version+scope matches
   assert.equal(
     isPlayerRelationCacheFresh(
       {
         generatedAt: new Date("2026-12-14T09:30:00.000Z"),
-        sourceHash: `scope:${scopeV1}`,
+        sourceHash: `v2:scope:${scopeV1}`,
       },
       scopeV1,
       now,

@@ -1,21 +1,36 @@
+import { NON_ENTRY_RACE_WHERE } from "@/lib/entry-races";
 import { prisma } from "@/lib/prisma";
+import {
+  buildHeadToHeadMatches,
+  buildHeadToHeadSummary,
+} from "@/lib/player-relations/head-to-head-helpers";
 import { countOverlapYears, getStageLabel, windowsOverlap } from "@/lib/player-relations/relation-helpers";
 import type {
-  HeadToHeadComparisonStatus,
-  HeadToHeadMatch,
+  HeadToHeadOrganizationSnapshot,
+  HeadToHeadSharedOrganization,
   MembershipWindow,
+  PlayerHeadToHeadContext,
   PlayerHeadToHeadPayload,
-  PlayerRelationContext,
   RelationStageKey,
 } from "@/lib/player-relations/types";
+
+const ORGANIZATION_SNAPSHOT_SELECT = {
+  id: true,
+  slug: true,
+  nameJa: true,
+  nameKana: true,
+  nameRoman: true,
+  nameZh: true,
+  nameEn: true,
+  shortName: true,
+  type: true,
+} as const;
 
 type SharedContextInput = {
   hometown: string | null;
   memberships: Array<{
     organizationId: string;
-    organization: {
-      type: import("@prisma/client").OrganizationType;
-    };
+    organization: HeadToHeadOrganizationSnapshot;
     startDate: Date | null;
     endDate: Date | null;
     startYear: number | null;
@@ -24,50 +39,15 @@ type SharedContextInput = {
   }>;
 };
 
+const STAGE_SORT_ORDER: Record<RelationStageKey, number> = {
+  junior_high_school: 0,
+  high_school: 1,
+  university: 2,
+  corporate_team: 3,
+};
+
 function buildPairKey(leftPersonId: string, rightPersonId: string) {
   return [leftPersonId, rightPersonId].sort().join(":");
-}
-
-function compareResults({
-  leftRank,
-  rightRank,
-  leftMarkMillis,
-  rightMarkMillis,
-}: {
-  leftRank: number | null;
-  rightRank: number | null;
-  leftMarkMillis: number | null;
-  rightMarkMillis: number | null;
-}) {
-  let status: HeadToHeadComparisonStatus = "not_comparable";
-  let rankDiff: number | null = null;
-  let markDiffMillis: number | null = null;
-
-  if (leftRank !== null && rightRank !== null) {
-    rankDiff = leftRank - rightRank;
-    if (leftRank < rightRank) {
-      status = "left_ahead";
-    } else if (leftRank > rightRank) {
-      status = "right_ahead";
-    } else {
-      status = "tie";
-    }
-
-    return { status, rankDiff, markDiffMillis };
-  }
-
-  if (leftMarkMillis !== null && rightMarkMillis !== null) {
-    markDiffMillis = leftMarkMillis - rightMarkMillis;
-    if (leftMarkMillis < rightMarkMillis) {
-      status = "left_ahead";
-    } else if (leftMarkMillis > rightMarkMillis) {
-      status = "right_ahead";
-    } else {
-      status = "tie";
-    }
-  }
-
-  return { status, rankDiff, markDiffMillis };
 }
 
 function toMembershipWindow(membership: SharedContextInput["memberships"][number]): MembershipWindow {
@@ -82,13 +62,14 @@ function toMembershipWindow(membership: SharedContextInput["memberships"][number
   };
 }
 
-function buildSharedContext(left: SharedContextInput, right: SharedContextInput): PlayerRelationContext {
+function buildSharedContext(left: SharedContextInput, right: SharedContextInput): PlayerHeadToHeadContext {
   const sharedTeamStages = new Set<RelationStageKey>();
   const teamOverlapYears = {
     juniorHighSchool: 0,
     highSchool: 0,
     university: 0,
   };
+  const sharedOrganizationMap = new Map<string, HeadToHeadSharedOrganization>();
 
   for (const leftMembership of left.memberships) {
     const leftWindow = toMembershipWindow(leftMembership);
@@ -98,21 +79,37 @@ function buildSharedContext(left: SharedContextInput, right: SharedContextInput)
       }
 
       const rightWindow = toMembershipWindow(rightMembership);
-      if (!windowsOverlap(leftWindow, rightWindow)) {
+      const stage = getStageLabel(leftMembership.organization.type);
+      const overlaps = windowsOverlap(leftWindow, rightWindow);
+      const overlapYears = overlaps ? countOverlapYears(leftWindow, rightWindow) : 0;
+
+      const existing = sharedOrganizationMap.get(leftMembership.organizationId);
+      if (!existing) {
+        sharedOrganizationMap.set(leftMembership.organizationId, {
+          organization: leftMembership.organization,
+          stage,
+          overlapYears,
+          isTeammate: overlaps,
+        });
+      } else {
+        existing.overlapYears = Math.max(existing.overlapYears, overlapYears);
+        existing.isTeammate = existing.isTeammate || overlaps;
+      }
+
+      if (!overlaps) {
         continue;
       }
 
-      const stage = getStageLabel(leftMembership.organization.type);
       if (stage) {
         sharedTeamStages.add(stage);
       }
 
       if (leftMembership.organization.type === "junior_high_school") {
-        teamOverlapYears.juniorHighSchool = Math.max(teamOverlapYears.juniorHighSchool, countOverlapYears(leftWindow, rightWindow));
+        teamOverlapYears.juniorHighSchool = Math.max(teamOverlapYears.juniorHighSchool, overlapYears);
       } else if (leftMembership.organization.type === "high_school") {
-        teamOverlapYears.highSchool = Math.max(teamOverlapYears.highSchool, countOverlapYears(leftWindow, rightWindow));
+        teamOverlapYears.highSchool = Math.max(teamOverlapYears.highSchool, overlapYears);
       } else if (leftMembership.organization.type === "university") {
-        teamOverlapYears.university = Math.max(teamOverlapYears.university, countOverlapYears(leftWindow, rightWindow));
+        teamOverlapYears.university = Math.max(teamOverlapYears.university, overlapYears);
       }
     }
   }
@@ -147,8 +144,22 @@ function buildSharedContext(left: SharedContextInput, right: SharedContextInput)
   const sharedUniversity = [...leftUniversityIds].some((id) => rightUniversityIds.has(id));
   const sharedCorporateTeam = [...leftCorporateTeamIds].some((id) => rightCorporateTeamIds.has(id));
 
+  const sharedOrganizations = [...sharedOrganizationMap.values()].sort((a, b) => {
+    const aOrder = a.stage ? STAGE_SORT_ORDER[a.stage] : 99;
+    const bOrder = b.stage ? STAGE_SORT_ORDER[b.stage] : 99;
+    if (aOrder !== bOrder) {
+      return aOrder - bOrder;
+    }
+    if (a.isTeammate !== b.isTeammate) {
+      return a.isTeammate ? -1 : 1;
+    }
+    return a.organization.nameJa.localeCompare(b.organization.nameJa);
+  });
+
   return {
     sameHometown,
+    sharedHometownName: sameHometown ? left.hometown : null,
+    sharedOrganizations,
     sharedOrigins: {
       juniorHighSchool: sharedJuniorHighSchool,
       highSchool: sharedHighSchool,
@@ -183,9 +194,7 @@ export async function buildPlayerHeadToHead(leftPersonId: string, rightPersonId:
             endYear: true,
             endState: true,
             organization: {
-              select: {
-                type: true,
-              },
+              select: ORGANIZATION_SNAPSHOT_SELECT,
             },
           },
         },
@@ -204,32 +213,34 @@ export async function buildPlayerHeadToHead(leftPersonId: string, rightPersonId:
             endYear: true,
             endState: true,
             organization: {
-              select: {
-                type: true,
-              },
+              select: ORGANIZATION_SNAPSHOT_SELECT,
             },
           },
         },
       },
     }),
     prisma.raceResult.findMany({
-      where: { personId: leftPersonId },
+      where: {
+        personId: leftPersonId,
+        race: NON_ENTRY_RACE_WHERE,
+      },
       select: {
         id: true,
         personId: true,
         raceId: true,
+        isStarter: true,
         rank: true,
         mark: true,
         markMillis: true,
         notes: true,
+        organizationNameSnapshot: true,
         organization: {
-          select: {
-            type: true,
-          },
+          select: ORGANIZATION_SNAPSHOT_SELECT,
         },
         race: {
           select: {
             id: true,
+            slug: true,
             name: true,
             leg: true,
             startsAt: true,
@@ -237,6 +248,8 @@ export async function buildPlayerHeadToHead(leftPersonId: string, rightPersonId:
             competitionEditionId: true,
             competitionEdition: {
               select: {
+                slug: true,
+                isListed: true,
                 officialName: true,
                 shortName: true,
                 editionNumber: true,
@@ -259,96 +272,35 @@ export async function buildPlayerHeadToHead(leftPersonId: string, rightPersonId:
       },
     }),
     prisma.raceResult.findMany({
-      where: { personId: rightPersonId },
+      where: {
+        personId: rightPersonId,
+        race: NON_ENTRY_RACE_WHERE,
+      },
       select: {
         id: true,
         personId: true,
         raceId: true,
+        isStarter: true,
         rank: true,
         mark: true,
         markMillis: true,
         notes: true,
+        organizationNameSnapshot: true,
+        organization: {
+          select: ORGANIZATION_SNAPSHOT_SELECT,
+        },
       },
     }),
   ]);
 
-  const rightResultsByRaceId = new Map(rightResults.map((result) => [result.raceId, result]));
-  const matches: HeadToHeadMatch[] = [];
-
-  for (const leftResult of leftResults) {
-    const rightResult = rightResultsByRaceId.get(leftResult.raceId);
-
-    if (!rightResult) {
-      continue;
-    }
-
-    const stage = getStageLabel(leftResult.organization?.type);
-    const comparison = compareResults({
-      leftRank: leftResult.rank,
-      rightRank: rightResult.rank,
-      leftMarkMillis: leftResult.markMillis,
-      rightMarkMillis: rightResult.markMillis,
-    });
-
-    matches.push({
-      raceId: leftResult.raceId,
-      raceResultLeftId: leftResult.id,
-      raceResultRightId: rightResult.id,
-      raceDate: (leftResult.race.startsAt ?? leftResult.race.competitionEdition.startsOn)?.toISOString() ?? null,
-      competitionEditionId: leftResult.race.competitionEditionId,
-      competitionName: leftResult.race.competitionEdition.officialName,
-      competitionEdition: leftResult.race.competitionEdition,
-      raceName: leftResult.race.name,
-      stage,
-      discipline: leftResult.race.discipline,
-      isEkiden:
-        Boolean(leftResult.race.leg !== null) ||
-        leftResult.race.competitionEdition.competition.type?.includes("ekiden") === true,
-      left: {
-        personId: leftPersonId,
-        rank: leftResult.rank,
-        mark: leftResult.mark,
-        markMillis: leftResult.markMillis,
-        notes: leftResult.notes,
-      },
-      right: {
-        personId: rightPersonId,
-        rank: rightResult.rank,
-        mark: rightResult.mark,
-        markMillis: rightResult.markMillis,
-        notes: rightResult.notes,
-      },
-      comparison,
-    });
-  }
-
-  matches.sort((left, right) => {
-    const rightTime = Date.parse(right.raceDate ?? "") || 0;
-    const leftTime = Date.parse(left.raceDate ?? "") || 0;
-
-    if (rightTime !== leftTime) {
-      return rightTime - leftTime;
-    }
-
-    return left.raceName.localeCompare(right.raceName);
+  const matches = buildHeadToHeadMatches({
+    leftPersonId,
+    rightPersonId,
+    leftResults,
+    rightResults,
   });
 
-  const summary = {
-    matchupCount: matches.length,
-    leftAheadCount: matches.filter((match) => match.comparison.status === "left_ahead").length,
-    rightAheadCount: matches.filter((match) => match.comparison.status === "right_ahead").length,
-    tieCount: matches.filter((match) => match.comparison.status === "tie").length,
-    comparableCount: matches.filter((match) => match.comparison.status !== "not_comparable").length,
-    ekidenMatchupCount: matches.filter((match) => match.isEkiden).length,
-    firstMatchAt: matches.at(-1)?.raceDate ?? null,
-    latestMatchAt: matches[0]?.raceDate ?? null,
-    stageCounts: {
-      juniorHigh: matches.filter((match) => match.stage === "junior_high_school").length,
-      highSchool: matches.filter((match) => match.stage === "high_school").length,
-      university: matches.filter((match) => match.stage === "university").length,
-      corporateTeam: matches.filter((match) => match.stage === "corporate_team").length,
-    },
-  };
+  const summary = buildHeadToHeadSummary(matches);
 
   return {
     pairKey,

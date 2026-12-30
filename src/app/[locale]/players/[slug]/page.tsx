@@ -504,6 +504,9 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
       )
     : [];
   const relatedPlayersById = new Map(relatedPlayers.map((related) => [related.id, related]));
+  const competitionEditionById = new Map(
+    sortedRaceResults.map((result) => [result.race.competitionEditionId, result.race.competitionEdition]),
+  );
   const relatedPlayersWithTags = relationPreviewEntries.flatMap((entry: PlayerRelationEntry) => {
     const related = relatedPlayersById.get(entry.relatedPersonId);
 
@@ -511,12 +514,18 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
       return [];
     }
 
+    const latestEdition = entry.latestCompetitionEditionId
+      ? competitionEditionById.get(entry.latestCompetitionEditionId)
+      : undefined;
+
     return [{
         ...related,
         matchupCountLabel: interpolate(dictionary.players.matchupCount, { count: entry.matchupCount }),
         sharedTeamStage: entry.context.sharedTeamStages[0] ?? null,
         canViewHeadToHead: entry.hasHeadToHeadDetail,
-        latestCompetitionName: entry.latestCompetitionName,
+        latestCompetitionName: latestEdition
+          ? localizeCompetitionEditionName(latestEdition, locale)
+          : entry.latestCompetitionName,
     }];
   });
   const totalRelationCount = relationPayload.topRelations.length;
@@ -1185,7 +1194,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                   {totalRelationCount > 0
                     ? interpolate(previewCopy.allWithCount, { count: totalRelationCount })
                     : previewCopy.all}
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
               <div className="mt-5 grid gap-8 lg:grid-cols-2">

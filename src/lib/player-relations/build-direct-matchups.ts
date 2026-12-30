@@ -1,10 +1,14 @@
+import { NON_ENTRY_RACE_WHERE, isEntryOnlyRaceSlug } from "@/lib/entry-races";
 import { prisma } from "@/lib/prisma";
 import { getStageLabel } from "@/lib/player-relations/relation-helpers";
 import type { DirectMatchupAggregate, RelationStageKey } from "@/lib/player-relations/types";
 
 export async function buildDirectMatchups(personId: string) {
   const playerResults = await prisma.raceResult.findMany({
-    where: { personId },
+    where: {
+      personId,
+      race: NON_ENTRY_RACE_WHERE,
+    },
     select: {
       raceId: true,
       organization: {
@@ -12,23 +16,30 @@ export async function buildDirectMatchups(personId: string) {
           type: true,
         },
       },
+      race: {
+        select: {
+          slug: true,
+        },
+      },
     },
   });
 
-  const raceIds = Array.from(new Set(playerResults.map((result) => result.raceId)));
+  const eligiblePlayerResults = playerResults.filter((result) => !isEntryOnlyRaceSlug(result.race.slug));
+  const raceIds = Array.from(new Set(eligiblePlayerResults.map((result) => result.raceId)));
 
   if (raceIds.length === 0) {
     return new Map<string, DirectMatchupAggregate>();
   }
 
   const stageByRaceId = new Map(
-    playerResults.map((result) => [result.raceId, getStageLabel(result.organization?.type)]),
+    eligiblePlayerResults.map((result) => [result.raceId, getStageLabel(result.organization?.type)]),
   );
 
   const opponentResults = await prisma.raceResult.findMany({
     where: {
       raceId: { in: raceIds },
       personId: { not: personId },
+      race: NON_ENTRY_RACE_WHERE,
     },
     select: {
       personId: true,
@@ -40,6 +51,7 @@ export async function buildDirectMatchups(personId: string) {
       },
       race: {
         select: {
+          slug: true,
           competitionEditionId: true,
           name: true,
           discipline: true,
@@ -64,6 +76,9 @@ export async function buildDirectMatchups(personId: string) {
   const aggregates = new Map<string, DirectMatchupAggregate>();
 
   for (const result of opponentResults) {
+    if (isEntryOnlyRaceSlug(result.race.slug)) {
+      continue;
+    }
     const current: DirectMatchupAggregate = aggregates.get(result.personId) ?? {
       relatedPersonId: result.personId,
       count: 0,

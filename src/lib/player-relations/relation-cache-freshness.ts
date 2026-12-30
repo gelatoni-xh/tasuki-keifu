@@ -1,7 +1,9 @@
 export const PLAYER_RELATION_CACHE_TTL_MS = 1000 * 60 * 30;
+export const PLAYER_RELATION_CACHE_VERSION = "v2";
 
 export function buildPlayerRelationScopeHash(playerScopeVersion: string) {
-  return playerScopeVersion && playerScopeVersion !== "0" ? `scope:${playerScopeVersion}` : null;
+  const normalizedScope = playerScopeVersion && playerScopeVersion !== "0" ? playerScopeVersion : "0";
+  return `${PLAYER_RELATION_CACHE_VERSION}:scope:${normalizedScope}`;
 }
 
 export function isPlayerRelationCacheFresh(
@@ -14,18 +16,5 @@ export function isPlayerRelationCacheFresh(
   }
 
   const expectedHash = buildPlayerRelationScopeHash(playerScopeVersion);
-  if (!expectedHash) {
-    return true;
-  }
-
-  if (cached.sourceHash) {
-    return cached.sourceHash === expectedHash;
-  }
-
-  const scopeVersionMs = Date.parse(playerScopeVersion);
-  if (Number.isNaN(scopeVersionMs)) {
-    return true;
-  }
-
-  return cached.generatedAt.getTime() >= scopeVersionMs;
+  return cached.sourceHash === expectedHash;
 }
