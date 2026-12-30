@@ -14,18 +14,60 @@ export const COMPETITION_CATEGORY_KEYS = [
   "university_ekiden",
   "corporate_ekiden",
   "school_mixed_ekiden",
-  "track_meet",
-  "road_marathon",
+  "international",
+  "track_championship",
+  "track_invitational",
+  "track_time_trial",
+  "marathon",
+  "road_race",
 ] as const;
 
 export type CompetitionCategoryKey = (typeof COMPETITION_CATEGORY_KEYS)[number];
+
+export type CompetitionCategoryTarget = {
+  type: CompetitionType | null | undefined;
+  slug?: string | null;
+};
+
+const INTERNATIONAL_COMPETITION_SLUGS = new Set([
+  "olympic-games",
+  "world-athletics-championships",
+  "asian-games",
+  "asian-athletics-championships",
+]);
+
+const TRACK_INVITATIONAL_SLUGS = new Set([
+  "seiko-golden-grand-prix",
+  "oda-memorial-track-meet",
+  "kanaguri",
+  "hyogo-relay-carnival",
+  "shizuoka-international-athletics-meet",
+  "golden-games-in-nobeoka",
+  "all-star-night-athletics",
+  "athletics-challenge-cup",
+  "kinami-michitaka-memorial",
+  "edion-distance-challenge-osaka",
+]);
+
+const TRACK_TIME_TRIAL_SLUGS = new Set([
+  "nittaidai-long-distance-meet",
+  "hokuren-distance-challenge",
+  "hachioji-long-distance",
+  "all-japan-university-ekiden-kanto-qualifier",
+  "kgrr-10000m-record-challenge",
+  "march-taiko",
+]);
 
 const CATEGORY_TO_TYPES: Record<CompetitionCategoryKey, readonly CompetitionType[]> = {
   university_ekiden: ["university_ekiden"],
   corporate_ekiden: ["corporate_ekiden"],
   school_mixed_ekiden: ["high_school_ekiden", "mixed_ekiden"],
-  track_meet: ["track_meet"],
-  road_marathon: ["road_race", "marathon"],
+  international: ["track_meet"],
+  track_championship: ["track_meet"],
+  track_invitational: ["track_meet"],
+  track_time_trial: ["track_meet"],
+  marathon: ["marathon"],
+  road_race: ["road_race"],
 };
 
 export function isPublicCompetitionType(type: CompetitionType | null | undefined) {
@@ -48,31 +90,61 @@ export function getCompetitionTypesForCategory(category: CompetitionCategoryKey)
   return CATEGORY_TO_TYPES[category];
 }
 
-export function getCompetitionCategoryForType(type: CompetitionType | null | undefined): CompetitionCategoryKey | null {
+export function getCompetitionCategory(
+  competition: CompetitionCategoryTarget | null | undefined,
+): CompetitionCategoryKey | null {
+  const type = competition?.type;
   if (!type) {
     return null;
   }
 
-  for (const key of COMPETITION_CATEGORY_KEYS) {
-    if (CATEGORY_TO_TYPES[key].includes(type)) {
-      return key;
+  switch (type) {
+    case "university_ekiden":
+      return "university_ekiden";
+    case "corporate_ekiden":
+      return "corporate_ekiden";
+    case "high_school_ekiden":
+    case "mixed_ekiden":
+      return "school_mixed_ekiden";
+    case "marathon":
+      return "marathon";
+    case "road_race":
+      return "road_race";
+    case "track_meet": {
+      const slug = competition?.slug?.trim() ?? "";
+      if (INTERNATIONAL_COMPETITION_SLUGS.has(slug)) {
+        return "international";
+      }
+      if (TRACK_INVITATIONAL_SLUGS.has(slug)) {
+        return "track_invitational";
+      }
+      if (TRACK_TIME_TRIAL_SLUGS.has(slug)) {
+        return "track_time_trial";
+      }
+      return "track_championship";
     }
+    default:
+      return null;
   }
+}
 
-  return null;
+export function getCompetitionCategoryForType(type: CompetitionType | null | undefined): CompetitionCategoryKey | null {
+  return getCompetitionCategory({ type });
 }
 
 export function matchesCompetitionCategory(
-  type: CompetitionType | null | undefined,
+  competition: CompetitionCategoryTarget | CompetitionType | null | undefined,
   category: CompetitionCategoryKey | null | undefined,
 ): boolean {
   if (!category) {
     return true;
   }
 
-  if (!type) {
-    return false;
-  }
+  const target =
+    typeof competition === "string" || competition === null || competition === undefined
+      ? { type: competition }
+      : competition;
+  const resolved = getCompetitionCategory(target);
 
-  return CATEGORY_TO_TYPES[category].includes(type);
+  return resolved === category;
 }

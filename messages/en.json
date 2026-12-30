@@ -307,8 +307,12 @@
       "university_ekiden": "University Ekiden",
       "corporate_ekiden": "Corporate Ekiden",
       "school_mixed_ekiden": "School & Prefectural Ekiden",
-      "track_meet": "Track Meets",
-      "road_marathon": "Road Races & Marathons"
+      "international": "International",
+      "track_championship": "Track Championships",
+      "track_invitational": "GP & Invitationals",
+      "track_time_trial": "Time Trials & Qualifiers",
+      "marathon": "Marathons",
+      "road_race": "Half & Road Races"
     },
     "backToList": "Back to competitions",
     "edition": "Edition",
