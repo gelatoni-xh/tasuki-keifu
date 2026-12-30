@@ -330,14 +330,14 @@ export default async function SeoHubPage({ params }: Props) {
                 <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
                 <span>
                   {locale === "zh"
-                    ? "挑战襷九宫格 · 第103届箱根篇（333名限定）"
+                    ? `挑战襷九宫格 · 第103届箱根篇（${entry103.totalRunners}名限定）`
                     : locale === "zh-Hant"
-                      ? "挑戰襷九宮格 · 第103屆箱根篇（333名限定）"
+                      ? `挑戰襷九宮格 · 第103屆箱根篇（${entry103.totalRunners}名限定）`
                       : locale === "ko"
                         ? "타스키 그리드 · 제103회 하코네"
                         : locale === "en"
                           ? "Play Tasuki Grid · 103rd Hakone"
-                          : "第103回箱根 襷グリッドに挑戦（333名限定）"}
+                          : `第103回箱根 襷グリッドに挑戦（${entry103.totalRunners}名限定）`}
                 </span>
                 <ArrowRight className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
               </Link>
@@ -614,16 +614,18 @@ export default async function SeoHubPage({ params }: Props) {
               ? "Previous Edition (70th) Top 8 Teams"
               : "前回（第70回）上位8チーム入賞結果";
 
+    const nyMinYear = nyData.editions.length > 0 ? Math.min(...nyData.editions.map((e) => e.year)) : 2017;
+    const nyMaxYear = nyData.editions.length > 0 ? Math.max(...nyData.editions.map((e) => e.year)) : 2026;
     const nyHistoryTitle =
       locale === "zh"
-        ? "新年驿传 历届前三名（2020–2026）"
+        ? `新年驿传 历届前三名（${nyMinYear}–${nyMaxYear}）`
         : locale === "zh-Hant"
-          ? "新年驛傳 歷屆前三名（2020–2026）"
+          ? `新年驛傳 歷屆前三名（${nyMinYear}–${nyMaxYear}）`
           : locale === "ko"
-            ? "뉴이어 역전 역대 톱3 (2020–2026)"
+            ? `뉴이어 역전 역대 톱3 (${nyMinYear}–${nyMaxYear})`
             : locale === "en"
-              ? "New Year Ekiden Recent Champions (2020–2026)"
-              : "ニューイヤー駅伝 歴代上位3チーム（2020〜2026）";
+              ? `New Year Ekiden Recent Champions (${nyMinYear}–${nyMaxYear})`
+              : `ニューイヤー駅伝 歴代上位3チーム（${nyMinYear}〜${nyMaxYear}）`;
 
     const nyDateModifiedMs = Math.max(
       nyData.latestEdition && "updatedAt" in nyData.latestEdition && nyData.latestEdition.updatedAt

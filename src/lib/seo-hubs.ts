@@ -647,7 +647,7 @@ export async function getHakone103EntryData() {
       }
 
       const uniMembership = getUniversityMembership(row.person.memberships);
-      const grade = uniMembership ? inferCurrentUniversityGrade(uniMembership) : null;
+      const grade = row.gradeAtRace ?? (uniMembership ? inferCurrentUniversityGrade(uniMembership) : null);
       const isCaptain = Boolean(row.notes?.includes("主将"));
       const runner: Hakone103EntryRunner = {
         personId: row.person.id,

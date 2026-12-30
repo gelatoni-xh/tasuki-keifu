@@ -53,7 +53,7 @@ const COPY: Record<
     colSub29: string;
     colGrades: string;
     gradeSnapshotTitle: string;
-    gradeSnapshotSub: string;
+    gradeSnapshotSub: (n: number) => string;
     gradeName: (g: number) => string;
     runnersUnit: (n: number) => string;
   }
@@ -82,7 +82,7 @@ const COPY: Record<
     colSub29: "28分台以下",
     colGrades: "学年 (4/3/2/1)",
     gradeSnapshotTitle: "学年別 10000m 最速ランナー TOP3",
-    gradeSnapshotSub: "第103回エントリー全333名を学年別に集計。",
+    gradeSnapshotSub: (n) => `第103回エントリー全${n}名を学年別に集計。`,
     gradeName: (g) => `${g}年生`,
     runnersUnit: (n) => `${n}名`,
   },
@@ -110,7 +110,7 @@ const COPY: Record<
     colSub29: "29分以内",
     colGrades: "年级 (4/3/2/1)",
     gradeSnapshotTitle: "各年级 10000m 最快选手 TOP 3",
-    gradeSnapshotSub: "按大学 4 / 3 / 2 / 1 年级统计第 103 届全部 333 名选手。",
+    gradeSnapshotSub: (n) => `按大学 4 / 3 / 2 / 1 年级统计第 103 届全部 ${n} 名选手。`,
     gradeName: (g) => `大${g}`,
     runnersUnit: (n) => `${n}人`,
   },
@@ -138,7 +138,7 @@ const COPY: Record<
     colSub29: "29分以內",
     colGrades: "年級 (4/3/2/1)",
     gradeSnapshotTitle: "各年級 10000m 最快選手 TOP 3",
-    gradeSnapshotSub: "依大學 4 / 3 / 2 / 1 年級統計第 103 屆全部 333 名選手。",
+    gradeSnapshotSub: (n) => `依大學 4 / 3 / 2 / 1 年級統計第 103 屆全部 ${n} 名選手。`,
     gradeName: (g) => `大${g}`,
     runnersUnit: (n) => `${n}人`,
   },
@@ -166,7 +166,7 @@ const COPY: Record<
     colSub29: "28분대 이하",
     colGrades: "학년 (4/3/2/1)",
     gradeSnapshotTitle: "학년별 10000m 최강 러너 TOP 3",
-    gradeSnapshotSub: "제103회 엔트리 333명을 학년별로 집계했습니다.",
+    gradeSnapshotSub: (n) => `제103회 엔트리 ${n}명을 학년별로 집계했습니다.`,
     gradeName: (g) => `${g}학년`,
     runnersUnit: (n) => `${n}명`,
   },
@@ -194,7 +194,7 @@ const COPY: Record<
     colSub29: "Sub-29",
     colGrades: "Class (4/3/2/1)",
     gradeSnapshotTitle: "Fastest 10000m Runners by Class Year (TOP 3)",
-    gradeSnapshotSub: "Across all 333 entered athletes for the 103rd Hakone Ekiden.",
+    gradeSnapshotSub: (n) => `Across all ${n} entered athletes for the 103rd Hakone Ekiden.`,
     gradeName: (g) => `Year ${g}`,
     runnersUnit: (n) => `${n}`,
   },
@@ -460,7 +460,9 @@ export function Hakone103PowerDiagnostics({ locale, teams, seasonContext }: Prop
             <Sparkles className="h-4 w-4 text-slate-600" aria-hidden="true" />
             {t.gradeSnapshotTitle}
           </h3>
-          <p className="mt-0.5 text-xs text-slate-500">{t.gradeSnapshotSub}</p>
+          <p className="mt-0.5 text-xs text-slate-500">
+            {t.gradeSnapshotSub(teams.reduce((sum, team) => sum + team.runners.length, 0))}
+          </p>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

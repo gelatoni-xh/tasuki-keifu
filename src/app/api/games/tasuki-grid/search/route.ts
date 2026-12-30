@@ -10,7 +10,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ results: [] });
   }
 
-  // Strictly scoped to the 333 official 103rd Hakone Ekiden team entry athletes!
+  // Strictly scoped to the 336 official 103rd Hakone Ekiden team entry athletes!
   const people = await prisma.person.findMany({
     where: {
       AND: [
