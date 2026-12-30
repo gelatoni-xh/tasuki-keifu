@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "@/components/app-link";
+import { HorizontalScrollRegion } from "@/components/horizontal-scroll-region";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeftRight,
@@ -822,7 +823,10 @@ export function RelationsLab({ locale, data, initialQuery, initialPath }: Props)
                   ) : null}
                 </div>
 
-                <div className="max-h-[850px] overflow-auto rounded-2xl border border-slate-200 bg-white">
+                <HorizontalScrollRegion
+                  locale={locale}
+                  frameClassName="overflow-hidden rounded-2xl border border-slate-200 bg-white"
+                >
                   {flowData.links.length ? (
                     <div style={{ height: flowData.safeHeight }} className="min-w-[800px]">
                       <ResponsiveContainer width="100%" height="100%">
@@ -881,7 +885,7 @@ export function RelationsLab({ locale, data, initialQuery, initialPath }: Props)
                   ) : (
                     <p className="p-8 text-slate-500">{t.noFlow}</p>
                   )}
-                </div>
+                </HorizontalScrollRegion>
                 <p className="mt-3 text-xs text-slate-500">{t.flowNote}</p>
 
                 {activeSelectedFlowNode && (

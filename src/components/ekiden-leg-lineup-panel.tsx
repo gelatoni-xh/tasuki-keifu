@@ -26,7 +26,9 @@ type LegSortMode = "order" | "pb10000" | "pbHalf";
 
 type Copy = {
   viewByTeam: string;
+  viewByTeamShort: string;
   viewByLeg: string;
+  viewByLegShort: string;
   ouroTitle: string;
   fukuroTitle: string;
   startersTitle: string;
@@ -62,7 +64,9 @@ type Copy = {
 const COPY: Record<Locale, Copy> = {
   ja: {
     viewByTeam: "チーム別（1区〜・補欠）",
+    viewByTeamShort: "チーム別",
     viewByLeg: "区間別対決（全チーム比較）",
+    viewByLegShort: "区間別対決",
     ouroTitle: "往路（1区〜5区）",
     fukuroTitle: "復路（6区〜10区）",
     startersTitle: "区間オーダー（1区〜7区）",
@@ -96,7 +100,9 @@ const COPY: Record<Locale, Copy> = {
   },
   zh: {
     viewByTeam: "按队伍查看（各区 + 替补）",
+    viewByTeamShort: "按队伍查看",
     viewByLeg: "按区间对比（全队同区对决）",
+    viewByLegShort: "按区间对比",
     ouroTitle: "往路（1区–5区）",
     fukuroTitle: "复路（6区–10区）",
     startersTitle: "区间棒次（1区–7区）",
@@ -130,7 +136,9 @@ const COPY: Record<Locale, Copy> = {
   },
   "zh-Hant": {
     viewByTeam: "依隊伍查看（各區 + 候補）",
+    viewByTeamShort: "依隊伍查看",
     viewByLeg: "依區間對比（全隊同區對決）",
+    viewByLegShort: "依區間對比",
     ouroTitle: "往路（1區–5區）",
     fukuroTitle: "復路（6區–10區）",
     startersTitle: "區間棒次（1區–7區）",
@@ -164,7 +172,9 @@ const COPY: Record<Locale, Copy> = {
   },
   ko: {
     viewByTeam: "팀별 보기 (구간 + 후보)",
+    viewByTeamShort: "팀별 보기",
     viewByLeg: "구간별 대결 (전체 팀 비교)",
+    viewByLegShort: "구간별 대결",
     ouroTitle: "왕로 (1구–5구)",
     fukuroTitle: "복로 (6구–10구)",
     startersTitle: "구간 오더 (1구–7구)",
@@ -198,7 +208,9 @@ const COPY: Record<Locale, Copy> = {
   },
   en: {
     viewByTeam: "By Team (Legs & Reserves)",
+    viewByTeamShort: "By Team",
     viewByLeg: "By Leg (Head-to-Head)",
+    viewByLegShort: "By Leg",
     ouroTitle: "Outbound (Legs 1–5)",
     fukuroTitle: "Return (Legs 6–10)",
     startersTitle: "Leg Order (Legs 1–7)",
@@ -500,30 +512,32 @@ export function EkidenLegLineupPanel({ locale, variant, lineup }: Props) {
           ) : null}
         </div>
 
-        <div className="inline-flex rounded-full border border-slate-200 bg-slate-100/90 p-1">
+        <div className="grid w-full grid-cols-2 rounded-full border border-slate-200 bg-slate-100/90 p-1 sm:inline-flex sm:w-auto">
           <button
             type="button"
             onClick={() => setViewMode("by-team")}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition ${
               viewMode === "by-team"
                 ? "bg-[#0c1117] text-white shadow-xs"
                 : "text-slate-600 hover:text-[#0c1117]"
             }`}
           >
-            <Users className="h-3.5 w-3.5" aria-hidden="true" />
-            {c.viewByTeam}
+            <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="sm:hidden">{c.viewByTeamShort}</span>
+            <span className="hidden sm:inline">{c.viewByTeam}</span>
           </button>
           <button
             type="button"
             onClick={() => setViewMode("by-leg")}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition ${
               viewMode === "by-leg"
                 ? "bg-[#0c1117] text-white shadow-xs"
                 : "text-slate-600 hover:text-[#0c1117]"
             }`}
           >
-            <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
-            {c.viewByLeg}
+            <ArrowUpDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="sm:hidden">{c.viewByLegShort}</span>
+            <span className="hidden sm:inline">{c.viewByLeg}</span>
           </button>
         </div>
       </div>
@@ -531,7 +545,7 @@ export function EkidenLegLineupPanel({ locale, variant, lineup }: Props) {
       {viewMode === "by-team" ? (
         <div className="space-y-5">
           {/* Team Pills */}
-          <div className="flex flex-wrap gap-1.5">
+          <div className="pill-rail">
             {lineup.teams.map((entry) => {
               const active = entry.team.slug === selectedTeam?.team.slug;
               const tTheme = getTasukiTheme(entry.team.nameJa, entry.team.type ?? "university");
@@ -703,7 +717,7 @@ export function EkidenLegLineupPanel({ locale, variant, lineup }: Props) {
       ) : (
         /* By-Leg Head-to-Head View */
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="pill-rail">
             {legNumbers.map((legNum) => {
               const active = selectedLeg === legNum;
               return (

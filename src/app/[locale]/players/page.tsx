@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound, redirect } from "next/navigation";
 import type { DataStatus, EventDiscipline, Prisma } from "@prisma/client";
-import { Search, X } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { PaginationBar } from "@/components/pagination-bar";
 import { CascadingOrganizationFilters } from "@/components/cascading-organization-filters";
+import { CollapsibleFilterPanel } from "@/components/collapsible-filter-panel";
 import { prisma } from "@/lib/prisma";
 import { formatDiscipline, formatOrganizationType, formatPersonType } from "@/lib/format";
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
@@ -438,85 +438,61 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
             </p>
           </header>
 
-          <form
+          <CollapsibleFilterPanel
             key={`${query}|${organizationType}|${organizationSlug}|${hometown}|${sort}`}
-            className="panel"
+            locale={locale}
             action={`/${locale}/players`}
-            data-analytics-event={hasActiveFilters ? "players_filter_apply" : "players_search_submit"}
-            data-analytics-form="players_search"
+            analyticsEvent={hasActiveFilters ? "players_filter_apply" : "players_search_submit"}
+            analyticsForm="players_search"
+            searchLabel={dictionary.common.search}
+            searchPlaceholder={dictionary.common.searchPlaceholder}
+            defaultQuery={query}
+            submitLabel={dictionary.common.filter}
+            resetLabel={dictionary.common.reset}
+            resetHref={`/${locale}/players`}
+            activeAdvancedCount={[organizationType, organizationSlug, hometown, sortParam].filter(Boolean).length}
+            hasAnyActiveFilter={hasActiveFilters}
           >
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[1.3fr_0.85fr_1.05fr_0.8fr_0.95fr_auto_auto]">
-              <label className="filter-field">
-                <span className="filter-label">{dictionary.common.search}</span>
-                <div className="flex items-center gap-2 rounded-[0.65rem] border border-[#dbe2ea] bg-[#f8fafc] px-3 py-2 focus-within:border-[#0c1117] focus-within:bg-white">
-                  <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-                  <input
-                    className="w-full bg-transparent text-sm text-[#0c1117] outline-none placeholder:text-slate-400"
-                    defaultValue={query}
-                    name="q"
-                    placeholder={dictionary.common.searchPlaceholder}
-                    type="search"
-                  />
-                </div>
-              </label>
+            <CascadingOrganizationFilters
+              locale={locale}
+              allLabel={dictionary.common.all}
+              organizationLabel={dictionary.players.organizationFilter}
+              organizationOptions={organizationOptions}
+              organizationSearchPlaceholder={dictionary.common.organizationFilterPlaceholder}
+              organizationTypeLabel={dictionary.players.organizationTypeFilter}
+              organizationTypes={publicOrganizationTypes.map((type) => ({
+                label: formatOrganizationType(type, locale),
+                value: type,
+              }))}
+              selectedOrganization={organizationSlug}
+              selectedOrganizationType={organizationType}
+            />
 
-              <CascadingOrganizationFilters
-                locale={locale}
-                allLabel={dictionary.common.all}
-                organizationLabel={dictionary.players.organizationFilter}
-                organizationOptions={organizationOptions}
-                organizationSearchPlaceholder={dictionary.common.organizationFilterPlaceholder}
-                organizationTypeLabel={dictionary.players.organizationTypeFilter}
-                organizationTypes={publicOrganizationTypes.map((type) => ({
-                  label: formatOrganizationType(type, locale),
-                  value: type,
-                }))}
-                selectedOrganization={organizationSlug}
-                selectedOrganizationType={organizationType}
-              />
+            <label className="filter-field">
+              <span className="filter-label">{dictionary.players.hometownFilter}</span>
+              <select className="filter-input" defaultValue={hometown} name="hometown">
+                <option value="">{dictionary.common.all}</option>
+                {JAPAN_PREFECTURES.map((hometownOption) => (
+                  <option key={hometownOption} value={hometownOption}>
+                    {localizeJapanPrefecture(hometownOption, locale)}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-              <label className="filter-field">
-                <span className="filter-label">{dictionary.players.hometownFilter}</span>
-                <select className="filter-input" defaultValue={hometown} name="hometown">
-                  <option value="">{dictionary.common.all}</option>
-                  {JAPAN_PREFECTURES.map((hometownOption) => (
-                    <option key={hometownOption} value={hometownOption}>
-                      {localizeJapanPrefecture(hometownOption, locale)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+            <label className="filter-field">
+              <span className="filter-label">{dictionary.players.sortLabel}</span>
+              <select className="filter-input" defaultValue={sortParam ?? ""} name="sort">
+                <option value="">{dictionary.players.sortOptions.featured}</option>
+                <option value="recent">{dictionary.players.sortOptions.recent}</option>
+                <option value="pb_10000m">{dictionary.players.sortOptions.pb_10000m}</option>
+                <option value="pb_5000m">{dictionary.players.sortOptions.pb_5000m}</option>
+                <option value="pb_half">{dictionary.players.sortOptions.pb_half}</option>
+              </select>
+            </label>
+          </CollapsibleFilterPanel>
 
-              <label className="filter-field">
-                <span className="filter-label">{dictionary.players.sortLabel}</span>
-                <select className="filter-input" defaultValue={sortParam ?? ""} name="sort">
-                  <option value="">{dictionary.players.sortOptions.featured}</option>
-                  <option value="recent">{dictionary.players.sortOptions.recent}</option>
-                  <option value="pb_10000m">{dictionary.players.sortOptions.pb_10000m}</option>
-                  <option value="pb_5000m">{dictionary.players.sortOptions.pb_5000m}</option>
-                  <option value="pb_half">{dictionary.players.sortOptions.pb_half}</option>
-                </select>
-              </label>
-
-              <button
-                className="inline-flex cursor-pointer items-center justify-center gap-2 self-end rounded-[0.65rem] bg-[#0c1117] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800"
-                type="submit"
-              >
-                <Search className="h-4 w-4" aria-hidden="true" />
-                {dictionary.common.filter}
-              </button>
-
-              <Link
-                className="inline-flex items-center justify-center gap-2 self-end rounded-[0.65rem] border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-[#0c1117]"
-                href={`/${locale}/players`}
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-                {dictionary.common.reset}
-              </Link>
-            </div>
-          </form>
-
-          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
+          <section id="players-results" className="scroll-mt-20 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
             <div className="hidden grid-cols-[1.15fr_1fr_1fr_1.2fr] border-b border-slate-200 bg-slate-50/90 px-5 py-3 text-xs font-bold uppercase tracking-[0.06em] text-slate-500 md:grid">
               <span>{dictionary.players.name}</span>
               <span>{dictionary.players.currentAffiliation}</span>
@@ -633,7 +609,7 @@ export default async function PlayersPage({ params, searchParams }: PlayersPageP
               summary={interpolate(dictionary.players.pageSummary, { current: currentPage, total: totalPages })}
               previousLabel={dictionary.players.previousPage}
               nextLabel={dictionary.players.nextPage}
-              buildHref={(page) => buildPlayersPath(locale, { ...paginationParams, page })}
+              buildHref={(page) => `${buildPlayersPath(locale, { ...paginationParams, page })}#players-results`}
             />
           ) : null}
     </PageShell>

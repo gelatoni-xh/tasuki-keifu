@@ -197,9 +197,9 @@ export function SiteHeader({ locale, path }: SiteHeaderProps) {
       {/* Mobile featured quick-access strip for SEO landing visitors */}
       <nav
         aria-label={featuredBarLabel}
-        className="border-b border-slate-200/80 bg-slate-50/95 px-4 py-2 lg:hidden"
+        className="relative border-b border-slate-200/80 bg-slate-50/95 px-3 py-1.5 lg:hidden"
       >
-        <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pr-8">
           <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.14em] tabular-nums text-slate-400">
             {featuredBarLabel}
           </span>
@@ -239,6 +239,10 @@ export function SiteHeader({ locale, path }: SiteHeaderProps) {
             );
           })}
         </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-9 bg-gradient-to-l from-slate-50 via-slate-50/85 to-transparent"
+        />
       </nav>
 
       <header className="sticky top-0 z-40 hidden border-b border-slate-200/80 bg-white/92 text-[#0c1117] backdrop-blur-md lg:block">

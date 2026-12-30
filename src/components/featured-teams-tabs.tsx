@@ -38,7 +38,7 @@ export function FeaturedTeamsTabs({
       {groups.length > 1 || activeGroup.latestEditionLabel ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           {groups.length > 1 ? (
-            <div className="flex flex-wrap items-center gap-1.5" role="tablist">
+            <div className="pill-rail" role="tablist">
               {groups.map((group) => {
                 const isActive = group.type === activeGroup.type;
                 return (

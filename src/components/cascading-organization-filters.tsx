@@ -240,7 +240,7 @@ export function CascadingOrganizationFilters({
           {!isOrganizationSelectDisabled && (inputValue || selectedOption) ? (
             <button
               aria-label={allLabel}
-              className="text-slate-400 transition hover:text-[#0c1117]"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-200/70 hover:text-[#0c1117]"
               onClick={() => {
                 selectOption(null);
               }}

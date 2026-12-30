@@ -171,6 +171,36 @@
       display: none;
     }
   }
+
+  /* Single-row horizontal scroll rail on mobile, multi-row wrap on sm+ */
+  .pill-rail {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.375rem;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .pill-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pill-rail > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  @media (min-width: 640px) {
+    .pill-rail {
+      flex-wrap: wrap;
+      overflow-x: visible;
+      padding-bottom: 0;
+    }
+  }
 }
 
 body {
