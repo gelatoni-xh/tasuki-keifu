@@ -27,7 +27,7 @@ import {
 } from "@/lib/seo-hubs";
 import { buildLocalizedUrl, buildPageMetadata, getSiteEntityIds, htmlLangMap } from "@/lib/site";
 
-export const revalidate = 1800;
+export const revalidate = 60;
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
