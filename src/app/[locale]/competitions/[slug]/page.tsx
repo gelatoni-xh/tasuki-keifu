@@ -6,6 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, ExternalLink, Info } from "lucide-react";
 import { CompetitionEditionSwitcher } from "@/components/competition-edition-switcher";
 import { EkidenRankProgressionChart } from "@/components/ekiden-rank-progression-chart";
+import { HorizontalScrollRegion } from "@/components/horizontal-scroll-region";
 import { getTasukiTheme } from "@/lib/tasuki-colors";
 import { SiteHeader } from "@/components/site-header";
 import { ShareBar } from "@/components/share-bar";
@@ -569,17 +570,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
   const isNationalPrefecturalEkiden = edition.competition.slug.startsWith("national-prefectural-ekiden-");
   const inclusionNote = resolveLocalizedInclusionNote(edition.inclusionNote, edition.competition.inclusionNote, locale);
   const hidesRepresentativeArea = hasEkidenTeamResults && teamResults.every((result) => result.notes?.startsWith("都道府県代表"));
-  const teamResultsGridClass = hidesRepresentativeArea
-    ? "grid grid-cols-[1.2fr_100px_140px]"
-    : "grid grid-cols-[1.2fr_120px_100px_140px]";
   const hidesGapFromLeader = isNationalPrefecturalEkiden;
-  const snapshotGridClass = hidesRepresentativeArea
-    ? hidesGapFromLeader
-      ? "grid grid-cols-[1.1fr_80px_120px_140px]"
-      : "grid grid-cols-[1.1fr_80px_120px_140px_140px]"
-    : hidesGapFromLeader
-      ? "grid grid-cols-[1.1fr_120px_80px_120px_140px]"
-      : "grid grid-cols-[1.1fr_120px_80px_120px_140px_140px]";
 
   return (
     <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
@@ -744,20 +735,32 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                 {hasEkidenTeamResults ? (
                   <div className="mt-6">
                     <h3 className="text-base font-extrabold text-[#0c1117]">{dictionary.competitions.teamResults}</h3>
-                    <div className="mt-3 overflow-x-auto">
-                      <div className="min-w-[520px]">
-                        <div className={`${teamResultsGridClass} rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs font-bold uppercase tracking-[0.05em] text-slate-500`}>
-                          <span>{dictionary.competitions.team}</span>
-                          {!hidesRepresentativeArea ? <span>{dictionary.competitions.area}</span> : null}
-                          <span>{dictionary.competitions.rank}</span>
-                          <span>{dictionary.competitions.mark}</span>
-                        </div>
-                        <div className="divide-y divide-slate-100">
+                    <HorizontalScrollRegion locale={locale} className="mt-3">
+                      <table className="w-full min-w-[460px] text-left text-sm">
+                        <thead className="bg-slate-50 text-xs uppercase tracking-[0.05em] text-slate-500">
+                          <tr>
+                            <th className="sticky-table-col whitespace-nowrap bg-slate-50 px-3 py-2.5 font-bold" scope="col">
+                              {dictionary.competitions.team}
+                            </th>
+                            <th className="whitespace-nowrap px-3 py-2.5 font-bold" scope="col">
+                              {dictionary.competitions.rank}
+                            </th>
+                            <th className="whitespace-nowrap px-3 py-2.5 font-bold" scope="col">
+                              {dictionary.competitions.mark}
+                            </th>
+                            {!hidesRepresentativeArea ? (
+                              <th className="whitespace-nowrap px-3 py-2.5 font-bold" scope="col">
+                                {dictionary.competitions.area}
+                              </th>
+                            ) : null}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
                           {teamResults.map((result) => {
                             const notes = formatRaceResultNotes(result.notes, locale, { suppressRepresentativeNotes: true });
                             return (
-                              <div className={`${teamResultsGridClass} items-center px-3.5 py-3 text-sm transition hover:bg-slate-50/70`} key={result.id}>
-                                <div>
+                              <tr className="group transition hover:bg-slate-50/70" key={result.id}>
+                                <td className="sticky-table-col whitespace-nowrap bg-white px-3 py-3 transition group-hover:bg-slate-50">
                                   {result.organization ? (
                                     <Link
                                       className="font-bold text-[#0c1117] underline-offset-4 hover:underline"
@@ -775,25 +778,25 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                                       {result.teamNameSnapshot ?? dictionary.common.emptyDash}
                                     </span>
                                   )}
-                                  {notes && <p className="mt-1 text-xs text-slate-500">{notes}</p>}
-                                </div>
-                                {!hidesRepresentativeArea ? (
-                                  <span className="text-slate-500">
-                                    {formatRepresentativeLabel(result.notes, result.organization?.prefecture ?? null)}
-                                  </span>
-                                ) : null}
-                                <span className="stat-num font-mono font-bold text-[#0c1117]">
+                                  {notes && <p className="mt-1 whitespace-normal text-xs text-slate-500">{notes}</p>}
+                                </td>
+                                <td className="stat-num whitespace-nowrap px-3 py-3 font-mono font-bold text-[#0c1117]">
                                   {formatRankWithNotes(result.finalRank, result.notes, locale) || dictionary.common.emptyDash}
-                                </span>
-                                <span className="stat-num font-mono text-xs font-semibold text-slate-700">
+                                </td>
+                                <td className="stat-num whitespace-nowrap px-3 py-3 font-mono text-xs font-semibold text-slate-700">
                                   {result.finalMark ? formatRaceMark(result.finalMark, locale) : dictionary.common.emptyDash}
-                                </span>
-                              </div>
+                                </td>
+                                {!hidesRepresentativeArea ? (
+                                  <td className="whitespace-nowrap px-3 py-3 text-slate-500">
+                                    {formatRepresentativeLabel(result.notes, result.organization?.prefecture ?? null)}
+                                  </td>
+                                ) : null}
+                              </tr>
                             );
                           })}
-                        </div>
-                      </div>
-                    </div>
+                        </tbody>
+                      </table>
+                    </HorizontalScrollRegion>
                   </div>
                 ) : null}
               </article>
@@ -822,69 +825,93 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                     }))}
                   />
                 </div>
-                <div className="mt-4 overflow-x-auto">
-                  <div className="min-w-[820px]">
-                    <div className={`${snapshotGridClass} rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs font-bold uppercase tracking-[0.05em] text-slate-500`}>
-                      <span>{dictionary.competitions.team}</span>
-                      {!hidesRepresentativeArea ? <span>{dictionary.competitions.area}</span> : null}
-                      <span>{dictionary.competitions.leg}</span>
-                      <span>{dictionary.competitions.cumulativeRank}</span>
-                      <span>{dictionary.competitions.cumulativeMark}</span>
-                      {!hidesGapFromLeader ? <span>{dictionary.competitions.gapFromLeader}</span> : null}
-                    </div>
-                    <div className="divide-y divide-slate-100">
+                <HorizontalScrollRegion locale={locale} className="mt-4">
+                  <table className="w-full min-w-[660px] text-left text-sm">
+                    <thead className="bg-slate-50 text-xs uppercase tracking-[0.05em] text-slate-500">
+                      <tr>
+                        <th className="sticky-table-col whitespace-nowrap bg-slate-50 px-3 py-2.5 font-bold" scope="col">
+                          {dictionary.competitions.team}
+                        </th>
+                        <th className="whitespace-nowrap px-3 py-2.5 font-bold" scope="col">
+                          {dictionary.competitions.leg}
+                        </th>
+                        <th className="whitespace-nowrap px-3 py-2.5 font-bold" scope="col">
+                          {dictionary.competitions.cumulativeRank}
+                        </th>
+                        <th className="whitespace-nowrap px-3 py-2.5 font-bold" scope="col">
+                          {dictionary.competitions.cumulativeMark}
+                        </th>
+                        {!hidesGapFromLeader ? (
+                          <th className="whitespace-nowrap px-3 py-2.5 font-bold" scope="col">
+                            {dictionary.competitions.gapFromLeader}
+                          </th>
+                        ) : null}
+                        {!hidesRepresentativeArea ? (
+                          <th className="whitespace-nowrap px-3 py-2.5 font-bold" scope="col">
+                            {dictionary.competitions.area}
+                          </th>
+                        ) : null}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
                       {teamResults.map((result) =>
                         [...result.legSnapshots]
                           .sort((left, right) => left.leg - right.leg)
                           .map((snapshot, index) => (
-                            <div
-                              className={`${snapshotGridClass} items-center px-3.5 py-3 text-sm ${
+                            <tr
+                              className={`group transition hover:bg-slate-50/70 ${
                                 index === 0 ? "border-t border-slate-200" : ""
                               }`}
                               key={snapshot.id}
                             >
-                              {index === 0 ? (
-                                result.organization ? (
-                                  <Link
-                                    className="font-bold text-[#0c1117] underline-offset-4 hover:underline"
-                                    href={`/${locale}/organizations/${result.organization.slug}`}
-                                  >
-                                    {localizeOrganizationName(result.organization, locale)}
-                                    {result.squadLabel ? (
-                                      <span className="ml-1.5 inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[0.7rem] font-bold text-slate-600">
-                                        {result.squadLabel}
-                                      </span>
-                                    ) : null}
-                                  </Link>
+                              <td className="sticky-table-col whitespace-nowrap bg-white px-3 py-3 transition group-hover:bg-slate-50">
+                                {index === 0 ? (
+                                  result.organization ? (
+                                    <Link
+                                      className="font-bold text-[#0c1117] underline-offset-4 hover:underline"
+                                      href={`/${locale}/organizations/${result.organization.slug}`}
+                                    >
+                                      {localizeOrganizationName(result.organization, locale)}
+                                      {result.squadLabel ? (
+                                        <span className="ml-1.5 inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[0.7rem] font-bold text-slate-600">
+                                          {result.squadLabel}
+                                        </span>
+                                      ) : null}
+                                    </Link>
+                                  ) : (
+                                    <span className="font-bold text-[#0c1117]">
+                                      {result.teamNameSnapshot ?? dictionary.common.emptyDash}
+                                    </span>
+                                  )
                                 ) : (
-                                  <span className="font-bold text-[#0c1117]">
-                                    {result.teamNameSnapshot ?? dictionary.common.emptyDash}
-                                  </span>
-                                )
-                              ) : (
-                                <span className="text-slate-300">{dictionary.common.emptyDash}</span>
-                              )}
+                                  <span className="text-slate-300">{dictionary.common.emptyDash}</span>
+                                )}
+                              </td>
+                              <td className="stat-num whitespace-nowrap px-3 py-3 font-mono">{snapshot.leg}</td>
+                              <td className="stat-num whitespace-nowrap px-3 py-3 font-mono text-slate-600">
+                                {formatRankWithNotes(snapshot.cumulativeRank, snapshot.notes, locale) || dictionary.common.emptyDash}
+                              </td>
+                              <td className="stat-num whitespace-nowrap px-3 py-3 font-mono text-xs">
+                                {snapshot.cumulativeMark ? formatRaceMark(snapshot.cumulativeMark, locale) : dictionary.common.emptyDash}
+                              </td>
+                              {!hidesGapFromLeader ? (
+                                <td className="stat-num whitespace-nowrap px-3 py-3 font-mono text-xs text-slate-500">
+                                  {snapshot.gapFromLeader ? formatRaceMark(snapshot.gapFromLeader, locale) : dictionary.common.emptyDash}
+                                </td>
+                              ) : null}
                               {!hidesRepresentativeArea ? (
-                                <span className={index === 0 ? "text-slate-500" : "text-slate-300"}>
+                                <td className={`whitespace-nowrap px-3 py-3 ${index === 0 ? "text-slate-500" : "text-slate-300"}`}>
                                   {index === 0
                                     ? formatRepresentativeLabel(result.notes, result.organization?.prefecture ?? null)
                                     : dictionary.common.emptyDash}
-                                </span>
+                                </td>
                               ) : null}
-                              <span className="stat-num font-mono">{snapshot.leg}</span>
-                              <span className="stat-num font-mono text-slate-600">
-                                {formatRankWithNotes(snapshot.cumulativeRank, snapshot.notes, locale) || dictionary.common.emptyDash}
-                              </span>
-                              <span className="stat-num font-mono text-xs">{snapshot.cumulativeMark ? formatRaceMark(snapshot.cumulativeMark, locale) : dictionary.common.emptyDash}</span>
-                              {!hidesGapFromLeader ? (
-                                <span className="stat-num font-mono text-xs text-slate-500">{snapshot.gapFromLeader ? formatRaceMark(snapshot.gapFromLeader, locale) : dictionary.common.emptyDash}</span>
-                              ) : null}
-                            </div>
+                            </tr>
                           )),
                       )}
-                    </div>
-                  </div>
-                </div>
+                    </tbody>
+                  </table>
+                </HorizontalScrollRegion>
               </article>
             ) : null}
 

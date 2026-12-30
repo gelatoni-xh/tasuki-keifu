@@ -64,7 +64,7 @@ export default async function TasukiGridPage({ params, searchParams }: Props) {
   const puzzle = await getTasukiGridPuzzle(practiceSeed);
 
   return (
-    <PageShell locale={locale} path="/play/grid" mainClassName="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+    <PageShell locale={locale} path="/play/grid" mainClassName="mx-auto max-w-5xl px-3 py-6 sm:px-6 sm:py-10">
       <TasukiGridGame
         key={practiceSeed ?? "daily"}
         locale={locale}

@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import Link from "@/components/app-link";
 import { Activity, ChevronDown, ChevronUp, ClipboardList, GraduationCap, Search, Users } from "lucide-react";
 import { EkidenLegLineupPanel } from "@/components/ekiden-leg-lineup-panel";
+import { HorizontalScrollRegion } from "@/components/horizontal-scroll-region";
 import { RankBadge } from "@/components/rank-badge";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import type { EkidenLegLineupData } from "@/lib/hub-live-status";
@@ -659,18 +660,18 @@ export function NewYear71RosterSection({
             </div>
             <p className="mt-2 text-xs text-slate-500">{c.tableNote}</p>
 
-            <div className="mt-4 overflow-x-auto">
+            <HorizontalScrollRegion locale={locale} className="mt-4">
               <table className="w-full min-w-[760px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    <th className="py-2.5 pr-3">{c.colRank}</th>
-                    <th className="py-2.5 pr-3">{c.colTeam}</th>
-                    <th className="py-2.5 pr-3">{c.colRegion}</th>
-                    <th className="py-2.5 pr-3 text-right">{c.colLastYear}</th>
-                    <th className="py-2.5 pr-3 text-right">{c.metricLabels[activeMetric]} {c.colAvg}</th>
-                    <th className="py-2.5 pr-3 text-right">{c.colGap}</th>
-                    <th className="py-2.5 pr-3 text-right">{c.colAce7th}</th>
-                    <th className="py-2.5 text-right">{c.colSub28}</th>
+                    <th className="whitespace-nowrap py-2.5 pr-3">{c.colRank}</th>
+                    <th className="sticky-table-col whitespace-nowrap bg-white py-2.5 pr-3">{c.colTeam}</th>
+                    <th className="whitespace-nowrap py-2.5 pr-3">{c.colRegion}</th>
+                    <th className="whitespace-nowrap py-2.5 pr-3 text-right">{c.colLastYear}</th>
+                    <th className="whitespace-nowrap py-2.5 pr-3 text-right">{c.metricLabels[activeMetric]} {c.colAvg}</th>
+                    <th className="whitespace-nowrap py-2.5 pr-3 text-right">{c.colGap}</th>
+                    <th className="whitespace-nowrap py-2.5 pr-3 text-right">{c.colAce7th}</th>
+                    <th className="whitespace-nowrap py-2.5 text-right">{c.colSub28}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -680,15 +681,15 @@ export function NewYear71RosterSection({
                     const accent = getTasukiTheme(team.nameJa, "corporate_team").primary;
 
                     return (
-                      <tr key={team.slug} className="transition hover:bg-slate-50/70">
-                        <td className="py-2.5 pr-3">
+                      <tr key={team.slug} className="group transition hover:bg-slate-50/70">
+                        <td className="whitespace-nowrap py-2.5 pr-3">
                           {sortMode === "lastYear" ? (
                             <span className="stat-num font-mono text-xs font-bold text-slate-400">{idx + 1}</span>
                           ) : (
                             <RankBadge rank={idx + 1} variant="circle" />
                           )}
                         </td>
-                        <td className="py-2.5 pr-3">
+                        <td className="sticky-table-col whitespace-nowrap bg-white py-2.5 pr-3 transition group-hover:bg-slate-50">
                           <Link href={`/${locale}/organizations/${team.slug}`} className="inline-flex items-center gap-2 font-bold text-[#0c1117] hover:underline">
                             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: accent }} />
                             <span>{localizeOrganizationName(team, locale)}</span>
@@ -707,7 +708,7 @@ export function NewYear71RosterSection({
                         <td className="stat-num py-2.5 pr-3 text-right font-mono text-xs text-slate-600">
                           {formatMillisToMark(stat.top1Ms, activeMetric)} / {formatMillisToMark(stat.top7thMs, activeMetric)}
                         </td>
-                        <td className="stat-num py-2.5 text-right font-mono text-xs font-semibold text-[#0c1117]">
+                        <td className="stat-num whitespace-nowrap py-2.5 text-right font-mono text-xs font-semibold text-[#0c1117]">
                           {team.sub28Count} <span className="text-slate-400">({team.sub29Count})</span>
                         </td>
                       </tr>
@@ -715,7 +716,7 @@ export function NewYear71RosterSection({
                   })}
                 </tbody>
               </table>
-            </div>
+            </HorizontalScrollRegion>
           </div>
         </div>
       ) : (
@@ -767,34 +768,34 @@ export function NewYear71RosterSection({
                   </span>
                   <span className="text-xs font-bold tabular-nums text-slate-400">{c.runnersUnit(selectedTeam.runners.length)}</span>
                 </div>
-                <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5">
-                  <Search className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                <div className="flex w-full items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 sm:w-60">
+                  <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
                   <input
                     type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={c.searchPlaceholder}
-                    className="w-44 bg-transparent text-xs text-[#0c1117] outline-none placeholder:text-slate-400"
+                    className="min-w-0 flex-1 bg-transparent text-xs text-[#0c1117] outline-none placeholder:text-slate-400"
                   />
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
+              <HorizontalScrollRegion locale={locale} hintClassName="px-4 pt-2">
                 <table className="w-full min-w-[680px] text-left text-sm">
                   <thead>
-                    <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      <th className="py-2.5 pl-4 pr-3">{c.colAthlete}</th>
-                      <th className="py-2.5 pr-3">{c.colUniversity}</th>
-                      <th className="py-2.5 pr-3">{c.colHighSchool}</th>
-                      <th className="py-2.5 pr-3 text-right">{c.col10000}</th>
-                      <th className="py-2.5 pr-3 text-right">{c.col5000}</th>
-                      <th className="py-2.5 pr-4 text-right">{c.colHalf}</th>
+                    <tr className="border-b border-slate-100 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      <th className="sticky-table-col whitespace-nowrap bg-slate-50 py-2.5 pl-4 pr-3">{c.colAthlete}</th>
+                      <th className="whitespace-nowrap py-2.5 pr-3">{c.colUniversity}</th>
+                      <th className="whitespace-nowrap py-2.5 pr-3">{c.colHighSchool}</th>
+                      <th className="whitespace-nowrap py-2.5 pr-3 text-right">{c.col10000}</th>
+                      <th className="whitespace-nowrap py-2.5 pr-3 text-right">{c.col5000}</th>
+                      <th className="whitespace-nowrap py-2.5 pr-4 text-right">{c.colHalf}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {filteredRunners.map((r) => (
-                      <tr key={r.personId} className="transition hover:bg-slate-50/70">
-                        <td className="py-2.5 pl-4 pr-3">
+                      <tr key={r.personId} className="group transition hover:bg-slate-50/70">
+                        <td className="sticky-table-col whitespace-nowrap bg-white py-2.5 pl-4 pr-3 transition group-hover:bg-slate-50">
                           <Link href={`/${locale}/players/${r.slug}`} className="font-bold text-[#0c1117] hover:underline">
                             {localizeRunnerName(r, locale)}
                           </Link>
@@ -833,14 +834,14 @@ export function NewYear71RosterSection({
                         <td className="stat-num py-2.5 pr-3 text-right font-mono text-xs text-slate-600">
                           {r.pb5000 ?? <span className="text-slate-300">—</span>}
                         </td>
-                        <td className="stat-num py-2.5 pr-4 text-right font-mono text-xs text-slate-600">
+                        <td className="stat-num whitespace-nowrap py-2.5 pr-4 text-right font-mono text-xs text-slate-600">
                           {r.pbHalf ?? <span className="text-slate-300">—</span>}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </HorizontalScrollRegion>
             </div>
           ) : null}
         </div>

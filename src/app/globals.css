@@ -148,15 +148,47 @@
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
   }
+
+  .sticky-table-col {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+  }
+
+  .sticky-table-col::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: -8px;
+    bottom: 0;
+    width: 8px;
+    pointer-events: none;
+    background: linear-gradient(to right, rgba(12, 17, 23, 0.06), transparent);
+  }
+
+  @media (min-width: 768px) {
+    .sticky-table-col::after {
+      display: none;
+    }
+  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--tasuki-font-sans);
-  overflow-x: hidden;
-  padding-bottom: 4.5rem;
+  overflow-x: clip;
+  padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
   -webkit-font-smoothing: antialiased;
+}
+
+/* Prevent iOS Safari auto-zoom on form focus without duplicating overrides across components */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),
+  select,
+  textarea {
+    font-size: 1rem;
+  }
 }
 
 @media (min-width: 1024px) {

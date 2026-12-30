@@ -514,7 +514,7 @@ export function TasukiGridGame({
   return (
     <div className="space-y-6">
       {/* Top Status & Controls Card */}
-      <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-7">
+      <section className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs sm:p-7">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -557,10 +557,10 @@ export function TasukiGridGame({
         </div>
 
         {/* 3x3 Interactive Grid */}
-        <div className="mt-6 overflow-x-auto">
-          <div className="mx-auto grid min-w-[330px] max-w-3xl grid-cols-[96px_1fr_1fr_1fr] gap-2 sm:grid-cols-[150px_1fr_1fr_1fr] sm:gap-3">
+        <div className="mt-5 sm:mt-6">
+          <div className="mx-auto grid max-w-3xl grid-cols-[minmax(68px,23%)_repeat(3,minmax(0,1fr))] gap-1.5 sm:grid-cols-[150px_repeat(3,minmax(0,1fr))] sm:gap-3">
             {/* Top-left corner */}
-            <div className="flex items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-2 text-center text-[11px] font-semibold text-slate-400">
+            <div className="flex items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-1.5 text-center text-[10px] font-semibold leading-tight text-slate-400 sm:p-2 sm:text-[11px]">
               {c.howToPlay}
             </div>
 
@@ -568,17 +568,17 @@ export function TasukiGridGame({
             {puzzle.cols.map((col) => (
               <div
                 key={col.id}
-                className="relative flex flex-col items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white px-2 py-3 text-center shadow-2xs"
+                className="relative flex flex-col items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white px-1.5 py-2 text-center shadow-2xs sm:px-2 sm:py-3"
               >
                 <span
                   aria-hidden="true"
                   className="absolute inset-x-0 top-0 h-1.5"
                   style={{ backgroundColor: col.color }}
                 />
-                <span className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <span className="mt-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-400 sm:text-[10px]">
                   {c.kindLabels[col.kind]}
                 </span>
-                <span className="mt-1 text-xs font-extrabold leading-tight text-[#0c1117] sm:text-sm">
+                <span className="mt-0.5 break-words text-[11px] font-extrabold leading-tight text-[#0c1117] sm:mt-1 sm:text-sm">
                   {labelFor(col, locale)}
                 </span>
               </div>
@@ -589,17 +589,17 @@ export function TasukiGridGame({
               <div key={row.id} className="contents">
                 {/* Row Header */}
                 <div
-                  className="relative flex flex-col justify-center overflow-hidden rounded-xl border border-slate-200 bg-white px-2.5 py-3 text-left shadow-2xs sm:px-3.5"
+                  className="relative flex flex-col justify-center overflow-hidden rounded-xl border border-slate-200 bg-white px-2 py-2 text-left shadow-2xs sm:px-3.5 sm:py-3"
                 >
                   <span
                     aria-hidden="true"
                     className="absolute inset-y-0 left-0 w-1.5"
                     style={{ backgroundColor: row.color }}
                   />
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 sm:text-[10px]">
                     {c.kindLabels[row.kind]}
                   </span>
-                  <span className="mt-0.5 text-xs font-extrabold leading-snug text-[#0c1117] sm:text-sm">
+                  <span className="mt-0.5 break-words text-[11px] font-extrabold leading-tight text-[#0c1117] sm:text-sm sm:leading-snug">
                     {labelFor(row, locale)}
                   </span>
                 </div>
@@ -614,7 +614,7 @@ export function TasukiGridGame({
                       <Link
                         key={`${row.id}-${col.id}`}
                         href={`/${locale}/players/${solved.slug}`}
-                        className="group relative flex min-h-[88px] flex-col items-center justify-center overflow-hidden rounded-xl border border-emerald-200 bg-emerald-50/70 p-2 text-center transition hover:border-emerald-400 hover:bg-emerald-50 sm:min-h-[110px]"
+                        className="group relative flex min-h-[82px] flex-col items-center justify-center overflow-hidden rounded-xl border border-emerald-200 bg-emerald-50/70 p-1.5 text-center transition hover:border-emerald-400 hover:bg-emerald-50 sm:min-h-[110px] sm:p-2"
                       >
                         <span
                           aria-hidden="true"
@@ -624,7 +624,7 @@ export function TasukiGridGame({
                         <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white">
                           <Check className="h-3 w-3" />
                         </span>
-                        <span className="mt-1.5 text-xs font-extrabold text-[#0c1117] group-hover:underline sm:text-sm">
+                        <span className="mt-1 break-words text-[11px] font-extrabold leading-tight text-[#0c1117] group-hover:underline sm:mt-1.5 sm:text-sm">
                           {localizePersonName(solved, locale)}
                         </span>
                         {solved.matchedHighlight || solved.pb10000Mark ? (
@@ -647,7 +647,7 @@ export function TasukiGridGame({
                         setCandidates([]);
                         setFeedback(null);
                       }}
-                      className={`flex min-h-[88px] flex-col items-center justify-center rounded-xl border p-2 text-center transition sm:min-h-[110px] ${
+                      className={`flex min-h-[82px] flex-col items-center justify-center rounded-xl border p-1.5 text-center transition sm:min-h-[110px] sm:p-2 ${
                         finished
                           ? "cursor-default border-slate-200 bg-slate-100/60 text-slate-400"
                           : "cursor-pointer border-slate-200 bg-slate-50/70 text-slate-500 hover:border-[#0c1117] hover:bg-white hover:text-[#0c1117] hover:shadow-xs"
@@ -752,31 +752,32 @@ export function TasukiGridGame({
       {/* Guess Modal */}
       {activeCell ? (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 p-4 pt-16 backdrop-blur-xs sm:pt-24"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 p-3 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-xs sm:p-4 sm:pt-24"
           onClick={() => setActiveCell(null)}
         >
           <div
-            className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
-              <div>
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5 sm:py-3.5">
+              <div className="min-w-0">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{c.modalTitle}</p>
-                <p className="mt-0.5 text-sm font-extrabold text-[#0c1117]">
+                <p className="mt-0.5 truncate text-sm font-extrabold text-[#0c1117]">
                   {labelFor(puzzle.rows[activeCell.row], locale)} × {labelFor(puzzle.cols[activeCell.col], locale)}
                 </p>
               </div>
               <button
                 type="button"
+                aria-label="Close"
                 onClick={() => setActiveCell(null)}
-                className="cursor-pointer rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-[#0c1117]"
+                className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-[#0c1117]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="p-4">
-              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 focus-within:border-[#0c1117] focus-within:bg-white">
+            <div className="flex min-h-0 flex-1 flex-col p-4">
+              <div className="flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 focus-within:border-[#0c1117] focus-within:bg-white">
                 <Search className="h-4 w-4 shrink-0 text-slate-400" />
                 <input
                   ref={inputRef}
@@ -794,12 +795,12 @@ export function TasukiGridGame({
               </div>
 
               {feedback ? (
-                <p className="mt-2.5 rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+                <p className="mt-2.5 shrink-0 rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
                   {feedback}
                 </p>
               ) : null}
 
-              <div className="mt-3 max-h-64 divide-y divide-slate-100 overflow-y-auto">
+              <div className="mt-3 min-h-0 max-h-[45dvh] flex-1 divide-y divide-slate-100 overflow-y-auto sm:max-h-64">
                 {searching ? (
                   <p className="py-6 text-center text-xs text-slate-400">{c.searching}</p>
                 ) : searchQuery.trim().length > 0 && candidates.length === 0 ? (

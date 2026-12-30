@@ -4,6 +4,7 @@ import { localizeOrganizationName, localizePersonName } from "@/lib/entity-local
 
 import { useMemo, useState } from "react";
 import Link from "@/components/app-link";
+import { HorizontalScrollRegion } from "@/components/horizontal-scroll-region";
 import { Sparkles } from "lucide-react";
 import { RankBadge } from "@/components/rank-badge";
 import type { Locale } from "@/lib/i18n";
@@ -365,20 +366,20 @@ export function Hakone103PowerDiagnostics({ locale, teams, seasonContext }: Prop
 
         <p className="mt-2 text-xs leading-relaxed text-slate-500">{t.tableNote}</p>
 
-        <div className="mt-4 overflow-x-auto">
+        <HorizontalScrollRegion locale={locale} className="mt-4">
           <table className="w-full min-w-[780px] text-left text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                <th className="py-2.5 pr-3">{t.colOrder}</th>
-                <th className="py-2.5 pr-3">{t.colTeam}</th>
-                <th className="py-2.5 pr-3">{t.colSeason}</th>
-                <th className="py-2.5 pr-3 text-right">
+                <th className="whitespace-nowrap py-2.5 pr-3">{t.colOrder}</th>
+                <th className="sticky-table-col whitespace-nowrap bg-white py-2.5 pr-3">{t.colTeam}</th>
+                <th className="whitespace-nowrap py-2.5 pr-3">{t.colSeason}</th>
+                <th className="whitespace-nowrap py-2.5 pr-3 text-right">
                   {t.metricLabels[activeMetric]} {t.colAvg}
                 </th>
-                <th className="py-2.5 pr-3 text-right">{t.colGap}</th>
-                <th className="py-2.5 pr-3 text-right">{t.colAceTenth}</th>
-                <th className="py-2.5 pr-3 text-right">{t.colSub29}</th>
-                <th className="w-28 py-2.5">{t.colGrades}</th>
+                <th className="whitespace-nowrap py-2.5 pr-3 text-right">{t.colGap}</th>
+                <th className="whitespace-nowrap py-2.5 pr-3 text-right">{t.colAceTenth}</th>
+                <th className="whitespace-nowrap py-2.5 pr-3 text-right">{t.colSub29}</th>
+                <th className="w-28 whitespace-nowrap py-2.5">{t.colGrades}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -389,15 +390,15 @@ export function Hakone103PowerDiagnostics({ locale, teams, seasonContext }: Prop
                 const accent = getTasukiTheme(team.nameJa, "university").primary;
 
                 return (
-                  <tr key={team.slug} className="transition hover:bg-slate-50/70">
-                    <td className="py-2.5 pr-3">
+                  <tr key={team.slug} className="group transition hover:bg-slate-50/70">
+                    <td className="whitespace-nowrap py-2.5 pr-3">
                       {sortMode === "official" ? (
                         <span className="stat-num font-mono text-xs font-bold text-slate-400">{idx + 1}</span>
                       ) : (
                         <RankBadge rank={idx + 1} variant="circle" />
                       )}
                     </td>
-                    <td className="py-2.5 pr-3">
+                    <td className="sticky-table-col whitespace-nowrap bg-white py-2.5 pr-3 transition group-hover:bg-slate-50">
                       {team.slug === "kanto-student-union" || team.slug.startsWith("snapshot-") ? (
                         <span className="inline-flex items-center gap-2 font-bold text-[#0c1117]">
                           <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: accent }} />
@@ -449,7 +450,7 @@ export function Hakone103PowerDiagnostics({ locale, teams, seasonContext }: Prop
               })}
             </tbody>
           </table>
-        </div>
+        </HorizontalScrollRegion>
       </div>
 
       {/* 3. Grade-by-Grade Fastest 10000m Snapshot */}

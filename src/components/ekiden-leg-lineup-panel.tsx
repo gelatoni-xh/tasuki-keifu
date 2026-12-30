@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "@/components/app-link";
+import { HorizontalScrollRegion } from "@/components/horizontal-scroll-region";
 import { ArrowUpDown, Flame, RefreshCw, Search, ShieldAlert, Users } from "lucide-react";
 import { localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
 import { parseMarkToMillis } from "@/lib/hakone-103-diagnostics";
@@ -778,16 +779,19 @@ export function EkidenLegLineupPanel({ locale, variant, lineup }: Props) {
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-200">
+          <HorizontalScrollRegion
+            locale={locale}
+            frameClassName="overflow-hidden rounded-xl border border-slate-200"
+          >
             <table className="w-full min-w-[680px] text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  <th className="py-2.5 pl-4 pr-3">{c.colTeam}</th>
-                  <th className="py-2.5 pr-3">{c.colAthlete}</th>
-                  <th className="py-2.5 pr-3">{c.colSecondary}</th>
-                  <th className="py-2.5 pr-3 text-right">{c.col10k}</th>
-                  <th className="py-2.5 pr-3 text-right">{c.colHalf}</th>
-                  <th className="py-2.5 pr-4 text-right">{c.colStatus}</th>
+                <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <th className="sticky-table-col whitespace-nowrap bg-slate-50 py-2.5 pl-4 pr-3">{c.colTeam}</th>
+                  <th className="whitespace-nowrap py-2.5 pr-3">{c.colAthlete}</th>
+                  <th className="whitespace-nowrap py-2.5 pr-3">{c.colSecondary}</th>
+                  <th className="whitespace-nowrap py-2.5 pr-3 text-right">{c.col10k}</th>
+                  <th className="whitespace-nowrap py-2.5 pr-3 text-right">{c.colHalf}</th>
+                  <th className="whitespace-nowrap py-2.5 pr-4 text-right">{c.colStatus}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -796,14 +800,19 @@ export function EkidenLegLineupPanel({ locale, variant, lineup }: Props) {
                     item.teamEntry.team.nameJa,
                     item.teamEntry.team.type ?? "university",
                   );
+                  const isHighlighted = item.isRaceDayChange && !item.isReplacedOut;
                   return (
                     <tr
                       key={item.key}
-                      className={`transition hover:bg-slate-50/70 ${
-                        item.isRaceDayChange && !item.isReplacedOut ? "bg-sky-50/40" : ""
+                      className={`group transition hover:bg-slate-50/70 ${
+                        isHighlighted ? "bg-sky-50/40" : ""
                       }`}
                     >
-                      <td className="py-2.5 pl-4 pr-3 text-xs font-bold text-[#0c1117]">
+                      <td
+                        className={`sticky-table-col whitespace-nowrap py-2.5 pl-4 pr-3 text-xs font-bold text-[#0c1117] transition group-hover:bg-slate-50 ${
+                          isHighlighted ? "bg-[#f5faff]" : "bg-white"
+                        }`}
+                      >
                         <div className="flex items-center gap-1.5">
                           <span
                             className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/10"
@@ -883,7 +892,7 @@ export function EkidenLegLineupPanel({ locale, variant, lineup }: Props) {
                 })}
               </tbody>
             </table>
-          </div>
+          </HorizontalScrollRegion>
         </div>
       )}
     </div>

@@ -1,8 +1,8 @@
 .feedback-launcher {
   position: fixed;
-  z-index: 40;
-  right: max(18px, env(safe-area-inset-right));
-  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 30;
+  right: calc(18px + env(safe-area-inset-right));
+  bottom: calc(18px + env(safe-area-inset-bottom));
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -227,7 +227,7 @@
   color: #64748b;
   margin: 16px 0 24px;
 }
-@media (max-width: 600px) {
+@media (max-width: 639px) {
   .feedback-panel {
     padding: 20px;
   }
@@ -239,15 +239,28 @@
     gap: 0;
   }
   .feedback-launcher {
-    right: max(12px, env(safe-area-inset-right));
-    bottom: max(12px, env(safe-area-inset-bottom));
-    padding: 8px 13px;
-    font-size: 11px;
+    right: calc(14px + env(safe-area-inset-right));
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+    opacity: 0.92;
   }
-  .feedback-panel select,
-  .feedback-panel textarea,
-  .feedback-panel input {
-    font-size: 16px;
+  .feedback-launcher-icon {
+    width: 18px;
+    height: 18px;
+  }
+  .feedback-launcher-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
   .feedback-dialog {
     max-height: calc(100dvh - 24px);
