@@ -2,7 +2,7 @@
 
 import { localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/app-link";
 import { Activity, ChevronDown, ChevronUp, ClipboardList, GraduationCap, Search, Users } from "lucide-react";
 import { EkidenLegLineupPanel } from "@/components/ekiden-leg-lineup-panel";
@@ -327,14 +327,77 @@ export function NewYear71RosterSection({
 }: Props) {
   const c = COPY[locale];
   const hasLineup = Boolean(legLineup?.hasData);
+  const sectionRef = useRef<HTMLElement | null>(null);
   const [activeTab, setActiveTab] = useState<"lineup" | "roster" | "pipeline" | "comparison">(
     hasLineup ? "lineup" : "roster",
   );
   const [regionFilter, setRegionFilter] = useState<"all" | NewYearRegionKey>("all");
   const [selectedTeamSlug, setSelectedTeamSlug] = useState<string>(teams[0]?.slug ?? "");
+  const [deepLinkTeamSlug, setDeepLinkTeamSlug] = useState<string | undefined>(undefined);
+  const [deepLinkLeg, setDeepLinkLeg] = useState<number | "reserves" | undefined>(undefined);
   const [expandedUnivSlug, setExpandedUnivSlug] = useState<string | null>(universityPipelines[0]?.slug ?? null);
   const [query, setQuery] = useState("");
   const [sortMode, setSortMode] = useState<SortMode>("lastYear");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get("tab");
+    const team = params.get("team");
+    const school = params.get("school") ?? params.get("univ");
+    const legParam = params.get("leg");
+    if (!tab && !team && !school && !legParam) return;
+
+    const rafId = requestAnimationFrame(() => {
+      let matched = false;
+
+      if (tab === "pipeline") {
+        setActiveTab("pipeline");
+        matched = true;
+      } else if (tab === "comparison" || tab === "diagnostics") {
+        setActiveTab("comparison");
+        matched = true;
+      } else if (tab === "roster") {
+        setActiveTab("roster");
+        matched = true;
+      } else if (tab === "lineup" && hasLineup) {
+        setActiveTab("lineup");
+        matched = true;
+      }
+
+      if (school && universityPipelines.some((u) => u.slug === school)) {
+        setExpandedUnivSlug(school);
+        if (!tab) setActiveTab("pipeline");
+        matched = true;
+      }
+
+      if (team && teams.some((t) => t.slug === team)) {
+        setRegionFilter("all");
+        setSelectedTeamSlug(team);
+        setDeepLinkTeamSlug(team);
+        matched = true;
+      }
+
+      if (legParam === "reserves") {
+        setDeepLinkLeg("reserves");
+        if (hasLineup && !tab) setActiveTab("lineup");
+        matched = true;
+      } else if (legParam) {
+        const n = Number(legParam);
+        if (Number.isInteger(n) && n >= 1 && n <= 7) {
+          setDeepLinkLeg(n);
+          if (hasLineup && !tab) setActiveTab("lineup");
+          matched = true;
+        }
+      }
+
+      if (matched) {
+        sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+
+    return () => cancelAnimationFrame(rafId);
+  }, [hasLineup, universityPipelines, teams]);
 
   const filteredRegionTeams = useMemo(
     () => (regionFilter === "all" ? teams : teams.filter((t) => t.region === regionFilter)),
@@ -395,7 +458,7 @@ export function NewYear71RosterSection({
   const selectedTheme = selectedTeam ? getTasukiTheme(selectedTeam.nameJa, "corporate_team") : null;
 
   return (
-    <section className="panel">
+    <section ref={sectionRef} id="new-year-71-roster" className="panel scroll-mt-20">
       <div className="flex flex-col gap-4 border-b border-slate-100 pb-5">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">{c.badge}</p>
@@ -515,7 +578,14 @@ export function NewYear71RosterSection({
 
       {activeTab === "lineup" && legLineup?.hasData ? (
         <div className="mt-6">
-          <EkidenLegLineupPanel locale={locale} variant="new-year" lineup={legLineup} />
+          <EkidenLegLineupPanel
+            key={`${deepLinkTeamSlug ?? ""}-${deepLinkLeg ?? ""}`}
+            locale={locale}
+            variant="new-year"
+            lineup={legLineup}
+            initialTeamSlug={deepLinkTeamSlug}
+            initialLeg={deepLinkLeg}
+          />
         </div>
       ) : activeTab === "pipeline" ? (
         <div className="mt-6 space-y-3">

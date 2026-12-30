@@ -1,6 +1,7 @@
 import { localizeJapanPrefecture } from "@/lib/japan-prefectures";
 import { ImageResponse } from "next/og";
-import { getDictionary, isLocale } from "@/lib/i18n";
+import { getOrganizationEkiden2027Spotlight, type OrganizationEkiden2027Section } from "@/lib/ekiden-2027-spotlight";
+import { getDictionary, isLocale, type Locale } from "@/lib/i18n";
 import { localizeOrganizationName } from "@/lib/entity-localization";
 import { formatOrganizationType } from "@/lib/format";
 import { buildOgOptions, getOgBrandSubtitle, loadOgFonts, OG_CONTENT_TYPE, OG_SIZE } from "@/lib/og-image";
@@ -10,6 +11,49 @@ import { getTasukiTheme } from "@/lib/tasuki-colors";
 export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
 
+function formatOgSpotlightBadge(section: OrganizationEkiden2027Section, locale: Locale): string {
+  const isHakone = section.edition === "hakone-2027";
+  const prefix =
+    locale === "zh"
+      ? isHakone
+        ? "第103届箱根"
+        : "第71届新年驿传"
+      : locale === "zh-Hant"
+        ? isHakone
+          ? "第103屆箱根"
+          : "第71屆新年驛傳"
+        : locale === "ko"
+          ? isHakone
+            ? "제103회 하코네"
+            : "제71회 뉴이어"
+          : locale === "en"
+            ? isHakone
+              ? "103rd Hakone"
+              : "71st New Year"
+            : isHakone
+              ? "第103回箱根"
+              : "第71回ニューイヤー";
+
+  if (section.starterCount > 0 || section.reserveCount > 0) {
+    if (locale === "en") {
+      return `${prefix}: ${section.totalCount} (${section.starterCount} legs / ${section.reserveCount} res)`;
+    }
+    if (locale === "ko") {
+      return `${prefix} ${section.totalCount}명 (구간${section.starterCount}・후보${section.reserveCount})`;
+    }
+    if (locale === "zh") {
+      return `${prefix} ${section.totalCount}人（正选${section.starterCount}・替补${section.reserveCount}）`;
+    }
+    if (locale === "zh-Hant") {
+      return `${prefix} ${section.totalCount}人（正選${section.starterCount}・候補${section.reserveCount}）`;
+    }
+    return `${prefix} ${section.totalCount}名（区間${section.starterCount}・補欠${section.reserveCount}）`;
+  }
+  return locale === "en"
+    ? `${prefix}: ${section.totalCount} entered`
+    : `${prefix} ${section.totalCount}${locale === "zh" || locale === "zh-Hant" ? "人入围" : locale === "ko" ? "명 엔트리" : "名エントリー"}`;
+}
+
 export default async function OrganizationOgImage({
   params,
 }: {
@@ -18,17 +62,20 @@ export default async function OrganizationOgImage({
   const { locale: rawLocale, slug } = await params;
   const locale = isLocale(rawLocale) ? rawLocale : "ja";
 
-  const org = await prisma.organization.findUnique({
-    where: { slug },
-    include: {
-      _count: {
-        select: {
-          memberships: true,
-          teamCompetitionResults: true,
+  const [org, spotlight] = await Promise.all([
+    prisma.organization.findUnique({
+      where: { slug },
+      include: {
+        _count: {
+          select: {
+            memberships: true,
+            teamCompetitionResults: true,
+          },
         },
       },
-    },
-  });
+    }),
+    getOrganizationEkiden2027Spotlight(slug),
+  ]);
 
   const name = org ? localizeOrganizationName(org, locale) : "Organization";
   const typeLabel = org ? formatOrganizationType(org.type, locale) : "";
@@ -45,7 +92,10 @@ export default async function OrganizationOgImage({
   const ekidenCount = String(org?._count.teamCompetitionResults ?? 0);
   const subtitle = getOgBrandSubtitle(locale);
   const prefecture = localizeJapanPrefecture(org?.prefecture, locale);
-  const allText = `${name}${org?.nameJa ?? ""}${typeLabel}${prefecture}${memberLabel}${ekidenLabel}${memberCount}${ekidenCount}${subtitle}`;
+  const spotlightBadges = (spotlight?.sections ?? [])
+    .slice(0, 2)
+    .map((sec) => formatOgSpotlightBadge(sec, locale));
+  const allText = `${name}${org?.nameJa ?? ""}${typeLabel}${prefecture}${memberLabel}${ekidenLabel}${memberCount}${ekidenCount}${spotlightBadges.join("")}${subtitle}`;
   const fonts = await loadOgFonts(locale, allText);
 
   return new ImageResponse(
@@ -104,8 +154,31 @@ export default async function OrganizationOgImage({
           </div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-          <div style={{ fontSize: 68, fontWeight: 700, lineHeight: 1.15 }}>{name}</div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <div style={{ fontSize: 64, fontWeight: 700, lineHeight: 1.15 }}>{name}</div>
+          {spotlightBadges.length > 0 ? (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+              {spotlightBadges.map((badge) => (
+                <div
+                  key={badge}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    padding: "9px 20px",
+                    borderRadius: 999,
+                    backgroundColor: "#0c1117",
+                    color: "#ffffff",
+                    fontSize: 21,
+                    fontWeight: 700,
+                  }}
+                >
+                  <div style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: "#38bdf8" }} />
+                  <span>{badge}</span>
+                </div>
+              ))}
+            </div>
+          ) : null}
           <div style={{ display: "flex", gap: 18 }}>
             <div
               style={{

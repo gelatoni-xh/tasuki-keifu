@@ -2,7 +2,7 @@
 
 import { localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/app-link";
 import { Activity, ChevronDown, ChevronUp, ClipboardList, GraduationCap, Search, Users } from "lucide-react";
 import { EkidenLegLineupPanel } from "@/components/ekiden-leg-lineup-panel";
@@ -194,12 +194,74 @@ export function Hakone103RosterSection({
 }: Props) {
   const c = COPY[locale];
   const hasLineup = Boolean(legLineup?.hasData);
+  const sectionRef = useRef<HTMLElement | null>(null);
   const [activeTab, setActiveTab] = useState<"lineup" | "roster" | "pipeline" | "diagnostics">(
     hasLineup ? "lineup" : "roster",
   );
   const [selectedTeamSlug, setSelectedTeamSlug] = useState<string>(teams[0]?.slug ?? "");
+  const [deepLinkTeamSlug, setDeepLinkTeamSlug] = useState<string | undefined>(undefined);
+  const [deepLinkLeg, setDeepLinkLeg] = useState<number | "reserves" | undefined>(undefined);
   const [expandedHsSlug, setExpandedHsSlug] = useState<string | null>(highSchoolPipelines[0]?.slug ?? null);
   const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get("tab");
+    const team = params.get("team");
+    const school = params.get("school");
+    const legParam = params.get("leg");
+    if (!tab && !team && !school && !legParam) return;
+
+    const rafId = requestAnimationFrame(() => {
+      let matched = false;
+
+      if (tab === "pipeline") {
+        setActiveTab("pipeline");
+        matched = true;
+      } else if (tab === "diagnostics") {
+        setActiveTab("diagnostics");
+        matched = true;
+      } else if (tab === "roster") {
+        setActiveTab("roster");
+        matched = true;
+      } else if (tab === "lineup" && hasLineup) {
+        setActiveTab("lineup");
+        matched = true;
+      }
+
+      if (school && highSchoolPipelines.some((h) => h.slug === school)) {
+        setExpandedHsSlug(school);
+        if (!tab) setActiveTab("pipeline");
+        matched = true;
+      }
+
+      if (team && teams.some((t) => t.slug === team)) {
+        setSelectedTeamSlug(team);
+        setDeepLinkTeamSlug(team);
+        matched = true;
+      }
+
+      if (legParam === "reserves") {
+        setDeepLinkLeg("reserves");
+        if (hasLineup && !tab) setActiveTab("lineup");
+        matched = true;
+      } else if (legParam) {
+        const n = Number(legParam);
+        if (Number.isInteger(n) && n >= 1 && n <= 10) {
+          setDeepLinkLeg(n);
+          if (hasLineup && !tab) setActiveTab("lineup");
+          matched = true;
+        }
+      }
+
+      if (matched) {
+        sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+
+    return () => cancelAnimationFrame(rafId);
+  }, [hasLineup, highSchoolPipelines, teams]);
 
   const maxPipelineCount = highSchoolPipelines[0]?.runnerCount ?? 1;
 
@@ -237,7 +299,7 @@ export function Hakone103RosterSection({
   const selectedTheme = selectedTeam ? getTasukiTheme(selectedTeam.nameJa, selectedTeam.type) : null;
 
   return (
-    <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-8">
+    <section ref={sectionRef} id="hakone-103-roster" className="scroll-mt-20 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-8">
       <div className="flex flex-col gap-4 border-b border-slate-100 pb-5">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">{c.badge}</p>
@@ -328,7 +390,14 @@ export function Hakone103RosterSection({
 
       {activeTab === "lineup" && legLineup?.hasData ? (
         <div className="mt-6">
-          <EkidenLegLineupPanel locale={locale} variant="hakone" lineup={legLineup} />
+          <EkidenLegLineupPanel
+            key={`${deepLinkTeamSlug ?? ""}-${deepLinkLeg ?? ""}`}
+            locale={locale}
+            variant="hakone"
+            lineup={legLineup}
+            initialTeamSlug={deepLinkTeamSlug}
+            initialLeg={deepLinkLeg}
+          />
         </div>
       ) : activeTab === "diagnostics" ? (
         <div className="mt-6">

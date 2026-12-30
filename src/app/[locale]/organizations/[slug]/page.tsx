@@ -8,8 +8,10 @@ import {
   OrganizationEkidenHistoryPanel,
   type EkidenHistoryRow,
 } from "@/components/organization-ekiden-history-panel";
+import { OrganizationEkiden2027SpotlightCard } from "@/components/organization-ekiden-2027-spotlight";
 import { OrganizationLineagePanel } from "@/components/organization-lineage-panel";
 import { OrganizationMembersPanel } from "@/components/organization-members-panel";
+import { getOrganizationEkiden2027Spotlight } from "@/lib/ekiden-2027-spotlight";
 import { SiteHeader } from "@/components/site-header";
 import { ShareBar } from "@/components/share-bar";
 import { resolveFormerOrganizationSlug } from "@/lib/person-slug";
@@ -1132,6 +1134,7 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
 
   const rosterCopy = getRosterCopy(locale);
   const tasukiTheme = getTasukiTheme(organization.nameJa, organization.type);
+  const ekiden2027Spotlight = await getOrganizationEkiden2027Spotlight(organization.slug);
 
   return (
     <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
@@ -1274,6 +1277,15 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
               </div>
             </div>
           </header>
+
+          {/* 1.5. 2027 New Year & Hakone Ekiden Entry/Lineup Spotlight */}
+          {ekiden2027Spotlight ? (
+            <OrganizationEkiden2027SpotlightCard
+              locale={locale}
+              spotlight={ekiden2027Spotlight}
+              accentColor={tasukiTheme.primary}
+            />
+          ) : null}
 
           {/* 2. Drill-down Lineage & Talent Pipeline */}
           <OrganizationLineagePanel

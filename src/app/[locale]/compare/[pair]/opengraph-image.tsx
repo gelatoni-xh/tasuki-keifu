@@ -63,7 +63,7 @@ export default async function CompareOgImage({
         {/* Header */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "32px 52px 16px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div style={{ width: 10, height: 28, backgroundColor: "#0c1117", transform: "skewX(-12deg)" }} />
+            <div style={{ width: 10, height: 28, backgroundColor: "#38bdf8", transform: "skewX(-12deg)" }} />
             <span style={{ fontSize: 26, fontWeight: 700, letterSpacing: "0.04em" }}>{getDictionary(locale).social.siteName}</span>
           </div>
           <div
