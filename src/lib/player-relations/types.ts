@@ -113,13 +113,54 @@ export type MembershipWindow = {
 
 export type HeadToHeadComparisonStatus = "left_ahead" | "right_ahead" | "tie" | "not_comparable";
 
+export type HeadToHeadCategory = "ekiden" | "track" | "road";
+
+export type HeadToHeadOrganizationSnapshot = {
+  id: string;
+  slug: string;
+  nameJa: string;
+  nameKana: string | null;
+  nameRoman: string | null;
+  nameZh: string | null;
+  nameEn: string | null;
+  shortName: string | null;
+  type: OrganizationType;
+};
+
+export type HeadToHeadSharedOrganization = {
+  organization: HeadToHeadOrganizationSnapshot;
+  stage: RelationStageKey | null;
+  overlapYears: number;
+  isTeammate: boolean;
+};
+
+export type HeadToHeadBreakdownRow = {
+  key: string;
+  total: number;
+  comparable: number;
+  leftAhead: number;
+  rightAhead: number;
+  tie: number;
+};
+
+export type HeadToHeadRecentFormItem = {
+  raceId: string;
+  raceDate: string | null;
+  competitionName: string;
+  raceName: string;
+  status: Exclude<HeadToHeadComparisonStatus, "not_comparable">;
+};
+
 export type HeadToHeadSummary = {
   matchupCount: number;
+  startedMatchupCount: number;
+  dnsMatchupCount: number;
   leftAheadCount: number;
   rightAheadCount: number;
   tieCount: number;
   comparableCount: number;
   ekidenMatchupCount: number;
+  ekidenStartedMatchupCount: number;
   firstMatchAt: string | null;
   latestMatchAt: string | null;
   stageCounts: {
@@ -128,26 +169,41 @@ export type HeadToHeadSummary = {
     university: number;
     corporateTeam: number;
   };
+  recentForm: HeadToHeadRecentFormItem[];
+  breakdowns: {
+    byCategory: HeadToHeadBreakdownRow[];
+    byDiscipline: HeadToHeadBreakdownRow[];
+    byStage: HeadToHeadBreakdownRow[];
+  };
 };
 
 export type HeadToHeadMatch = {
   raceId: string;
+  raceSlug: string;
   raceResultLeftId: string;
   raceResultRightId: string;
   raceDate: string | null;
   competitionEditionId: string | null;
+  competitionEditionSlug: string | null;
+  competitionEditionIsListed: boolean;
+  competitionType: CompetitionType | null;
   competitionName: string;
   competitionEdition?: Parameters<typeof localizeCompetitionEditionName>[0];
   raceName: string;
   stage: RelationStageKey | null;
   discipline: EventDiscipline | null;
+  category: HeadToHeadCategory;
   isEkiden: boolean;
+  hasDns: boolean;
   left: {
     personId: string;
     rank: number | null;
     mark: string | null;
     markMillis: number | null;
     notes: string | null;
+    isDns: boolean;
+    organization: HeadToHeadOrganizationSnapshot | null;
+    organizationNameSnapshot: string | null;
   };
   right: {
     personId: string;
@@ -155,6 +211,9 @@ export type HeadToHeadMatch = {
     mark: string | null;
     markMillis: number | null;
     notes: string | null;
+    isDns: boolean;
+    organization: HeadToHeadOrganizationSnapshot | null;
+    organizationNameSnapshot: string | null;
   };
   comparison: {
     status: HeadToHeadComparisonStatus;
@@ -163,12 +222,17 @@ export type HeadToHeadMatch = {
   };
 };
 
+export type PlayerHeadToHeadContext = PlayerRelationContext & {
+  sharedHometownName: string | null;
+  sharedOrganizations: HeadToHeadSharedOrganization[];
+};
+
 export type PlayerHeadToHeadPayload = {
   pairKey: string;
   leftPersonId: string;
   rightPersonId: string;
   generatedAt: string;
   summary: HeadToHeadSummary;
-  context: PlayerRelationContext;
+  context: PlayerHeadToHeadContext;
   matches: HeadToHeadMatch[];
 };

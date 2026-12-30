@@ -7,6 +7,10 @@ export const ENTRY_ONLY_RACE_SLUG_SUFFIXES = [
   "-entry",
 ] as const;
 
+export const ENTRY_ONLY_RACE_SLUG_INFIXES = [
+  "-leg-entry-",
+] as const;
+
 const ENTRY_ONLY_RACE_SLUG_PATTERN =
   /(?:^|-)(?:team-entry|leg-entry|reserve-entry|leg-\d+-entry|leg-entry-\d+)$/;
 
@@ -55,9 +59,14 @@ export function extractLegNumberFromEntryRaceSlug(
  * competition views, player histories, and sitemap indexing.
  */
 export const NON_ENTRY_RACE_WHERE: Prisma.RaceWhereInput = {
-  NOT: ENTRY_ONLY_RACE_SLUG_SUFFIXES.map((suffix) => ({
-    slug: { endsWith: suffix },
-  })),
+  NOT: [
+    ...ENTRY_ONLY_RACE_SLUG_SUFFIXES.map((suffix) => ({
+      slug: { endsWith: suffix },
+    })),
+    ...ENTRY_ONLY_RACE_SLUG_INFIXES.map((infix) => ({
+      slug: { contains: infix },
+    })),
+  ],
 };
 
 export type ParsedLegEntryRow = {

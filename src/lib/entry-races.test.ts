@@ -1,11 +1,28 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  NON_ENTRY_RACE_WHERE,
   extractLegNumberFromEntryRaceSlug,
   isEntryOnlyRaceSlug,
   isLegEntryRaceSlug,
   parseLegEntryRow,
 } from "./entry-races";
+
+test("NON_ENTRY_RACE_WHERE excludes both suffix and per-leg infix entry slugs", () => {
+  const notClauses = Array.isArray(NON_ENTRY_RACE_WHERE.NOT) ? NON_ENTRY_RACE_WHERE.NOT : [];
+  assert.equal(
+    notClauses.some((clause) => (clause.slug as { endsWith?: string } | undefined)?.endsWith === "-team-entry"),
+    true,
+  );
+  assert.equal(
+    notClauses.some((clause) => (clause.slug as { endsWith?: string } | undefined)?.endsWith === "-leg-entry"),
+    true,
+  );
+  assert.equal(
+    notClauses.some((clause) => (clause.slug as { contains?: string } | undefined)?.contains === "-leg-entry-"),
+    true,
+  );
+});
 
 test("isEntryOnlyRaceSlug detects entry-only races and preserves official legs", () => {
   assert.equal(isEntryOnlyRaceSlug("hakone-ekiden-103-team-entry"), true);
