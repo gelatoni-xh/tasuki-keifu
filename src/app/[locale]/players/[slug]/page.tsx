@@ -3,9 +3,10 @@ import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Source } from "@prisma/client";
-import { ArrowLeft, ArrowRight, ExternalLink, Flag, Medal, Network, Timer, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, Flag, Network, Timer, UserRound } from "lucide-react";
 import { CareerLineageBar } from "@/components/career-lineage-bar";
-import { PlayerRaceResultsExpander } from "@/components/player-race-results-expander";
+import { PlayerRaceResultsPanel } from "@/components/player-race-results-panel";
+import { classifyRaceResultCategory } from "@/lib/player-race-results";
 import { RankBadge } from "@/components/rank-badge";
 import { SiteHeader } from "@/components/site-header";
 import { ShareBar } from "@/components/share-bar";
@@ -45,7 +46,6 @@ type PlayerDetailPageProps = {
 
 export const revalidate = 1800;
 
-const raceResultsPageSize = 30;
 const PLAYER_METADATA_CACHE_TTL_MS = 1000 * 60 * 15;
 const PLAYER_DETAIL_CACHE_TTL_MS = 1000 * 60 * 10;
 const pageLogger = createLogger("player-detail-page");
@@ -1061,175 +1061,114 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
           </section>
 
           {shouldShowPerformanceSections ? (
-            <section className="panel">
-              <div className="flex items-center gap-2 border-b border-black/8 pb-3">
-                <Medal className="h-4 w-4 text-[#0c1117]" aria-hidden="true" />
-                <h2 className="text-lg font-bold text-[#0c1117]">{dictionary.players.raceRecord}</h2>
-              </div>
-              {hasRaceResults ? (
-                <PlayerRaceResultsExpander
-                  total={totalRaceResults}
-                  initialCount={raceResultsPageSize}
-                  summaryText={interpolate(dictionary.players.recentResultsCount, {
-                    total: totalRaceResults,
-                    count: Math.min(raceResultsPageSize, sortedRaceResults.length),
-                  })}
-                  showAllLabel={
-                    locale === "en"
-                      ? `Show all (${totalRaceResults})`
-                      : locale === "zh"
-                        ? `展开全部 (${totalRaceResults} 条)`
-                        : locale === "zh-Hant"
-                          ? `展開全部 (${totalRaceResults} 筆)`
-                          : locale === "ko"
-                            ? `전체 보기 (${totalRaceResults}건)`
-                            : `すべて表示（全${totalRaceResults}件）`
-                  }
-                  showLessLabel={
-                    locale === "en"
-                      ? `Show latest ${raceResultsPageSize}`
-                      : locale === "zh"
-                        ? `收起至最新 ${raceResultsPageSize} 条`
-                        : locale === "zh-Hant"
-                          ? `收合至最新 ${raceResultsPageSize} 筆`
-                          : locale === "ko"
-                            ? `최신 ${raceResultsPageSize}건만 보기`
-                            : `最新${raceResultsPageSize}件のみ表示`
-                  }
-                >
-                  <div className="mt-4 hidden md:block">
-                    <div>
-                      <div className="grid grid-cols-[0.8fr_1.45fr_1.1fr_0.8fr_0.6fr_1.3fr_1.1fr_1.2fr] rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs font-bold uppercase tracking-[0.05em] text-slate-500">
-                        <span>{dictionary.players.raceDate}</span>
-                        <span>{dictionary.players.raceName}</span>
-                        <span>{dictionary.players.raceEvent}</span>
-                        <span>{dictionary.players.raceMark}</span>
-                        <span>{dictionary.players.raceRank}</span>
-                        <span>{dictionary.players.raceNotes}</span>
-                        <span>{dictionary.players.currentAffiliation}</span>
-                        <span>{dictionary.players.source}</span>
-                      </div>
-                      <div className="divide-y divide-black/6">
-                        {sortedRaceResults.map((result, index) => {
-                          const edition = result.race.competitionEdition;
-                          const raceDate = formatDate(result.race.startsAt ?? edition.startsOn);
+            <PlayerRaceResultsPanel
+              locale={locale}
+              title={dictionary.players.raceRecord}
+              previousLabel={dictionary.players.previousPage}
+              nextLabel={dictionary.players.nextPage}
+              emptyLabel={dictionary.common.emptyDash}
+              desktopHeader={
+                <div className="grid grid-cols-[0.8fr_1.45fr_1.1fr_0.8fr_0.6fr_1.3fr_1.1fr_1.2fr] rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs font-bold uppercase tracking-[0.05em] text-slate-500">
+                  <span>{dictionary.players.raceDate}</span>
+                  <span>{dictionary.players.raceName}</span>
+                  <span>{dictionary.players.raceEvent}</span>
+                  <span>{dictionary.players.raceMark}</span>
+                  <span>{dictionary.players.raceRank}</span>
+                  <span>{dictionary.players.raceNotes}</span>
+                  <span>{dictionary.players.currentAffiliation}</span>
+                  <span>{dictionary.players.source}</span>
+                </div>
+              }
+              items={sortedRaceResults.map((result) => {
+                const edition = result.race.competitionEdition;
+                const raceDate = formatDate(result.race.startsAt ?? edition.startsOn);
+                const rankLabel = formatRankWithNotes(result.rank, result.notes, locale) || dictionary.common.emptyDash;
+                const notesLabel = formatRaceResultNotes(result.notes, locale);
+                const publicSource = isPublicSource(result.source) ? result.source : null;
 
-                          return (
-                            <div
-                              data-extra-result={index >= raceResultsPageSize ? "true" : undefined}
-                              className="grid grid-cols-[0.8fr_1.45fr_1.1fr_0.8fr_0.6fr_1.3fr_1.1fr_1.2fr] items-center px-3.5 py-3 text-sm transition hover:bg-slate-50/70"
-                              key={result.id}
-                            >
-                              <span className="stat-num font-mono text-xs text-slate-500">{raceDate || dictionary.common.emptyDash}</span>
-                              {renderCompetitionEditionName({
-                                locale,
-                                edition,
-                                analyticsEvent: "player_to_competition_click",
-                                analyticsLinkType: "player_race_record",
-                              })}
-                              <span className="text-[#0c1117]">{localizeRaceName(result.race.name, locale)}</span>
-                              <span className="stat-num font-mono text-xs font-bold text-[#0c1117]">
-                                {result.mark ? formatRaceMark(result.mark, locale) : dictionary.common.notEntered}
-                              </span>
-                              <span>
-                                <RankBadge
-                                  rank={result.rank}
-                                  label={formatRankWithNotes(result.rank, result.notes, locale) || dictionary.common.emptyDash}
-                                />
-                              </span>
-                              <span className="text-xs text-slate-500">
-                                {formatRaceResultNotes(result.notes, locale) || dictionary.common.emptyDash}
-                              </span>
-                              <span className="text-xs text-slate-500">
-                                {result.organization ? (
-                                  <OrganizationInlineLink locale={locale} muted organization={result.organization} />
-                                ) : (
-                                  result.organizationNameSnapshot ?? dictionary.common.emptyDash
-                                )}
-                              </span>
-                              <span className="text-xs text-slate-500">
-                                {isPublicSource(result.source) ? <SourceLink source={result.source} /> : dictionary.common.emptyDash}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
+                return {
+                  id: result.id,
+                  category: classifyRaceResultCategory(edition.competition.type, result.race.discipline),
+                  desktopRow: (
+                    <div className="grid grid-cols-[0.8fr_1.45fr_1.1fr_0.8fr_0.6fr_1.3fr_1.1fr_1.2fr] items-center px-3.5 py-3 text-sm transition hover:bg-slate-50/70">
+                      <span className="stat-num font-mono text-xs text-slate-500">{raceDate || dictionary.common.emptyDash}</span>
+                      {renderCompetitionEditionName({
+                        locale,
+                        edition,
+                        analyticsEvent: "player_to_competition_click",
+                        analyticsLinkType: "player_race_record",
+                      })}
+                      <span className="text-[#0c1117]">{localizeRaceName(result.race.name, locale)}</span>
+                      <span className="stat-num font-mono text-xs font-bold text-[#0c1117]">
+                        {result.mark ? formatRaceMark(result.mark, locale) : dictionary.common.notEntered}
+                      </span>
+                      <span>
+                        <RankBadge rank={result.rank} label={rankLabel} />
+                      </span>
+                      <span className="text-xs text-slate-500">{notesLabel || dictionary.common.emptyDash}</span>
+                      <span className="text-xs text-slate-500">
+                        {result.organization ? (
+                          <OrganizationInlineLink locale={locale} muted organization={result.organization} />
+                        ) : (
+                          result.organizationNameSnapshot ?? dictionary.common.emptyDash
+                        )}
+                      </span>
+                      <span className="text-xs text-slate-500">
+                        {publicSource ? <SourceLink source={publicSource} /> : dictionary.common.emptyDash}
+                      </span>
                     </div>
-                  </div>
-
-                  <div className="mt-4 space-y-3 md:hidden">
-                    {sortedRaceResults.map((result, index) => {
-                      const edition = result.race.competitionEdition;
-                      const raceDate = formatDate(result.race.startsAt ?? edition.startsOn);
-
-                      return (
-                        <article
-                          data-extra-result={index >= raceResultsPageSize ? "true" : undefined}
-                          className="rounded-xl border border-black/8 bg-slate-50 p-4"
-                          key={result.id}
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0 flex-1">
-                              <p className="stat-num font-mono text-xs font-medium text-slate-400">{raceDate || dictionary.common.emptyDash}</p>
-                              <h3 className="mt-1 font-bold leading-snug">
-                                {renderCompetitionEditionName({
-                                  locale,
-                                  edition,
-                                  analyticsEvent: "player_to_competition_click",
-                                  analyticsLinkType: "player_race_record_mobile",
-                                })}
-                              </h3>
-                            </div>
-                            <div className="shrink-0 whitespace-nowrap text-right">
-                              <p className="text-[0.68rem] font-semibold uppercase text-slate-400">{dictionary.players.raceRank}</p>
-                              <p className="stat-num font-bold">{formatRankWithNotes(result.rank, result.notes, locale) || dictionary.common.emptyDash}</p>
-                            </div>
-                          </div>
-                          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
-                            <div>
-                              <dt className="text-xs text-slate-400">{dictionary.players.raceEvent}</dt>
-                              <dd className="mt-0.5 font-medium">{localizeRaceName(result.race.name, locale)}</dd>
-                            </div>
-                            <div>
-                              <dt className="text-xs text-slate-400">{dictionary.players.raceMark}</dt>
-                              <dd className="stat-num mt-0.5 font-mono font-bold">
-                                {result.mark ? formatRaceMark(result.mark, locale) : dictionary.common.notEntered}
-                              </dd>
-                            </div>
-                            <div>
-                              <dt className="text-xs text-slate-400">{dictionary.players.currentAffiliation}</dt>
-                              <dd className="mt-0.5">
-                                {result.organization ? (
-                                  <OrganizationInlineLink locale={locale} muted organization={result.organization} />
-                                ) : (
-                                  result.organizationNameSnapshot ?? dictionary.common.emptyDash
-                                )}
-                              </dd>
-                            </div>
-                            <div>
-                              <dt className="text-xs text-slate-400">{dictionary.players.raceNotes}</dt>
-                              <dd className="mt-0.5">{formatRaceResultNotes(result.notes, locale) || dictionary.common.emptyDash}</dd>
-                            </div>
-                            <div className="col-span-2">
-                              <dt className="text-xs text-slate-400">{dictionary.players.source}</dt>
-                              <dd className="mt-0.5 text-slate-500">
-                                {isPublicSource(result.source) ? (
-                                  <SourceLink source={result.source} />
-                                ) : (
-                                  dictionary.common.emptyDash
-                                )}
-                              </dd>
-                            </div>
-                          </dl>
-                        </article>
-                      );
-                    })}
-                  </div>
-                </PlayerRaceResultsExpander>
-              ) : (
-                <p className="mt-4 text-sm text-slate-600">{dictionary.common.emptyDash}</p>
-              )}
-            </section>
+                  ),
+                  mobileCard: (
+                    <article className="rounded-xl border border-black/8 bg-slate-50 px-3.5 py-3">
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="min-w-0 flex-1">
+                          <p className="stat-num font-mono text-xs font-medium text-slate-400">
+                            {raceDate || dictionary.common.emptyDash}
+                          </p>
+                          <h3 className="mt-0.5 text-sm font-bold leading-snug text-[#0c1117]">
+                            {renderCompetitionEditionName({
+                              locale,
+                              edition,
+                              analyticsEvent: "player_to_competition_click",
+                              analyticsLinkType: "player_race_record_mobile",
+                            })}
+                          </h3>
+                        </div>
+                        <div className="shrink-0">
+                          <RankBadge rank={result.rank} label={rankLabel} />
+                        </div>
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-black/6 pt-2 text-xs">
+                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                          <span className="font-medium text-slate-700">{localizeRaceName(result.race.name, locale)}</span>
+                          <span className="text-slate-300" aria-hidden="true">·</span>
+                          <span className="stat-num font-mono font-bold text-[#0c1117]">
+                            {result.mark ? formatRaceMark(result.mark, locale) : dictionary.common.notEntered}
+                          </span>
+                        </div>
+                        <span className="text-slate-500">
+                          {result.organization ? (
+                            <OrganizationInlineLink locale={locale} muted organization={result.organization} />
+                          ) : (
+                            result.organizationNameSnapshot ?? dictionary.common.emptyDash
+                          )}
+                        </span>
+                      </div>
+                      {notesLabel || publicSource ? (
+                        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-slate-500">
+                          {notesLabel ? <span className="min-w-0">{notesLabel}</span> : null}
+                          {publicSource ? (
+                            <span className="min-w-0">
+                              <SourceLink source={publicSource} />
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </article>
+                  ),
+                };
+              })}
+            />
           ) : null}
 
           {relatedPlayersWithTags.length > 0 ? (
