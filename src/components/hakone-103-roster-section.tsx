@@ -238,14 +238,14 @@ export function Hakone103RosterSection({
 
   return (
     <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-8">
-      <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-end">
+      <div className="flex flex-col gap-4 border-b border-slate-100 pb-5">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">{c.badge}</p>
           <h2 className="mt-1.5 text-xl font-extrabold tracking-tight text-[#0c1117] sm:text-2xl">{c.title}</h2>
           <p className="mt-1.5 text-sm text-slate-600">{c.subtitle(totalTeams, totalRunners, totalHighSchools)}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-slate-200 bg-slate-100/90 p-1 sm:inline-flex sm:shrink-0 sm:rounded-full">
+        <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-slate-200 bg-slate-100/90 p-1 sm:inline-flex sm:w-fit sm:rounded-full">
           {hasLineup ? (
             <button
               type="button"
