@@ -307,8 +307,12 @@
       "university_ekiden": "대학 역전",
       "corporate_ekiden": "실업단 역전",
       "school_mixed_ekiden": "고교・중학・도도부현 역전",
-      "track_meet": "트랙 경기회",
-      "road_marathon": "로드레이스・마라톤"
+      "international": "국제 대회",
+      "track_championship": "트랙 선수권",
+      "track_invitational": "GP・초청 대회",
+      "track_time_trial": "기록회・선발대회",
+      "marathon": "마라톤",
+      "road_race": "하프・로드레이스"
     },
     "backToList": "대회 목록으로",
     "edition": "회차",

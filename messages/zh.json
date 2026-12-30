@@ -307,8 +307,12 @@
       "university_ekiden": "大学驿传",
       "corporate_ekiden": "实业团驿传",
       "school_mixed_ekiden": "高中・初中・都道府县驿传",
-      "track_meet": "场地赛",
-      "road_marathon": "公路赛・马拉松"
+      "international": "国际大赛",
+      "track_championship": "场地锦标赛",
+      "track_invitational": "GP・招待赛",
+      "track_time_trial": "记录会・选考会",
+      "marathon": "马拉松",
+      "road_race": "半马・公路赛"
     },
     "backToList": "返回赛事一览",
     "edition": "届次",

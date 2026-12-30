@@ -11,7 +11,7 @@ import { formatCompetitionDate } from "@/lib/competition-display";
 import { getDictionary, interpolate, isLocale } from "@/lib/i18n";
 import {
   COMPETITION_CATEGORY_KEYS,
-  getCompetitionCategoryForType,
+  getCompetitionCategory,
   isCompetitionCategoryKey,
   matchesCompetitionCategory,
   publicCompetitionTypes,
@@ -73,16 +73,24 @@ const CATEGORY_BADGE_STYLES: Record<CompetitionCategoryKey, string> = {
   university_ekiden: "border-emerald-200/80 bg-emerald-50 text-emerald-800",
   corporate_ekiden: "border-rose-200/80 bg-rose-50 text-rose-800",
   school_mixed_ekiden: "border-amber-200/80 bg-amber-50 text-amber-800",
-  track_meet: "border-slate-200/90 bg-slate-100/90 text-slate-600",
-  road_marathon: "border-sky-200/80 bg-sky-50 text-sky-800",
+  international: "border-indigo-200/80 bg-indigo-50 text-indigo-800",
+  track_championship: "border-violet-200/80 bg-violet-50 text-violet-800",
+  track_invitational: "border-teal-200/80 bg-teal-50 text-teal-800",
+  track_time_trial: "border-slate-200/90 bg-slate-100/90 text-slate-600",
+  marathon: "border-sky-200/80 bg-sky-50 text-sky-800",
+  road_race: "border-cyan-200/80 bg-cyan-50 text-cyan-800",
 };
 
 const CATEGORY_DOT_STYLES: Record<CompetitionCategoryKey, string> = {
   university_ekiden: "bg-emerald-500",
   corporate_ekiden: "bg-rose-500",
   school_mixed_ekiden: "bg-amber-500",
-  track_meet: "bg-slate-400",
-  road_marathon: "bg-sky-500",
+  international: "bg-indigo-500",
+  track_championship: "bg-violet-500",
+  track_invitational: "bg-teal-500",
+  track_time_trial: "bg-slate-400",
+  marathon: "bg-sky-500",
+  road_race: "bg-cyan-500",
 };
 
 export async function generateMetadata({
@@ -213,7 +221,7 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
     const ekidenLegCount = edition.races.filter((race) => race.discipline === "ekiden_leg").length;
     const teamCount = edition._count.teamCompetitionResults;
     const hasRecordedData = resultCount > 0 || teamCount > 0;
-    const categoryKey = getCompetitionCategoryForType(edition.competition.type) ?? "track_meet";
+    const categoryKey = getCompetitionCategory(edition.competition) ?? "track_championship";
 
     return {
       ...edition,
@@ -243,9 +251,9 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
     : null;
   const activeCategory: CompetitionCategoryKey | "" = isCompetitionCategoryKey(requestedCategory)
     ? requestedCategory
-    : (getCompetitionCategoryForType(selectedCompetition?.type) ?? "");
+    : (getCompetitionCategory(selectedCompetition) ?? "");
   const effectiveCompetitionSlug =
-    selectedCompetition && (!activeCategory || matchesCompetitionCategory(selectedCompetition.type, activeCategory))
+    selectedCompetition && (!activeCategory || matchesCompetitionCategory(selectedCompetition, activeCategory))
       ? selectedCompetition.slug
       : "";
 
@@ -271,7 +279,7 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
   // Year counts reflect current query + category + series selection
   const yearCountMap = new Map<number, number>();
   for (const edition of editionsMatchingQuery) {
-    if (activeCategory && !matchesCompetitionCategory(edition.competition.type, activeCategory)) continue;
+    if (activeCategory && !matchesCompetitionCategory(edition.competition, activeCategory)) continue;
     if (effectiveCompetitionSlug && edition.competition.slug !== effectiveCompetitionSlug) continue;
     yearCountMap.set(edition.year, (yearCountMap.get(edition.year) ?? 0) + 1);
   }
@@ -296,7 +304,7 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
 
   const groupedCompetitionOptions = COMPETITION_CATEGORY_KEYS.map((categoryKey) => {
     const items = allCompetitionOptions.filter((competition) =>
-      matchesCompetitionCategory(competition.type, categoryKey),
+      matchesCompetitionCategory(competition, categoryKey),
     );
     return {
       key: categoryKey,
@@ -337,7 +345,7 @@ export default async function CompetitionsPage({ params, searchParams }: Competi
   }));
 
   const filteredEditions = editionsMatchingQueryAndYear.filter((edition) => {
-    const matchesCategory = !activeCategory || matchesCompetitionCategory(edition.competition.type, activeCategory);
+    const matchesCategory = !activeCategory || matchesCompetitionCategory(edition.competition, activeCategory);
     const matchesCompetition = !effectiveCompetitionSlug || edition.competition.slug === effectiveCompetitionSlug;
     return matchesCategory && matchesCompetition;
   });
