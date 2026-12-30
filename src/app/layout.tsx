@@ -1,11 +1,17 @@
 import { Suspense } from "react";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { AnalyticsEvents } from "@/components/analytics-events";
 import { GoogleAnalytics } from "@/components/google-analytics";
 import { isLocale } from "@/lib/i18n";
 import { htmlLangMap, siteConfig } from "@/lib/site";
 import "./globals.css";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.siteUrl),

@@ -111,7 +111,7 @@ export function FeedbackWidget({ locale }: { locale: Locale }) {
         aria-label={copy.launcher}
       >
         <MessageSquarePlus className="feedback-launcher-icon" aria-hidden="true" />
-        <span>{copy.launcher}</span>
+        <span className="feedback-launcher-label">{copy.launcher}</span>
       </button>
       <dialog
         ref={dialog}

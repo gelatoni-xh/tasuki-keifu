@@ -7,6 +7,7 @@ import Link from "@/components/app-link";
 import { Activity, ChevronDown, ChevronUp, ClipboardList, GraduationCap, Search, Users } from "lucide-react";
 import { EkidenLegLineupPanel } from "@/components/ekiden-leg-lineup-panel";
 import { Hakone103PowerDiagnostics } from "@/components/hakone-103-power-diagnostics";
+import { HorizontalScrollRegion } from "@/components/horizontal-scroll-region";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import type { EkidenLegLineupData } from "@/lib/hub-live-status";
 import { localizeJapanPrefecture } from "@/lib/japan-prefectures";
@@ -535,22 +536,22 @@ export function Hakone103RosterSection({
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+              <HorizontalScrollRegion locale={locale} hintClassName="px-4 pt-2">
+                <table className="w-full min-w-[600px] text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 bg-white text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                      <th className="py-2.5 pl-4 pr-3">{c.colAthlete}</th>
-                      <th className="py-2.5 pr-3">{c.colGrade}</th>
-                      <th className="py-2.5 pr-3">{c.colHighSchool}</th>
-                      <th className="py-2.5 pr-3 text-right">{c.col10000}</th>
-                      <th className="py-2.5 pr-3 text-right">{c.col5000}</th>
-                      <th className="py-2.5 pr-4 text-right">{c.colHalf}</th>
+                      <th className="sticky-table-col whitespace-nowrap bg-white py-2.5 pl-4 pr-3">{c.colAthlete}</th>
+                      <th className="whitespace-nowrap py-2.5 pr-3">{c.colGrade}</th>
+                      <th className="whitespace-nowrap py-2.5 pr-3">{c.colHighSchool}</th>
+                      <th className="whitespace-nowrap py-2.5 pr-3 text-right">{c.col10000}</th>
+                      <th className="whitespace-nowrap py-2.5 pr-3 text-right">{c.col5000}</th>
+                      <th className="whitespace-nowrap py-2.5 pr-4 text-right">{c.colHalf}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
                     {filteredRunners.map((r) => (
-                      <tr key={r.personId} className="transition hover:bg-slate-50/70">
-                        <td className="py-2.5 pl-4 pr-3">
+                      <tr key={r.personId} className="group transition hover:bg-slate-50/70">
+                        <td className="sticky-table-col whitespace-nowrap bg-white py-2.5 pl-4 pr-3 transition group-hover:bg-slate-50">
                           <div className="flex items-center gap-1.5">
                             <Link
                               href={`/${locale}/players/${r.slug}`}
@@ -570,7 +571,7 @@ export function Hakone103RosterSection({
                             ) : null}
                           </div>
                         </td>
-                        <td className="py-2.5 pr-3 text-xs font-medium text-slate-600">
+                        <td className="whitespace-nowrap py-2.5 pr-3 text-xs font-medium text-slate-600">
                           {r.grade ? c.gradeLabel(r.grade) : "—"}
                         </td>
                         <td className="py-2.5 pr-3 text-xs">
@@ -585,20 +586,20 @@ export function Hakone103RosterSection({
                             <span className="text-slate-400">—</span>
                           )}
                         </td>
-                        <td className="py-2.5 pr-3 text-right font-mono text-xs font-semibold tabular-nums text-[#0c1117]">
+                        <td className="whitespace-nowrap py-2.5 pr-3 text-right font-mono text-xs font-semibold tabular-nums text-[#0c1117]">
                           {r.pb10000 ?? <span className="text-slate-300">—</span>}
                         </td>
-                        <td className="py-2.5 pr-3 text-right font-mono text-xs tabular-nums text-slate-600">
+                        <td className="whitespace-nowrap py-2.5 pr-3 text-right font-mono text-xs tabular-nums text-slate-600">
                           {r.pb5000 ?? <span className="text-slate-300">—</span>}
                         </td>
-                        <td className="py-2.5 pr-4 text-right font-mono text-xs tabular-nums text-slate-600">
+                        <td className="whitespace-nowrap py-2.5 pr-4 text-right font-mono text-xs tabular-nums text-slate-600">
                           {r.pbHalf ?? <span className="text-slate-300">—</span>}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </HorizontalScrollRegion>
             </div>
           ) : null}
         </div>

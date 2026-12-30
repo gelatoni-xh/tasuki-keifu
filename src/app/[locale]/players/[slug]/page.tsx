@@ -875,8 +875,8 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
               </div>
               <dl className="mt-4 divide-y divide-black/6 text-sm">
                 <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-slate-500">{dictionary.players.currentAffiliation}</dt>
-                  <dd className="font-semibold text-[#0c1117]">
+                  <dt className="shrink-0 whitespace-nowrap text-slate-500">{dictionary.players.currentAffiliation}</dt>
+                  <dd className="min-w-0 text-right font-semibold text-[#0c1117]">
                     {currentMembership?.organization ? (
                       <OrganizationInlineLink locale={locale} organization={currentMembership.organization} />
                     ) : (
@@ -885,8 +885,8 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-slate-500">{dictionary.players.university}</dt>
-                  <dd className="font-semibold text-[#0c1117]">
+                  <dt className="shrink-0 whitespace-nowrap text-slate-500">{dictionary.players.university}</dt>
+                  <dd className="min-w-0 text-right font-semibold text-[#0c1117]">
                     {university?.organization ? (
                       <OrganizationInlineLink locale={locale} organization={university.organization} />
                     ) : (
@@ -895,16 +895,16 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-slate-500">{dictionary.players.grade}</dt>
-                  <dd className="font-semibold text-[#0c1117]">
+                  <dt className="shrink-0 whitespace-nowrap text-slate-500">{dictionary.players.grade}</dt>
+                  <dd className="min-w-0 text-right font-semibold text-[#0c1117]">
                     {currentUniversityGrade
                       ? interpolate(dictionary.players.gradeValue, { grade: currentUniversityGrade })
                       : dictionary.common.emptyDash}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-slate-500">{dictionary.players.highSchool}</dt>
-                  <dd className="flex flex-wrap items-center justify-end gap-x-1.5 gap-y-1 font-semibold text-[#0c1117]">
+                  <dt className="shrink-0 whitespace-nowrap text-slate-500">{dictionary.players.highSchool}</dt>
+                  <dd className="flex min-w-0 flex-wrap items-center justify-end gap-x-1.5 gap-y-1 text-right font-semibold text-[#0c1117]">
                     {originSchools.length > 0 ? (
                       originSchools.map((organization, index) => (
                         <span className="inline-flex items-center gap-1.5" key={organization.id}>
@@ -918,16 +918,16 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-slate-500">{dictionary.players.hometown}</dt>
-                  <dd className="font-semibold text-[#0c1117]">{localizeJapanPrefecture(player.hometown, locale) || dictionary.common.emptyDash}</dd>
+                  <dt className="shrink-0 whitespace-nowrap text-slate-500">{dictionary.players.hometown}</dt>
+                  <dd className="min-w-0 text-right font-semibold text-[#0c1117]">{localizeJapanPrefecture(player.hometown, locale) || dictionary.common.emptyDash}</dd>
                 </div>
                 <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-slate-500">{dictionary.players.registeredPrefecture}</dt>
-                  <dd className="font-semibold text-[#0c1117]">{localizeJapanPrefecture(player.registeredPrefecture, locale) || dictionary.common.emptyDash}</dd>
+                  <dt className="shrink-0 whitespace-nowrap text-slate-500">{dictionary.players.registeredPrefecture}</dt>
+                  <dd className="min-w-0 text-right font-semibold text-[#0c1117]">{localizeJapanPrefecture(player.registeredPrefecture, locale) || dictionary.common.emptyDash}</dd>
                 </div>
                 <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-slate-500">{dictionary.players.birthDate}</dt>
-                  <dd className="stat-num font-mono font-semibold text-[#0c1117]">
+                  <dt className="shrink-0 whitespace-nowrap text-slate-500">{dictionary.players.birthDate}</dt>
+                  <dd className="stat-num min-w-0 text-right font-mono font-semibold text-[#0c1117]">
                     {formatDate(player.birthDate) || dictionary.common.emptyDash}
                   </dd>
                 </div>
@@ -941,18 +941,18 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                   <h2 className="text-lg font-bold text-[#0c1117]">{dictionary.players.personalBest}</h2>
                 </div>
                 {hasPersonalBests ? (
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
                     {player.personalBests.map((pb) => {
                       const pbMetaLine = [formatDate(pb.achievedOn), pb.competitionName, pb.venue]
                         .filter(Boolean)
                         .join(" / ");
                       const publicSource = isPublicSource(pb.source) ? pb.source : null;
                       return (
-                        <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5" key={pb.id}>
-                          <p className="text-[0.7rem] font-bold uppercase tracking-[0.12em] text-slate-500">
+                        <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 sm:p-3.5" key={pb.id}>
+                          <p className="text-[0.7rem] font-bold tracking-[0.06em] text-slate-500">
                             {formatDiscipline(pb.discipline, locale)}
                           </p>
-                          <p className="stat-num mt-1.5 font-mono text-2xl font-extrabold text-[#0c1117]">{pb.mark}</p>
+                          <p className="stat-num mt-1.5 font-mono text-xl font-extrabold text-[#0c1117] sm:text-2xl">{pb.mark}</p>
                           <div className="mt-2 space-y-1 text-xs leading-5 text-slate-600">
                             {pbMetaLine || !publicSource ? (
                               <p>{pbMetaLine || dictionary.common.emptyDash}</p>
@@ -1083,10 +1083,10 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                           className="rounded-xl border border-black/8 bg-slate-50 p-4"
                           key={result.id}
                         >
-                          <div className="flex items-start justify-between gap-4">
-                            <div>
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1">
                               <p className="stat-num font-mono text-xs font-medium text-slate-400">{raceDate || dictionary.common.emptyDash}</p>
-                              <h3 className="mt-1 font-bold">
+                              <h3 className="mt-1 font-bold leading-snug">
                                 {renderCompetitionEditionName({
                                   locale,
                                   edition,
@@ -1095,7 +1095,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
                                 })}
                               </h3>
                             </div>
-                            <div className="text-right">
+                            <div className="shrink-0 whitespace-nowrap text-right">
                               <p className="text-[0.68rem] font-semibold uppercase text-slate-400">{dictionary.players.raceRank}</p>
                               <p className="stat-num font-bold">{formatRankWithNotes(result.rank, result.notes, locale) || dictionary.common.emptyDash}</p>
                             </div>
