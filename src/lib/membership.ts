@@ -43,15 +43,25 @@ export function sortMembershipsByStartDate(memberships: MembershipWithOrganizati
   return [...memberships].sort((a, b) => {
     const aStart = getMembershipStartSortKey(a);
     const bStart = getMembershipStartSortKey(b);
-    if (aStart !== null && bStart !== null) {
-      if (aStart !== bStart) return aStart - bStart;
+    const aEnd = getMembershipEndSortKey(a);
+    const bEnd = getMembershipEndSortKey(b);
+    const aAnchor = aStart ?? aEnd;
+    const bAnchor = bStart ?? bEnd;
+
+    if (aAnchor !== null && bAnchor !== null) {
+      const aYear = new Date(aAnchor).getUTCFullYear();
+      const bYear = new Date(bAnchor).getUTCFullYear();
+      if (aYear !== bYear) return aYear - bYear;
+      if (aStart === null && bStart !== null) return -1;
+      if (aStart !== null && bStart === null) return 1;
+      if (aStart !== null && bStart !== null && aStart !== bStart) return aStart - bStart;
       return getOrganizationStageOrder(a.organization.type) - getOrganizationStageOrder(b.organization.type);
     }
     const stageDelta =
       getOrganizationStageOrder(a.organization.type) - getOrganizationStageOrder(b.organization.type);
     if (stageDelta !== 0) return stageDelta;
-    if (aStart !== null) return 1;
-    if (bStart !== null) return -1;
+    if (aAnchor !== null) return 1;
+    if (bAnchor !== null) return -1;
     return a.createdAt.getTime() - b.createdAt.getTime();
   });
 }

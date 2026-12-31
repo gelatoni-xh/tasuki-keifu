@@ -172,3 +172,23 @@ test("undated memberships never trigger false parallel attachment", () => {
   assert.deepEqual(layout.spine.map((s) => s.id), ["jhs", "hs", "uni"]);
   assert.equal(layout.attachments.length, 0);
 });
+
+test("ended affiliations with unknown startYear (? - 2022) sort before ongoing current affiliation (2022 - 現在)", () => {
+  const steps = [
+    makeStep({ id: "hs", nameJa: "北稜高校", type: "high_school", startYear: 2000, endYear: 2003, endState: "ended" }),
+    makeStep({ id: "uni", nameJa: "京都産業大学", type: "university", startYear: 2003, endYear: 2007, endState: "ended" }),
+    makeStep({ id: "arata", nameJa: "アラタプロジェクト", type: "corporate_team", startYear: 2016, endYear: 2017, endState: "ended" }),
+    makeStep({ id: "hiramatsu", nameJa: "ひらまつ病院", type: "corporate_team", startYear: 2017, endYear: 2019, endState: "ended" }),
+    makeStep({ id: "obrs", nameJa: "OBRS", type: "corporate_team", startYear: 2022, endState: "ongoing", isCurrent: true }),
+    makeStep({ id: "tape", nameJa: "TAPE JAPAN", type: "corporate_team", endYear: 2022, endState: "ended" }),
+    makeStep({ id: "ntn", nameJa: "NTN", type: "corporate_team", endYear: 2022, endState: "ended" }),
+    makeStep({ id: "sgh", nameJa: "SGホールディングス", type: "corporate_team", endYear: 2022, endState: "ended" }),
+  ];
+
+  const layout = buildCareerLineageLayout(steps);
+  assert.equal(layout.attachments.length, 0);
+  const ids = layout.spine.map((s) => s.id);
+  assert.deepEqual(ids.slice(0, 4), ["hs", "uni", "arata", "hiramatsu"]);
+  assert.equal(ids[ids.length - 1], "obrs");
+  assert.deepEqual(new Set(ids.slice(4, 7)), new Set(["tape", "ntn", "sgh"]));
+});

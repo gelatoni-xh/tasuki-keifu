@@ -129,3 +129,33 @@ test("sortMembershipsByStartDate keeps undated corporate after dated university 
     ["jhs", "hs", "uni", "corp"],
   );
 });
+
+test("sortMembershipsByStartDate places ended (? - 2022) memberships before ongoing (2022 - present) membership", () => {
+  const hiramatsu = makeMembership({
+    id: "hiramatsu",
+    orgName: "ひらまつ病院",
+    orgType: "corporate_team",
+    startYear: 2017,
+    endYear: 2019,
+    endState: "ended",
+  });
+  const obrs = makeMembership({
+    id: "obrs",
+    orgName: "OBRS",
+    orgType: "corporate_team",
+    startYear: 2022,
+    endState: "ongoing",
+  });
+  const ntn = makeMembership({
+    id: "ntn",
+    orgName: "NTN",
+    orgType: "corporate_team",
+    endYear: 2022,
+    endState: "ended",
+  });
+
+  assert.deepEqual(
+    sortMembershipsByStartDate([obrs, ntn, hiramatsu]).map((m) => m.id),
+    ["hiramatsu", "ntn", "obrs"],
+  );
+});

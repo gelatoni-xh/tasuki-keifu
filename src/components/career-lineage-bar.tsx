@@ -137,12 +137,12 @@ function LineageCard({
         style={{ backgroundColor: theme.primary }}
       />
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[0.68rem] font-bold uppercase tracking-[0.1em] text-slate-500">
+        <span className="truncate whitespace-nowrap text-[0.68rem] font-bold uppercase tracking-[0.1em] text-slate-500">
           {organizationType}
         </span>
         {step.isCurrent ? (
           <span
-            className="rounded-full px-2 py-0.5 text-[0.62rem] font-bold"
+            className="shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[0.62rem] font-bold"
             style={{ backgroundColor: theme.primary, color: theme.onPrimary }}
           >
             {formatCurrentBadge(locale)}
@@ -152,7 +152,7 @@ function LineageCard({
       <p className="mt-1.5 truncate text-base font-extrabold text-[#0c1117]">
         {organizationName}
       </p>
-      <p className="stat-num mt-1 font-mono text-xs text-slate-500">{step.periodLabel}</p>
+      <p className="stat-num mt-1 whitespace-nowrap font-mono text-xs text-slate-500">{step.periodLabel}</p>
     </Link>
   );
 }
@@ -166,8 +166,9 @@ export function CareerLineageBar({ locale, title, steps }: CareerLineageBarProps
   const { spine, attachments } = layout;
   const parallelLabel = formatParallelLabel(locale);
 
-  // Linear career path: preserve the original compact single-row layout
+  // Linear career path: single row up to 5 stages, clean multi-row wrap for 6+ stages so cards never clip or squish
   if (attachments.length === 0) {
+    const shouldWrap = spine.length > 5;
     return (
       <section className="panel overflow-hidden" aria-label={title}>
         <div className="flex items-center justify-between gap-3">
@@ -180,11 +181,20 @@ export function CareerLineageBar({ locale, title, steps }: CareerLineageBarProps
           </span>
         </div>
 
-        <div className="mt-4 flex flex-col gap-2 md:flex-row md:items-stretch md:gap-2">
+        <div
+          className={`mt-4 flex flex-col gap-2 md:flex-row md:items-stretch md:gap-2 ${
+            shouldWrap ? "md:flex-wrap md:gap-y-3" : ""
+          }`}
+        >
           {spine.map((step, index) => {
             const isLast = index === spine.length - 1;
             return (
-              <div className="flex flex-1 flex-col items-stretch gap-2 md:flex-row md:items-center" key={step.id}>
+              <div
+                className={`flex flex-col items-stretch gap-2 md:flex-row md:items-center ${
+                  shouldWrap ? "md:min-w-[200px] md:flex-[1_1_22%]" : "md:min-w-0 md:flex-1"
+                }`}
+                key={step.id}
+              >
                 <LineageCard step={step} locale={locale} />
                 {!isLast ? (
                   <>
@@ -208,7 +218,7 @@ export function CareerLineageBar({ locale, title, steps }: CareerLineageBarProps
   }
 
   const desktopGridColumns = spine
-    .map((_, index) => (index === spine.length - 1 ? "minmax(132px, 1fr)" : "minmax(132px, 1fr) 1.5rem"))
+    .map((_, index) => (index === spine.length - 1 ? "minmax(160px, 1fr)" : "minmax(160px, 1fr) 1.5rem"))
     .join(" ");
 
   return (

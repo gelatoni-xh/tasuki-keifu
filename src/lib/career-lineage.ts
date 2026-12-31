@@ -176,21 +176,39 @@ function getRoleSpineRank(role: MembershipRole | null | undefined): number {
   }
 }
 
-function compareLineageCandidates(a: LineageStepInput, b: LineageStepInput, nowYear: number): number {
-  const aYear = a.startDate?.getUTCFullYear() ?? a.startYear ?? null;
-  const bYear = b.startDate?.getUTCFullYear() ?? b.startYear ?? null;
+function isOngoingStep(step: LineageStepInput): boolean {
+  return Boolean(step.isCurrent) || step.endState === "ongoing";
+}
 
-  if (aYear !== null && bYear !== null) {
-    if (aYear !== bYear) return aYear - bYear;
+function compareLineageCandidates(a: LineageStepInput, b: LineageStepInput, nowYear: number): number {
+  const aStart = a.startDate?.getUTCFullYear() ?? a.startYear ?? null;
+  const bStart = b.startDate?.getUTCFullYear() ?? b.startYear ?? null;
+  const aEnd = a.endDate?.getUTCFullYear() ?? a.endYear ?? null;
+  const bEnd = b.endDate?.getUTCFullYear() ?? b.endYear ?? null;
+  const aAnchor = aStart ?? aEnd;
+  const bAnchor = bStart ?? bEnd;
+
+  if (aAnchor !== null && bAnchor !== null) {
+    if (aAnchor !== bAnchor) return aAnchor - bAnchor;
+
+    // Same anchor year: an affiliation that *ended* in this year (? - Y) precedes one that *started* in this year (Y - ...)
+    if (aStart === null && bStart !== null) return -1;
+    if (aStart !== null && bStart === null) return 1;
 
     // Both start in the same year: if both have exact dates in different months, sort chronologically
     if (a.startDate && b.startDate && Math.abs(a.startDate.getTime() - b.startDate.getTime()) > EXACT_OVERLAP_GRACE_MS) {
       return a.startDate.getTime() - b.startDate.getTime();
     }
 
-    // Same start period: keep canonical school/corporate stage earlier on the spine
+    // Same anchor period: keep canonical school/corporate stage earlier on the spine
     const stageDelta = getStageRank(a.organization.type) - getStageRank(b.organization.type);
     if (stageDelta !== 0) return stageDelta;
+
+    // If neither overlaps the other, ended affiliations always precede ongoing/current ones
+    if (!areStepsStrictlyOverlapping(a, b)) {
+      const ongoingDelta = Number(isOngoingStep(a)) - Number(isOngoingStep(b));
+      if (ongoingDelta !== 0) return ongoingDelta;
+    }
 
     // Same stage & start: prefer the longer-spanning membership on the spine so shorter
     // concurrent affiliations attach underneath cleanly
@@ -210,8 +228,10 @@ function compareLineageCandidates(a: LineageStepInput, b: LineageStepInput, nowY
 
   const stageDelta = getStageRank(a.organization.type) - getStageRank(b.organization.type);
   if (stageDelta !== 0) return stageDelta;
-  if (aYear !== null && bYear === null) return -1;
-  if (aYear === null && bYear !== null) return 1;
+  const ongoingDelta = Number(isOngoingStep(a)) - Number(isOngoingStep(b));
+  if (ongoingDelta !== 0) return ongoingDelta;
+  if (aAnchor !== null && bAnchor === null) return -1;
+  if (aAnchor === null && bAnchor !== null) return 1;
   return 0;
 }
 
