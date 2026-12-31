@@ -149,6 +149,14 @@ function MemberCard({
           className="flex min-w-0 items-center gap-1.5 font-bold text-[#0c1117] hover:underline"
         >
           <span className="truncate">{member.name}</span>
+          {!isCompactSchoolGroup && member.gradeOrCohortLabel ? (
+            <span
+              title={member.gradeOrCohortTitle}
+              className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[0.65rem] font-semibold text-slate-600"
+            >
+              {member.gradeOrCohortLabel}
+            </span>
+          ) : null}
           {member.hasLegAward ? (
             <span
               title={extraCopy.legWinnerBadge}
@@ -496,7 +504,10 @@ export function OrganizationMembersPanel({
                             {member.name}
                           </Link>
                           {member.gradeOrCohortLabel ? (
-                            <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[0.66rem] font-semibold text-slate-600">
+                            <span
+                              title={member.gradeOrCohortTitle}
+                              className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[0.66rem] font-semibold text-slate-600"
+                            >
                               {member.gradeOrCohortLabel}
                             </span>
                           ) : null}

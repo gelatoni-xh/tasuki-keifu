@@ -5,6 +5,7 @@ import Link from "@/components/app-link";
 import { HorizontalScrollRegion } from "@/components/horizontal-scroll-region";
 import { ArrowUpDown, Flame, RefreshCw, Search, ShieldAlert, Users } from "lucide-react";
 import { localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
+import { formatCorporateJoinYearTooltip, formatCorporateTenureLabel } from "@/lib/format";
 import { parseMarkToMillis } from "@/lib/hakone-103-diagnostics";
 import type { Locale } from "@/lib/i18n";
 import {
@@ -457,6 +458,18 @@ export function EkidenLegLineupPanel({ locale, variant, lineup, initialTeamSlug,
                   {c.gradeLabel(slot.runner.grade)}
                 </span>
               ) : null}
+              {slot.runner.teamTenureYear ? (
+                <span
+                  title={
+                    slot.runner.teamJoinedYear
+                      ? formatCorporateJoinYearTooltip(slot.runner.teamJoinedYear, locale)
+                      : undefined
+                  }
+                  className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600"
+                >
+                  {formatCorporateTenureLabel(slot.runner.teamTenureYear, locale)}
+                </span>
+              ) : null}
               {slot.runner.isCaptain ? (
                 <span className="rounded bg-[#0c1117] px-1.5 py-0.5 text-[10px] font-bold text-white">
                   {c.captainTag}
@@ -686,6 +699,23 @@ export function EkidenLegLineupPanel({ locale, variant, lineup, initialTeamSlug,
                               {r.grade ? (
                                 <span className="text-[11px] text-slate-500">{c.gradeLabel(r.grade)}</span>
                               ) : null}
+                              {r.teamTenureYear ? (
+                                <span
+                                  title={
+                                    r.teamJoinedYear
+                                      ? formatCorporateJoinYearTooltip(r.teamJoinedYear, locale)
+                                      : undefined
+                                  }
+                                  className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600"
+                                >
+                                  {formatCorporateTenureLabel(r.teamTenureYear, locale)}
+                                </span>
+                              ) : null}
+                              {r.isRookie ? (
+                                <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                                  {c.rookieTag}
+                                </span>
+                              ) : null}
                               {r.isReplacedOut ? (
                                 <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
                                   {c.replacedOutTag(r.replacedFromLeg)}
@@ -861,6 +891,23 @@ export function EkidenLegLineupPanel({ locale, variant, lineup, initialTeamSlug,
                           </Link>
                           {item.runner.grade ? (
                             <span className="text-xs text-slate-400">{c.gradeLabel(item.runner.grade)}</span>
+                          ) : null}
+                          {item.runner.teamTenureYear ? (
+                            <span
+                              title={
+                                item.runner.teamJoinedYear
+                                  ? formatCorporateJoinYearTooltip(item.runner.teamJoinedYear, locale)
+                                  : undefined
+                              }
+                              className="text-xs text-slate-400"
+                            >
+                              {formatCorporateTenureLabel(item.runner.teamTenureYear, locale)}
+                            </span>
+                          ) : null}
+                          {item.runner.isRookie ? (
+                            <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                              {c.rookieTag}
+                            </span>
                           ) : null}
                           {item.runner.isCaptain ? (
                             <span className="rounded bg-[#0c1117] px-1.5 py-0.5 text-[10px] font-bold text-white">

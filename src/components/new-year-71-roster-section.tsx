@@ -1,6 +1,7 @@
 "use client";
 
 import { localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
+import { formatCorporateJoinYearTooltip, formatCorporateTenureLabel } from "@/lib/format";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/app-link";
@@ -49,6 +50,7 @@ const COPY: Record<
     regions: Record<NewYearRegionKey, string>;
     searchPlaceholder: string;
     colAthlete: string;
+    colTenure: string;
     colUniversity: string;
     colHighSchool: string;
     col10000: string;
@@ -94,6 +96,7 @@ const COPY: Record<
     regions: { east: "東日本", chubu: "中部", hokuriku: "北陸", kansai: "関西", chugoku: "中国", kyushu: "九州" },
     searchPlaceholder: "選手名・出身大学・高校で絞り込み...",
     colAthlete: "選手",
+    colTenure: "在籍",
     colUniversity: "出身大学",
     colHighSchool: "出身高校",
     col10000: "10000m PB",
@@ -138,6 +141,7 @@ const COPY: Record<
     regions: { east: "东日本", chubu: "中部", hokuriku: "北陆", kansai: "关西", chugoku: "中国", kyushu: "九州" },
     searchPlaceholder: "按选手名、出身大学或高中筛选...",
     colAthlete: "选手",
+    colTenure: "在队",
     colUniversity: "出身大学",
     colHighSchool: "出身高中",
     col10000: "10000m PB",
@@ -182,6 +186,7 @@ const COPY: Record<
     regions: { east: "東日本", chubu: "中部", hokuriku: "北陸", kansai: "關西", chugoku: "中國", kyushu: "九州" },
     searchPlaceholder: "依選手名、出身大學或高中篩選...",
     colAthlete: "選手",
+    colTenure: "在隊",
     colUniversity: "出身大學",
     colHighSchool: "出身高中",
     col10000: "10000m PB",
@@ -226,6 +231,7 @@ const COPY: Record<
     regions: { east: "동일본", chubu: "주부", hokuriku: "호쿠리쿠", kansai: "간사이", chugoku: "주고쿠", kyushu: "규슈" },
     searchPlaceholder: "선수명, 출신 대학 또는 고교 검색...",
     colAthlete: "선수",
+    colTenure: "연차",
     colUniversity: "출신 대학",
     colHighSchool: "출신 고교",
     col10000: "10000m PB",
@@ -270,6 +276,7 @@ const COPY: Record<
     regions: { east: "East Japan", chubu: "Chubu", hokuriku: "Hokuriku", kansai: "Kansai", chugoku: "Chugoku", kyushu: "Kyushu" },
     searchPlaceholder: "Filter by runner, university, or high school...",
     colAthlete: "Runner",
+    colTenure: "Tenure",
     colUniversity: "University",
     colHighSchool: "High School",
     col10000: "10000m PB",
@@ -645,6 +652,18 @@ export function NewYear71RosterSection({
                           >
                             <div className="min-w-0">
                               <span className="font-bold text-[#0c1117]">{localizeRunnerName(r, locale)}</span>
+                              {r.teamTenureYear ? (
+                                <span
+                                  title={
+                                    r.teamJoinedYear
+                                      ? formatCorporateJoinYearTooltip(r.teamJoinedYear, locale)
+                                      : undefined
+                                  }
+                                  className="ml-1.5 text-[11px] font-normal text-slate-400"
+                                >
+                                  {formatCorporateTenureLabel(r.teamTenureYear, locale)}
+                                </span>
+                              ) : null}
                               {r.isRookie ? (
                                 <span className="ml-1.5 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
                                   {c.rookie}
@@ -855,6 +874,7 @@ export function NewYear71RosterSection({
                   <thead>
                     <tr className="border-b border-slate-100 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                       <th className="sticky-table-col whitespace-nowrap bg-slate-50 py-2.5 pl-4 pr-3">{c.colAthlete}</th>
+                      <th className="whitespace-nowrap py-2.5 pr-3">{c.colTenure}</th>
                       <th className="whitespace-nowrap py-2.5 pr-3">{c.colUniversity}</th>
                       <th className="whitespace-nowrap py-2.5 pr-3">{c.colHighSchool}</th>
                       <th className="whitespace-nowrap py-2.5 pr-3 text-right">{c.col10000}</th>
@@ -879,6 +899,20 @@ export function NewYear71RosterSection({
                               {c.rookie}
                             </span>
                           ) : null}
+                        </td>
+                        <td
+                          className="whitespace-nowrap py-2.5 pr-3 text-xs font-medium text-slate-600"
+                          title={
+                            r.teamJoinedYear
+                              ? formatCorporateJoinYearTooltip(r.teamJoinedYear, locale)
+                              : undefined
+                          }
+                        >
+                          {r.teamTenureYear ? (
+                            formatCorporateTenureLabel(r.teamTenureYear, locale)
+                          ) : (
+                            <span className="text-slate-300">—</span>
+                          )}
                         </td>
                         <td className="py-2.5 pr-3 text-xs text-slate-700">
                           {r.university ? (

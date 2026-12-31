@@ -19,6 +19,8 @@ import { NON_ENTRY_RACE_WHERE } from "@/lib/entry-races";
 import { prisma } from "@/lib/prisma";
 import { getTasukiTheme, localizeTasukiMotif } from "@/lib/tasuki-colors";
 import {
+  formatCorporateJoinYearTooltip,
+  formatCorporateTenureLabel,
   formatDate,
   formatMembershipRole,
   formatOrganizationType,
@@ -29,6 +31,8 @@ import { getDictionary, interpolate, isLocale, type Locale } from "@/lib/i18n";
 import {
   formatMembershipPeriod,
   getDisplayMembership,
+  inferCorporateTeamJoinYear,
+  inferCorporateTeamTenureYear,
   isCurrentMembership,
   isMembershipPeriodUnknown,
   isSchoolOrganizationType,
@@ -853,6 +857,15 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
     const pbs = pbSummaryByPersonId.get(membership.personId) ?? {};
     const primaryPb = pickPrimaryPbDisplay(pbs, organization.type);
     const relatedOrg = pickRelatedOrgForCard(membership.personId, isFormer);
+    const corporateTenureYear =
+      !isFormer &&
+      !customPeriod &&
+      organization.type === "corporate_team" &&
+      isCurrentMembership(membership, now)
+        ? inferCorporateTeamTenureYear(membership, now)
+        : null;
+    const corporateJoinYear =
+      corporateTenureYear != null ? inferCorporateTeamJoinYear(membership) : null;
 
     return {
       membership,
@@ -889,6 +902,14 @@ export default async function OrganizationDetailPage({ params }: OrganizationDet
           ),
         linkType,
         directoryScore: membership.person.directoryScore,
+        gradeOrCohortLabel:
+          corporateTenureYear != null
+            ? formatCorporateTenureLabel(corporateTenureYear, locale)
+            : undefined,
+        gradeOrCohortTitle:
+          corporateJoinYear != null
+            ? formatCorporateJoinYearTooltip(corporateJoinYear, locale)
+            : undefined,
         primaryPbLabel: primaryPb?.fullText,
         pbs: {
           m5000: pbs.m5000 ? { mark: pbs.m5000.mark, ms: pbs.m5000.markMillis } : null,

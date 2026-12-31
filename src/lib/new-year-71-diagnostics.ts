@@ -89,6 +89,8 @@ export type NewYear71EntryRunner = {
   displayNameKana: string | null;
   isRookie: boolean;
   isCaptain: boolean;
+  teamTenureYear?: number | null;
+  teamJoinedYear?: number | null;
   teamSlug: string;
   teamNameJa: string;
   teamNameKana?: string | null;
@@ -153,6 +155,8 @@ export type NewYear71UniversityPipeline = {
     nameZh: string | null;
     nameEn: string | null;
     isRookie: boolean;
+    teamTenureYear?: number | null;
+    teamJoinedYear?: number | null;
     teamSlug: string;
     teamNameJa: string;
     teamNameKana?: string | null;

@@ -93,6 +93,8 @@ export type EkidenLineupRunner = {
   nameEn: string | null;
   displayNameKana: string | null;
   grade: number | null;
+  teamTenureYear?: number | null;
+  teamJoinedYear?: number | null;
   isCaptain: boolean;
   isRookie: boolean;
   pb5000: string | null;

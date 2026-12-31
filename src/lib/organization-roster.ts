@@ -32,6 +32,7 @@ export type OrganizationMemberItem = {
   badge?: string;
   directoryScore?: number;
   gradeOrCohortLabel?: string;
+  gradeOrCohortTitle?: string;
   primaryPbLabel?: string;
   pbs?: OrganizationMemberPbData;
   relatedOrg?: OrganizationMemberRelatedOrg;

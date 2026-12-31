@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  findTeamMembership,
   getDisplayMembership,
+  inferCorporateTeamJoinYear,
+  inferCorporateTeamTenureYear,
   sortMembershipsByStartDate,
   type MembershipWithOrganization,
 } from "./membership";
+import { formatCorporateJoinYearTooltip, formatCorporateTenureLabel } from "./format";
 
 function makeMembership(overrides: {
   id: string;
@@ -158,4 +162,155 @@ test("sortMembershipsByStartDate places ended (? - 2022) memberships before ongo
     sortMembershipsByStartDate([obrs, ntn, hiramatsu]).map((m) => m.id),
     ["hiramatsu", "ntn", "obrs"],
   );
+});
+
+test("inferCorporateTeamTenureYear computes 1-indexed tenure for April joins, mid-year transfers, and Jan-Mar transfers", () => {
+  const ny71Date = new Date("2027-01-01T00:00:00Z");
+
+  // 2026-04-01 rookie -> 1年目
+  assert.equal(
+    inferCorporateTeamTenureYear(
+      makeMembership({
+        id: "r1",
+        orgName: "GMOインターネットグループ",
+        orgType: "corporate_team",
+        startDate: new Date("2026-04-01T00:00:00Z"),
+        startYear: 2026,
+        endState: "ongoing",
+      }),
+      ny71Date,
+    ),
+    1,
+  );
+
+  // 2024-11-18 mid-year transfer -> 3年目
+  assert.equal(
+    inferCorporateTeamTenureYear(
+      makeMembership({
+        id: "r2",
+        orgName: "GMOインターネットグループ",
+        orgType: "corporate_team",
+        startDate: new Date("2024-11-18T00:00:00Z"),
+        startYear: 2024,
+        endState: "ongoing",
+      }),
+      ny71Date,
+    ),
+    3,
+  );
+
+  // 2023-02-01 early-year transfer -> 4年目 (2024, 2025, 2026, 2027)
+  assert.equal(
+    inferCorporateTeamTenureYear(
+      makeMembership({
+        id: "r3",
+        orgName: "トヨタ自動車",
+        orgType: "corporate_team",
+        startDate: new Date("2023-02-01T00:00:00Z"),
+        startYear: 2023,
+        endState: "ongoing",
+      }),
+      ny71Date,
+    ),
+    4,
+  );
+
+  // 2026-03-16 early-year transfer -> 1年目
+  assert.equal(
+    inferCorporateTeamTenureYear(
+      makeMembership({
+        id: "r4",
+        orgName: "コモディイイダ",
+        orgType: "corporate_team",
+        startDate: new Date("2026-03-16T00:00:00Z"),
+        startYear: 2026,
+        endState: "ongoing",
+      }),
+      ny71Date,
+    ),
+    1,
+  );
+
+  // Undated membership -> null
+  assert.equal(
+    inferCorporateTeamTenureYear(
+      makeMembership({
+        id: "r5",
+        orgName: "SGホールディングス",
+        orgType: "corporate_team",
+        endState: "ongoing",
+      }),
+      ny71Date,
+    ),
+    null,
+  );
+
+  // Coach role -> null
+  assert.equal(
+    inferCorporateTeamTenureYear(
+      makeMembership({
+        id: "r6",
+        orgName: "GMOインターネットグループ",
+        orgType: "corporate_team",
+        startYear: 2020,
+        endState: "ongoing",
+        role: "coach",
+      }),
+      ny71Date,
+    ),
+    null,
+  );
+
+  // Advances on April 1 of next fiscal year
+  const fy2027 = new Date("2027-04-01T00:00:00Z");
+  assert.equal(
+    inferCorporateTeamTenureYear(
+      makeMembership({
+        id: "r7",
+        orgName: "GMOインターネットグループ",
+        orgType: "corporate_team",
+        startDate: new Date("2026-04-01T00:00:00Z"),
+        startYear: 2026,
+        endState: "ongoing",
+      }),
+      fy2027,
+    ),
+    2,
+  );
+});
+
+test("findTeamMembership selects matching team slug and prefers active record", () => {
+  const prevTeam = makeMembership({
+    id: "sumitomo",
+    orgName: "住友電工",
+    orgType: "corporate_team",
+    startYear: 2020,
+    endYear: 2024,
+    endState: "ended",
+  });
+  const currentTeam = makeMembership({
+    id: "gmo",
+    orgName: "GMOインターネットグループ",
+    orgType: "corporate_team",
+    startDate: new Date("2024-11-18T00:00:00Z"),
+    startYear: 2024,
+    endState: "ongoing",
+  });
+
+  const matched = findTeamMembership([prevTeam, currentTeam], "org-gmo");
+  assert.equal(matched?.id, "gmo");
+  assert.equal(inferCorporateTeamJoinYear(matched), 2024);
+  assert.equal(findTeamMembership([prevTeam], "org-gmo"), null);
+});
+
+test("formatCorporateTenureLabel and formatCorporateJoinYearTooltip support all 5 locales", () => {
+  assert.equal(formatCorporateTenureLabel(3, "ja"), "3年目");
+  assert.equal(formatCorporateTenureLabel(3, "zh"), "第3年");
+  assert.equal(formatCorporateTenureLabel(3, "zh-Hant"), "第3年");
+  assert.equal(formatCorporateTenureLabel(3, "ko"), "3년차");
+  assert.equal(formatCorporateTenureLabel(3, "en"), "Yr 3");
+
+  assert.equal(formatCorporateJoinYearTooltip(2024, "ja"), "2024年〜");
+  assert.equal(formatCorporateJoinYearTooltip(2024, "zh"), "2024年加入");
+  assert.equal(formatCorporateJoinYearTooltip(2024, "en"), "Since 2024");
 });

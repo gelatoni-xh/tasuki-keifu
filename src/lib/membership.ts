@@ -351,6 +351,81 @@ export function inferCurrentUniversityGrade(
   return grade > 0 && grade <= maxGrade ? grade : null;
 }
 
+export function findTeamMembership<
+  T extends Pick<Membership, "startDate" | "startYear" | "endDate" | "endYear" | "endState"> & {
+    organization: { slug: string };
+  },
+>(memberships: T[], teamSlug: string): T | null {
+  const matched = memberships.filter((m) => m.organization.slug === teamSlug);
+  if (matched.length === 0) return null;
+  if (matched.length === 1) return matched[0]!;
+
+  return (
+    [...matched].sort((left, right) => {
+      const activeDelta =
+        Number(right.endState !== "ended") - Number(left.endState !== "ended");
+      if (activeDelta !== 0) return activeDelta;
+      const leftStart = getMembershipStartSortKey(left) ?? 0;
+      const rightStart = getMembershipStartSortKey(right) ?? 0;
+      return rightStart - leftStart;
+    })[0] ?? null
+  );
+}
+
+export function inferCorporateTeamJoinYear(
+  membership: Pick<Membership, "startDate" | "startYear"> | null | undefined,
+): number | null {
+  if (!membership) return null;
+  if (membership.startDate) {
+    return membership.startDate.getUTCFullYear();
+  }
+  return membership.startYear ?? null;
+}
+
+/**
+ * Computes a runner's 1-indexed tenure year at a corporate team (e.g. 1 = 1年目, 3 = 3年目)
+ * relative to the Japanese fiscal/ekiden year containing `referenceDate`.
+ * For New Year Ekiden 71 (2027-01-01, FY2026), a 2026 joiner is 1年目, 2025 -> 2年目, 2024 -> 3年目, etc.
+ */
+export function inferCorporateTeamTenureYear(
+  membership:
+    | (Pick<Membership, "startDate" | "endDate" | "startYear" | "endYear" | "endState"> &
+        Partial<Pick<Membership, "role">>)
+    | null
+    | undefined,
+  referenceDate = new Date(),
+): number | null {
+  if (!membership) return null;
+  if (membership.role && membership.role !== "athlete") {
+    return null;
+  }
+
+  const refYear = referenceDate.getUTCFullYear();
+  if (membership.startDate && membership.startDate > referenceDate) {
+    return null;
+  }
+  if (membership.endDate && membership.endDate < referenceDate) {
+    return null;
+  }
+  if (!membership.endDate && membership.endYear != null && membership.endYear < refYear) {
+    return null;
+  }
+  if (membership.endState === "ended" && !membership.endDate && membership.endYear == null) {
+    return null;
+  }
+
+  const joinYear = inferCorporateTeamJoinYear(membership);
+  if (joinYear == null || joinYear > refYear) {
+    return null;
+  }
+
+  const refFiscalYear = getAcademicYearStartYear(referenceDate);
+  const rawTenure = refFiscalYear - joinYear + 1;
+  const tenure = rawTenure <= 0 && joinYear === refYear ? 1 : rawTenure;
+
+  return tenure > 0 && tenure <= 35 ? tenure : null;
+}
+
 export function formatMembershipPeriod(
   membership: Pick<Membership, "startDate" | "endDate" | "startYear" | "endYear" | "endState">,
   locale: Locale = "ja",

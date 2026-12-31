@@ -23,6 +23,8 @@ export type Ekiden2027SpotlightRunner = {
   liveMark: string | null;
   liveRank: number | null;
   grade: number | null;
+  teamTenureYear?: number | null;
+  teamJoinedYear?: number | null;
   isCaptain: boolean;
   isRookie: boolean;
   pb10000: string | null;
@@ -305,6 +307,8 @@ export function buildEkiden2027SpotlightIndex(input: {
         team: teamOrg,
         ...st,
         grade: null,
+        teamTenureYear: r.teamTenureYear ?? null,
+        teamJoinedYear: r.teamJoinedYear ?? null,
         isCaptain: r.isCaptain,
         isRookie: r.isRookie,
         pb10000: r.pb10000,
