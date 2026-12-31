@@ -1,6 +1,7 @@
 import Link from "@/components/app-link";
 import { ArrowRight, Flag } from "lucide-react";
 import { localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
+import { formatCorporateJoinYearTooltip, formatCorporateTenureLabel } from "@/lib/format";
 import type {
   Ekiden2027EditionKey,
   Ekiden2027SpotlightRunner,
@@ -277,6 +278,18 @@ export function OrganizationEkiden2027SpotlightCard({ locale, spotlight, accentC
                           {runner.grade ? (
                             <span className="shrink-0 text-[11px] font-medium text-slate-400">
                               {c.gradeLabel(runner.grade)}
+                            </span>
+                          ) : null}
+                          {runner.teamTenureYear ? (
+                            <span
+                              title={
+                                runner.teamJoinedYear
+                                  ? formatCorporateJoinYearTooltip(runner.teamJoinedYear, locale)
+                                  : undefined
+                              }
+                              className="shrink-0 text-[11px] font-medium text-slate-400"
+                            >
+                              {formatCorporateTenureLabel(runner.teamTenureYear, locale)}
                             </span>
                           ) : null}
                           {runner.isRookie ? (

@@ -15,7 +15,13 @@ import {
   type RawLegEntryAssignment,
   type RawLiveLegRun,
 } from "@/lib/hub-live-status";
-import { getUniversityMembership, inferCurrentUniversityGrade } from "@/lib/membership";
+import {
+  findTeamMembership,
+  getUniversityMembership,
+  inferCorporateTeamJoinYear,
+  inferCorporateTeamTenureYear,
+  inferCurrentUniversityGrade,
+} from "@/lib/membership";
 import {
   inferNewYear71Region,
   type NewYear71EntryRunner,
@@ -838,9 +844,11 @@ export async function getNewYearEkiden2027HubData() {
   });
 }
 
+const NEW_YEAR_71_RACE_DATE = new Date("2027-01-01T00:00:00Z");
+
 export async function getNewYear71EntryData(lastYearRankBySlug: Record<string, number> = {}) {
   const scopeVersion = await getScopeVersion("competition-detail");
-  return getCachedValue(`seo-hub:new-year-71-entries:v2:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
+  return getCachedValue(`seo-hub:new-year-71-entries:v3:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
     const rows = await prisma.raceResult.findMany({
       where: {
         race: { slug: "new-year-ekiden-71-team-entry" },
@@ -883,15 +891,21 @@ export async function getNewYear71EntryData(lastYearRankBySlug: Record<string, n
 
       const univMembership = row.person.memberships.find((m) => m.organization.type === "university");
       const hsMembership = row.person.memberships.find((m) => m.organization.type === "high_school");
-      const corpMembership = row.person.memberships.find(
-        (m) => m.organization.slug === team.slug || m.organization.type === "corporate_team",
+      const corpMembership = findTeamMembership(row.person.memberships, team.slug);
+      const teamTenureYear = inferCorporateTeamTenureYear(corpMembership, NEW_YEAR_71_RACE_DATE);
+      const teamJoinedYear = inferCorporateTeamJoinYear(corpMembership);
+      const hasPriorCorporateTeam = row.person.memberships.some(
+        (m) =>
+          m.organization.type === "corporate_team" &&
+          m.organization.slug !== team.slug &&
+          (m.endState === "ended" || (m.startYear != null && m.startYear < 2026)),
       );
 
       const isRookie =
-        corpMembership?.startYear === 2026 ||
-        univMembership?.endYear === 2026 ||
         (row.notes ?? "").includes("新人") ||
-        (row.notes ?? "").includes("ルーキー");
+        (row.notes ?? "").includes("ルーキー") ||
+        univMembership?.endYear === 2026 ||
+        (!hasPriorCorporateTeam && corpMembership?.startYear === 2026);
       const isCaptain = (row.notes ?? "").includes("主将") || (row.notes ?? "").includes("キャプテン");
 
       const pbByDisc = new Map<string, string>();
@@ -910,6 +924,8 @@ export async function getNewYear71EntryData(lastYearRankBySlug: Record<string, n
         displayNameKana: row.person.displayNameKana,
         isRookie,
         isCaptain,
+        teamTenureYear,
+        teamJoinedYear,
         teamSlug: team.slug,
         teamNameJa: team.nameJa,
         teamNameKana: team.nameKana,
@@ -1001,6 +1017,8 @@ export async function getNewYear71EntryData(lastYearRankBySlug: Record<string, n
             nameEn: runner.nameEn,
             displayNameKana: runner.displayNameKana,
             isRookie: runner.isRookie,
+            teamTenureYear: runner.teamTenureYear,
+            teamJoinedYear: runner.teamJoinedYear,
             teamSlug: team.slug,
             teamNameJa: team.nameJa,
             teamNameKana: team.nameKana,
@@ -1164,7 +1182,7 @@ function emptyLiveData(editionSlug: string, totalLegs: number): HubLiveData {
 async function getEkiden2027LiveBundle(editionSlug: string, totalLegs: number) {
   const scopeVersion = await getScopeVersion("competition-detail");
   return getCachedValue(
-    `seo-hub:live-bundle:${editionSlug}:v1:${scopeVersion}`,
+    `seo-hub:live-bundle:${editionSlug}:v2:${scopeVersion}`,
     LIVE_HUB_CACHE_TTL_MS,
     async () => {
       const edition = await prisma.competitionEdition.findUnique({
@@ -1287,7 +1305,17 @@ async function getEkiden2027LiveBundle(editionSlug: string, totalLegs: number) {
           }
         }
         const uniMembership = getUniversityMembership(row.person.memberships);
-        const grade = row.gradeAtRace ?? (uniMembership ? inferCurrentUniversityGrade(uniMembership) : null);
+        const isNewYear = editionSlug.startsWith("new-year-ekiden-");
+        const grade = isNewYear
+          ? null
+          : (row.gradeAtRace ?? (uniMembership ? inferCurrentUniversityGrade(uniMembership) : null));
+        const teamMembership = isNewYear
+          ? findTeamMembership(row.person.memberships, teamSlug)
+          : null;
+        const teamTenureYear = isNewYear
+          ? inferCorporateTeamTenureYear(teamMembership, NEW_YEAR_71_RACE_DATE)
+          : null;
+        const teamJoinedYear = isNewYear ? inferCorporateTeamJoinYear(teamMembership) : null;
         const hsOrg = row.person.memberships.find((m) => m.organization.type === "high_school")?.organization;
         const univOrg = row.person.memberships.find((m) => m.organization.type === "university")?.organization;
         const secondaryOrg = editionSlug.startsWith("hakone-") ? hsOrg : univOrg;
@@ -1301,6 +1329,8 @@ async function getEkiden2027LiveBundle(editionSlug: string, totalLegs: number) {
           nameEn: row.person.displayNameEn ?? row.person.displayNameRoman,
           displayNameKana: row.person.displayNameKana,
           grade,
+          teamTenureYear,
+          teamJoinedYear,
           isCaptain: Boolean(row.notes?.includes("主将") || row.notes?.includes("キャプテン")),
           isRookie: Boolean(row.notes?.includes("新人") || row.notes?.includes("ルーキー")),
           pb5000: pbByDisc.get("m5000") ?? null,
@@ -1681,6 +1711,8 @@ export async function getNewYear71LegLineupData(
         nameEn: r.nameEn,
         displayNameKana: r.displayNameKana,
         grade: null,
+        teamTenureYear: r.teamTenureYear ?? null,
+        teamJoinedYear: r.teamJoinedYear ?? null,
         isCaptain: r.isCaptain,
         isRookie: r.isRookie,
         pb5000: r.pb5000,

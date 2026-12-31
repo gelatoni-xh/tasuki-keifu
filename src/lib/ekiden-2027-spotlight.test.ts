@@ -165,6 +165,8 @@ const NEW_YEAR_TEAMS: NewYear71TeamEntry[] = [
         displayNameKana: null,
         isRookie: true,
         isCaptain: false,
+        teamTenureYear: 1,
+        teamJoinedYear: 2026,
         teamSlug: "gmo-internet-group",
         teamNameJa: "GMOインターネットグループ",
         teamNameKana: null,
@@ -275,6 +277,8 @@ test("buildEkiden2027SpotlightIndex maps high school alumni, university own+OB, 
   assert.equal(aogaku.sections[1].relation, "alumni");
   assert.equal(aogaku.sections[1].runners[0].slug, "asahi-kuroda");
   assert.equal(aogaku.sections[1].runners[0].leg, 5);
+  assert.equal(aogaku.sections[1].runners[0].teamTenureYear, 1);
+  assert.equal(aogaku.sections[1].runners[0].teamJoinedYear, 2026);
 
   // Player badges map starters & reserves cleanly
   const matsudaBadges = index.byPersonId.get("p-matsuda");

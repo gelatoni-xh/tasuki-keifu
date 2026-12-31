@@ -244,3 +244,33 @@ export function formatRaceResultNotes(
 
   return parts.join(" / ");
 }
+
+export function formatCorporateTenureLabel(years: number, locale: Locale = "ja"): string {
+  switch (locale) {
+    case "zh":
+    case "zh-Hant":
+      return `第${years}年`;
+    case "ko":
+      return `${years}년차`;
+    case "en":
+      return `Yr ${years}`;
+    case "ja":
+    default:
+      return `${years}年目`;
+  }
+}
+
+export function formatCorporateJoinYearTooltip(joinYear: number, locale: Locale = "ja"): string {
+  switch (locale) {
+    case "zh":
+    case "zh-Hant":
+      return `${joinYear}年加入`;
+    case "ko":
+      return `${joinYear}년 입단`;
+    case "en":
+      return `Since ${joinYear}`;
+    case "ja":
+    default:
+      return `${joinYear}年〜`;
+  }
+}

@@ -19,7 +19,7 @@ const SPOTLIGHT_CACHE_TTL_MS = 1000 * 60 * 15;
 
 async function getEkiden2027SpotlightIndex(): Promise<Ekiden2027SpotlightIndex> {
   const scopeVersion = await getScopeVersion("competition-detail");
-  return getCachedValue(`ekiden-2027-spotlight:${scopeVersion}`, SPOTLIGHT_CACHE_TTL_MS, async () => {
+  return getCachedValue(`ekiden-2027-spotlight:v2:${scopeVersion}`, SPOTLIGHT_CACHE_TTL_MS, async () => {
     const [hakoneEntry, newYearEntry] = await Promise.all([
       getHakone103EntryData(),
       getNewYear71EntryData(),
