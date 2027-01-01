@@ -143,18 +143,70 @@ export function getJuniorHighSchoolMembership(memberships: MembershipWithOrganiz
   );
 }
 
-export function getHighSchoolMembership(memberships: MembershipWithOrganization[]) {
+function selectLatestSchoolMembership<
+  T extends Pick<Membership, "startDate" | "endDate" | "startYear" | "endYear" | "endState" | "role" | "createdAt"> & {
+    organization: { type: OrganizationType };
+  },
+>(memberships: T[], orgType: "high_school" | "university"): T | null {
+  const matched = memberships.filter((membership) => membership.organization.type === orgType);
+  if (matched.length === 0) return null;
+  if (matched.length === 1) return matched[0]!;
+
   return (
-    memberships.find((membership) => membership.organization.type === "high_school") ??
-    null
+    [...matched].sort((left, right) => {
+      // Prefer athlete membership over coach/staff when selecting alma mater
+      const leftIsAthlete = left.role === "athlete" ? 1 : 0;
+      const rightIsAthlete = right.role === "athlete" ? 1 : 0;
+      if (rightIsAthlete !== leftIsAthlete) return rightIsAthlete - leftIsAthlete;
+
+      // Prefer ongoing enrollment over ended enrollment
+      const leftOngoing = left.endState === "ongoing" ? 1 : 0;
+      const rightOngoing = right.endState === "ongoing" ? 1 : 0;
+      if (rightOngoing !== leftOngoing) return rightOngoing - leftOngoing;
+
+      // Prefer latest graduation / end year (critical for high school transfer students)
+      const leftEnd = getMembershipEndSortKey(left);
+      const rightEnd = getMembershipEndSortKey(right);
+      const leftStart = getMembershipStartSortKey(left);
+      const rightStart = getMembershipStartSortKey(right);
+
+      if (leftEnd !== null && rightEnd !== null && rightEnd !== leftEnd) {
+        return rightEnd - leftEnd;
+      }
+      if (leftEnd !== null && rightEnd === null) {
+        if (rightStart !== null && rightStart > leftEnd) return 1;
+        return -1;
+      }
+      if (leftEnd === null && rightEnd !== null) {
+        if (leftStart !== null && leftStart > rightEnd) return -1;
+        return 1;
+      }
+
+      if (leftStart !== null && rightStart !== null && rightStart !== leftStart) {
+        return rightStart - leftStart;
+      }
+      if (leftStart !== null && rightStart === null) return -1;
+      if (leftStart === null && rightStart !== null) return 1;
+
+      return right.createdAt.getTime() - left.createdAt.getTime();
+    })[0] ?? null
   );
 }
 
-export function getUniversityMembership(memberships: MembershipWithOrganization[]) {
-  return (
-    memberships.find((membership) => membership.organization.type === "university") ??
-    null
-  );
+export function getHighSchoolMembership<
+  T extends Pick<Membership, "startDate" | "endDate" | "startYear" | "endYear" | "endState" | "role" | "createdAt"> & {
+    organization: { type: OrganizationType };
+  },
+>(memberships: T[]): T | null {
+  return selectLatestSchoolMembership(memberships, "high_school");
+}
+
+export function getUniversityMembership<
+  T extends Pick<Membership, "startDate" | "endDate" | "startYear" | "endYear" | "endState" | "role" | "createdAt"> & {
+    organization: { type: OrganizationType };
+  },
+>(memberships: T[]): T | null {
+  return selectLatestSchoolMembership(memberships, "university");
 }
 
 export function isCurrentMembership(

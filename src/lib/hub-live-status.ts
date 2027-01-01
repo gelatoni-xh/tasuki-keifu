@@ -27,6 +27,7 @@ export type HubLocalizedPerson = {
 export type HubLiveStandingRow = {
   key: string;
   rank: number | null;
+  rankDelta?: number | null;
   cumulativeMark: string | null;
   gapFromLeader: string | null;
   notes: string | null;
@@ -42,6 +43,9 @@ export type HubLiveLegRunnerRow = {
   markMillis: number | null;
   notes: string | null;
   isRaceDayChange: boolean;
+  grade?: number | null;
+  isRookie?: boolean;
+  secondarySchool?: HubLocalizedOrg | null;
   person: HubLocalizedPerson;
   organization: HubLocalizedOrg | null;
   organizationNameSnapshot: string | null;
@@ -74,6 +78,7 @@ export type HubLiveData = {
   hasFukuroComplete: boolean;
   latestUpdatedAt: string | null;
   standings: HubLiveStandingRow[];
+  standingsByLeg?: Record<number, HubLiveStandingRow[]>;
   legs: HubLiveLegSummary[];
 };
 
@@ -179,7 +184,74 @@ function formatStandingLeaderName(row: HubLiveStandingRow | undefined, locale: L
   return row.teamNameSnapshot ? localizeOrganizationName({ nameJa: row.teamNameSnapshot }, locale) : null;
 }
 
-function formatLiveProgressNote(
+/**
+ * Computes compact rank change relative to the previous leg.
+ * Positive = moved up (e.g., 12th -> 2nd returns +10 -> ↑10).
+ * Negative = moved down (e.g., 3rd -> 5th returns -2 -> ↓2).
+ * Returns null if either rank is unavailable or unchanged (0).
+ */
+export function computeStandingRankDelta(
+  currentRank: number | null | undefined,
+  previousRank: number | null | undefined,
+): number | null {
+  if (
+    typeof currentRank !== "number" ||
+    typeof previousRank !== "number" ||
+    currentRank <= 0 ||
+    previousRank <= 0
+  ) {
+    return null;
+  }
+  const delta = previousRank - currentRank;
+  return delta === 0 ? null : delta;
+}
+
+/**
+ * Parses an ekiden cumulative mark string ("H:MM:SS", "MM:SS", or with ".ss") into milliseconds.
+ */
+export function parseTimeMarkToMillis(mark: string | null | undefined): number | null {
+  if (!mark) return null;
+  const trimmed = mark.trim();
+  if (!trimmed) return null;
+  const parts = trimmed.split(":");
+  if (parts.length < 2 || parts.length > 3) return null;
+  const nums = parts.map((p) => Number(p));
+  if (nums.some((n) => !Number.isFinite(n) || n < 0)) return null;
+  const seconds =
+    parts.length === 3
+      ? nums[0]! * 3600 + nums[1]! * 60 + nums[2]!
+      : nums[0]! * 60 + nums[1]!;
+  return Math.round(seconds * 1000);
+}
+
+/**
+ * Formats cumulative time gap behind the 1st-place team (e.g. "+3:34", "+1:02:05").
+ * Returns null for the leader (delta <= 0) or when either mark is missing.
+ */
+export function formatGapFromLeader(
+  markMillis: number | null | undefined,
+  leaderMarkMillis: number | null | undefined,
+): string | null {
+  if (
+    typeof markMillis !== "number" ||
+    typeof leaderMarkMillis !== "number" ||
+    !Number.isFinite(markMillis) ||
+    !Number.isFinite(leaderMarkMillis)
+  ) {
+    return null;
+  }
+  const diffSec = Math.round((markMillis - leaderMarkMillis) / 1000);
+  if (diffSec <= 0) return null;
+  const hours = Math.floor(diffSec / 3600);
+  const minutes = Math.floor((diffSec % 3600) / 60);
+  const seconds = diffSec % 60;
+  if (hours > 0) {
+    return `+${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
+  return `+${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
+export function formatLiveProgressNote(
   slug: SeoHubSlug,
   locale: Locale,
   phase: HubLivePhase,

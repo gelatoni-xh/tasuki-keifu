@@ -3,7 +3,10 @@ import test from "node:test";
 import { locales } from "@/lib/i18n";
 import {
   buildHubMeta,
+  computeStandingRankDelta,
   determineHubLivePhase,
+  formatGapFromLeader,
+  parseTimeMarkToMillis,
   reconcileLegLineup,
   type EkidenLineupRunner,
   type HubLocalizedOrg,
@@ -213,4 +216,31 @@ test("reconcileLegLineup auto-fills reserves from team-entry and detects live ra
   assert.equal(raceDay.teams[0]!.reserves[0]!.personId, "p1");
   assert.equal(raceDay.teams[0]!.reserves[0]!.isReplacedOut, true);
   assert.equal(raceDay.teams[0]!.reserves[0]!.replacedFromLeg, 1);
+});
+
+test("computeStandingRankDelta computes upward/downward movement and hides zero or missing deltas", () => {
+  assert.equal(computeStandingRankDelta(2, 12), 10);
+  assert.equal(computeStandingRankDelta(5, 3), -2);
+  assert.equal(computeStandingRankDelta(4, 4), null);
+  assert.equal(computeStandingRankDelta(null, 3), null);
+  assert.equal(computeStandingRankDelta(1, null), null);
+  assert.equal(computeStandingRankDelta(0, 3), null);
+});
+
+test("parseTimeMarkToMillis and formatGapFromLeader compute final cumulative gaps accurately", () => {
+  const leaderMs = parseTimeMarkToMillis("4:47:12");
+  const secondMs = parseTimeMarkToMillis("4:50:46");
+  const distantMs = parseTimeMarkToMillis("5:49:17");
+
+  assert.equal(leaderMs, (4 * 3600 + 47 * 60 + 12) * 1000);
+  assert.equal(parseTimeMarkToMillis("1:01:20"), (3600 + 60 + 20) * 1000);
+  assert.equal(parseTimeMarkToMillis("28:15.50"), (28 * 60 + 15.5) * 1000);
+  assert.equal(parseTimeMarkToMillis(null), null);
+  assert.equal(parseTimeMarkToMillis("DNF"), null);
+
+  assert.equal(formatGapFromLeader(leaderMs, leaderMs), null);
+  assert.equal(formatGapFromLeader(secondMs, leaderMs), "+3:34");
+  assert.equal(formatGapFromLeader(leaderMs! + 8000, leaderMs), "+0:08");
+  assert.equal(formatGapFromLeader(distantMs, leaderMs), "+1:02:05");
+  assert.equal(formatGapFromLeader(null, leaderMs), null);
 });

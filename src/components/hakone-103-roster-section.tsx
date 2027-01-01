@@ -25,6 +25,7 @@ type Props = {
   highSchoolPipelines: Hakone103HighSchoolPipeline[];
   seasonContext?: Record<string, Partial<TeamSeasonRecord>>;
   legLineup?: EkidenLegLineupData;
+  hasLiveResults?: boolean;
 };
 
 const COPY: Record<
@@ -191,29 +192,33 @@ export function Hakone103RosterSection({
   highSchoolPipelines,
   seasonContext,
   legLineup,
+  hasLiveResults = false,
 }: Props) {
   const c = COPY[locale];
   const hasLineup = Boolean(legLineup?.hasData);
   const sectionRef = useRef<HTMLElement | null>(null);
   const [activeTab, setActiveTab] = useState<"lineup" | "roster" | "pipeline" | "diagnostics">(
-    hasLineup ? "lineup" : "roster",
+    hasLiveResults ? "pipeline" : hasLineup ? "lineup" : "roster",
   );
   const [selectedTeamSlug, setSelectedTeamSlug] = useState<string>(teams[0]?.slug ?? "");
   const [deepLinkTeamSlug, setDeepLinkTeamSlug] = useState<string | undefined>(undefined);
-  const [deepLinkLeg, setDeepLinkLeg] = useState<number | "reserves" | undefined>(undefined);
+  const [deepLinkLeg, setDeepLinkLeg] = useState<number | "reserves" | "all" | undefined>(undefined);
+  const [deepLinkOnlyChanges, setDeepLinkOnlyChanges] = useState<boolean>(false);
   const [expandedHsSlug, setExpandedHsSlug] = useState<string | null>(highSchoolPipelines[0]?.slug ?? null);
   const [query, setQuery] = useState("");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const tab = params.get("tab");
-    const team = params.get("team");
-    const school = params.get("school");
-    const legParam = params.get("leg");
-    if (!tab && !team && !school && !legParam) return;
+    const syncFromUrl = () => {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get("tab");
+      const team = params.get("team");
+      const school = params.get("school");
+      const legParam = params.get("leg");
+      const onlyChangesParam = params.get("onlyChanges");
+      const wantOnlyChanges = onlyChangesParam === "1" || onlyChangesParam === "true";
+      if (!tab && !team && !school && !legParam && !wantOnlyChanges) return;
 
-    const rafId = requestAnimationFrame(() => {
       let matched = false;
 
       if (tab === "pipeline") {
@@ -242,11 +247,17 @@ export function Hakone103RosterSection({
         matched = true;
       }
 
+      if (wantOnlyChanges && hasLineup) {
+        setDeepLinkOnlyChanges(true);
+        if (!tab) setActiveTab("lineup");
+        matched = true;
+      }
+
       if (legParam === "reserves") {
         setDeepLinkLeg("reserves");
         if (hasLineup && !tab) setActiveTab("lineup");
         matched = true;
-      } else if (legParam) {
+      } else if (legParam && (!hasLiveResults || tab === "lineup")) {
         const n = Number(legParam);
         if (Number.isInteger(n) && n >= 1 && n <= 10) {
           setDeepLinkLeg(n);
@@ -258,10 +269,17 @@ export function Hakone103RosterSection({
       if (matched) {
         sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }
-    });
+    };
 
-    return () => cancelAnimationFrame(rafId);
-  }, [hasLineup, highSchoolPipelines, teams]);
+    const rafId = requestAnimationFrame(syncFromUrl);
+    window.addEventListener("tasuki:hub-query-change", syncFromUrl);
+    window.addEventListener("popstate", syncFromUrl);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("tasuki:hub-query-change", syncFromUrl);
+      window.removeEventListener("popstate", syncFromUrl);
+    };
+  }, [hasLineup, hasLiveResults, highSchoolPipelines, teams]);
 
   const maxPipelineCount = highSchoolPipelines[0]?.runnerCount ?? 1;
 
@@ -391,12 +409,13 @@ export function Hakone103RosterSection({
       {activeTab === "lineup" && legLineup?.hasData ? (
         <div className="mt-6">
           <EkidenLegLineupPanel
-            key={`${deepLinkTeamSlug ?? ""}-${deepLinkLeg ?? ""}`}
+            key={`${deepLinkTeamSlug ?? ""}-${deepLinkLeg ?? ""}-${deepLinkOnlyChanges ? "1" : "0"}`}
             locale={locale}
             variant="hakone"
             lineup={legLineup}
             initialTeamSlug={deepLinkTeamSlug}
             initialLeg={deepLinkLeg}
+            initialOnlyChanges={deepLinkOnlyChanges}
           />
         </div>
       ) : activeTab === "diagnostics" ? (
@@ -418,8 +437,8 @@ export function Hakone103RosterSection({
 
               return (
                 <div key={hs.slug} className="bg-white first:rounded-t-xl last:rounded-b-xl">
-                  <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center">
-                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <div className="flex flex-col gap-3 px-4 py-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+                    <div className="flex min-w-0 items-center gap-3 lg:w-[36%] lg:shrink-0">
                       <span
                         className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold tabular-nums ${
                           idx === 0
@@ -436,58 +455,60 @@ export function Hakone103RosterSection({
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
                             href={`/${locale}/organizations/${hs.slug}`}
-                            className="font-bold text-[#0c1117] hover:underline"
+                            className="truncate font-bold text-[#0c1117] hover:underline"
                           >
                             {localizeOrganizationName(hs, locale)}
                           </Link>
                           {hs.prefecture ? (
-                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-500">
+                            <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-500">
                               {localizeJapanPrefecture(hs.prefecture, locale)}
                             </span>
                           ) : null}
                         </div>
 
                         <div className="mt-1.5 flex items-center gap-2.5">
-                          <div className="h-2 w-full max-w-[200px] overflow-hidden rounded-full bg-slate-100">
+                          <div className="h-2 min-w-0 flex-1 max-w-[180px] overflow-hidden rounded-full bg-slate-100">
                             <div
                               className="h-full rounded-full transition-all"
                               style={{ width: `${pct}%`, backgroundColor: hsTheme.primary }}
                             />
                           </div>
-                          <span className="font-mono text-xs font-extrabold tabular-nums text-[#0c1117]">
+                          <span className="shrink-0 whitespace-nowrap font-mono text-xs font-extrabold tabular-nums text-[#0c1117]">
                             {c.runnersUnit(hs.runnerCount)}
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 sm:max-w-[46%] sm:justify-end">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 lg:justify-end">
                       {hs.destinations.slice(0, 4).map((d) => {
                         const tTheme = getTasukiTheme(d.teamNameJa, "university");
                         return (
                           <span
                             key={d.teamSlug}
-                            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700"
+                            className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700"
                           >
                             <span
-                              className="h-2 w-2 rounded-full"
+                              className="h-2 w-2 shrink-0 rounded-full"
                               style={{ backgroundColor: tTheme.primary }}
                               aria-hidden="true"
                             />
-                            {localizeOrganizationName({ nameJa: d.teamNameJa, nameKana: d.teamNameKana, nameRoman: d.teamNameRoman, nameZh: d.teamNameZh, nameEn: d.teamNameEn }, locale)}
-                            {d.count > 1 ? ` ×${d.count}` : ""}
+                            <span className="truncate">
+                              {localizeOrganizationName({ nameJa: d.teamNameJa, nameKana: d.teamNameKana, nameRoman: d.teamNameRoman, nameZh: d.teamNameZh, nameEn: d.teamNameEn }, locale)}
+                              {d.count > 1 ? ` ×${d.count}` : ""}
+                            </span>
                           </span>
                         );
                       })}
                       {hs.destinations.length > 4 ? (
-                        <span className="text-[11px] font-medium text-slate-400">
+                        <span className="shrink-0 text-[11px] font-medium text-slate-400">
                           +{hs.destinations.length - 4}
                         </span>
                       ) : null}
                       <button
                         type="button"
                         onClick={() => setExpandedHsSlug(isOpen ? null : hs.slug)}
-                        className="ml-1 inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-[#0c1117] hover:text-[#0c1117]"
+                        className="ml-1 inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-[#0c1117] hover:text-[#0c1117]"
                       >
                         {isOpen ? c.hideRunners : c.showRunners}
                         {isOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}

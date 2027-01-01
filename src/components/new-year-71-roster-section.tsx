@@ -32,6 +32,7 @@ type Props = {
   teams: NewYear71TeamEntry[];
   universityPipelines: NewYear71UniversityPipeline[];
   legLineup?: EkidenLegLineupData;
+  hasLiveResults?: boolean;
 };
 
 type SortMode = "lastYear" | DiagnosticMetric | "sub28";
@@ -331,31 +332,35 @@ export function NewYear71RosterSection({
   teams,
   universityPipelines,
   legLineup,
+  hasLiveResults = false,
 }: Props) {
   const c = COPY[locale];
   const hasLineup = Boolean(legLineup?.hasData);
   const sectionRef = useRef<HTMLElement | null>(null);
   const [activeTab, setActiveTab] = useState<"lineup" | "roster" | "pipeline" | "comparison">(
-    hasLineup ? "lineup" : "roster",
+    hasLiveResults ? "pipeline" : hasLineup ? "lineup" : "roster",
   );
   const [regionFilter, setRegionFilter] = useState<"all" | NewYearRegionKey>("all");
   const [selectedTeamSlug, setSelectedTeamSlug] = useState<string>(teams[0]?.slug ?? "");
   const [deepLinkTeamSlug, setDeepLinkTeamSlug] = useState<string | undefined>(undefined);
-  const [deepLinkLeg, setDeepLinkLeg] = useState<number | "reserves" | undefined>(undefined);
+  const [deepLinkLeg, setDeepLinkLeg] = useState<number | "reserves" | "all" | undefined>(undefined);
+  const [deepLinkOnlyChanges, setDeepLinkOnlyChanges] = useState<boolean>(false);
   const [expandedUnivSlug, setExpandedUnivSlug] = useState<string | null>(universityPipelines[0]?.slug ?? null);
   const [query, setQuery] = useState("");
   const [sortMode, setSortMode] = useState<SortMode>("lastYear");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const tab = params.get("tab");
-    const team = params.get("team");
-    const school = params.get("school") ?? params.get("univ");
-    const legParam = params.get("leg");
-    if (!tab && !team && !school && !legParam) return;
+    const syncFromUrl = () => {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get("tab");
+      const team = params.get("team");
+      const school = params.get("school") ?? params.get("univ");
+      const legParam = params.get("leg");
+      const onlyChangesParam = params.get("onlyChanges");
+      const wantOnlyChanges = onlyChangesParam === "1" || onlyChangesParam === "true";
+      if (!tab && !team && !school && !legParam && !wantOnlyChanges) return;
 
-    const rafId = requestAnimationFrame(() => {
       let matched = false;
 
       if (tab === "pipeline") {
@@ -385,11 +390,17 @@ export function NewYear71RosterSection({
         matched = true;
       }
 
+      if (wantOnlyChanges && hasLineup) {
+        setDeepLinkOnlyChanges(true);
+        if (!tab) setActiveTab("lineup");
+        matched = true;
+      }
+
       if (legParam === "reserves") {
         setDeepLinkLeg("reserves");
         if (hasLineup && !tab) setActiveTab("lineup");
         matched = true;
-      } else if (legParam) {
+      } else if (legParam && (!hasLiveResults || tab === "lineup")) {
         const n = Number(legParam);
         if (Number.isInteger(n) && n >= 1 && n <= 7) {
           setDeepLinkLeg(n);
@@ -401,10 +412,17 @@ export function NewYear71RosterSection({
       if (matched) {
         sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }
-    });
+    };
 
-    return () => cancelAnimationFrame(rafId);
-  }, [hasLineup, universityPipelines, teams]);
+    const rafId = requestAnimationFrame(syncFromUrl);
+    window.addEventListener("tasuki:hub-query-change", syncFromUrl);
+    window.addEventListener("popstate", syncFromUrl);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("tasuki:hub-query-change", syncFromUrl);
+      window.removeEventListener("popstate", syncFromUrl);
+    };
+  }, [hasLineup, hasLiveResults, universityPipelines, teams]);
 
   const filteredRegionTeams = useMemo(
     () => (regionFilter === "all" ? teams : teams.filter((t) => t.region === regionFilter)),
@@ -586,12 +604,13 @@ export function NewYear71RosterSection({
       {activeTab === "lineup" && legLineup?.hasData ? (
         <div className="mt-6">
           <EkidenLegLineupPanel
-            key={`${deepLinkTeamSlug ?? ""}-${deepLinkLeg ?? ""}`}
+            key={`${deepLinkTeamSlug ?? ""}-${deepLinkLeg ?? ""}-${deepLinkOnlyChanges ? "1" : "0"}`}
             locale={locale}
             variant="new-year"
             lineup={legLineup}
             initialTeamSlug={deepLinkTeamSlug}
             initialLeg={deepLinkLeg}
+            initialOnlyChanges={deepLinkOnlyChanges}
           />
         </div>
       ) : activeTab === "pipeline" ? (
@@ -608,32 +627,37 @@ export function NewYear71RosterSection({
 
               return (
                 <div key={u.slug} className="bg-white first:rounded-t-xl last:rounded-b-xl">
-                  <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center">
-                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <div className="flex flex-col gap-3 px-4 py-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+                    <div className="flex min-w-0 items-center gap-3 lg:w-[34%] lg:shrink-0">
                       <RankBadge rank={idx + 1} variant="circle" />
                       <div className="min-w-0 flex-1">
-                        <Link href={`/${locale}/organizations/${u.slug}`} className="truncate text-sm font-bold text-[#0c1117] hover:underline">
+                        <Link href={`/${locale}/organizations/${u.slug}`} className="block truncate text-sm font-bold text-[#0c1117] hover:underline">
                           {localizeOrganizationName(u, locale)}
                         </Link>
                         <div className="mt-1.5 flex items-center gap-2">
-                          <div className="h-1.5 w-32 overflow-hidden rounded-full bg-slate-100 sm:w-44">
+                          <div className="h-1.5 min-w-0 flex-1 max-w-[160px] overflow-hidden rounded-full bg-slate-100">
                             <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: uTheme.primary }} />
                           </div>
-                          <span className="stat-num font-mono text-xs font-extrabold text-[#0c1117]">{c.runnersUnit(u.runnerCount)}</span>
+                          <span className="stat-num shrink-0 whitespace-nowrap font-mono text-xs font-extrabold text-[#0c1117]">{c.runnersUnit(u.runnerCount)}</span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 lg:justify-end">
                       {u.destinations.slice(0, 4).map((d) => (
-                        <span key={d.teamSlug} className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                        <span key={d.teamSlug} className="max-w-full truncate rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
                           {localizeOrganizationName({ nameJa: d.teamNameJa, nameKana: d.teamNameKana, nameRoman: d.teamNameRoman, nameZh: d.teamNameZh, nameEn: d.teamNameEn }, locale)} ×{d.count}
                         </span>
                       ))}
+                      {u.destinations.length > 4 ? (
+                        <span className="shrink-0 text-[11px] font-medium text-slate-400">
+                          +{u.destinations.length - 4}
+                        </span>
+                      ) : null}
                       <button
                         type="button"
                         onClick={() => setExpandedUnivSlug(isOpen ? null : u.slug)}
-                        className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-600 transition hover:border-[#0c1117] hover:text-[#0c1117]"
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-600 transition hover:border-[#0c1117] hover:text-[#0c1117]"
                       >
                         {isOpen ? c.hideRunners : c.showRunners}
                         {isOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}

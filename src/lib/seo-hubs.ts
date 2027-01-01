@@ -3,7 +3,10 @@ import { getScopeVersion } from "@/lib/cache-invalidation";
 import { isEntryOnlyRaceSlug, isLegEntryRaceSlug, parseLegEntryRow } from "@/lib/entry-races";
 import { buildHakoneLegRankingWhere } from "@/lib/hakone-leg-rankings";
 import {
+  computeStandingRankDelta,
   determineHubLivePhase,
+  formatGapFromLeader,
+  parseTimeMarkToMillis,
   reconcileLegLineup,
   type EkidenLegLineupData,
   type EkidenLineupRunner,
@@ -17,6 +20,7 @@ import {
 } from "@/lib/hub-live-status";
 import {
   findTeamMembership,
+  getHighSchoolMembership,
   getUniversityMembership,
   inferCorporateTeamJoinYear,
   inferCorporateTeamTenureYear,
@@ -597,7 +601,7 @@ export type Hakone103HighSchoolPipeline = {
 
 export async function getHakone103EntryData() {
   const scopeVersion = await getScopeVersion("competition-detail");
-  return getCachedValue(`seo-hub:hakone-103-entries:v2:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
+  return getCachedValue(`seo-hub:hakone-103-entries:v3:${scopeVersion}`, HUB_CACHE_TTL_MS, async () => {
     const rows = await prisma.raceResult.findMany({
       where: {
         race: { slug: "hakone-ekiden-103-team-entry" },
@@ -639,10 +643,10 @@ export async function getHakone103EntryData() {
       const team = resolveEntryTeamOrg(row.organization, row.organizationNameSnapshot);
       if (!team) continue;
 
-      const highSchoolMembership = row.person.memberships.find((m) => m.organization.type === "high_school");
+      const highSchoolMembership = getHighSchoolMembership(row.person.memberships);
       const realUniMembership =
         team.slug === "kanto-student-union"
-          ? row.person.memberships.find((m) => m.organization.type === "university")
+          ? getUniversityMembership(row.person.memberships)
           : null;
 
       const pbByDisc = new Map<string, string>();
@@ -889,8 +893,8 @@ export async function getNewYear71EntryData(lastYearRankBySlug: Record<string, n
       const team = resolveEntryTeamOrg(row.organization, row.organizationNameSnapshot);
       if (!team) continue;
 
-      const univMembership = row.person.memberships.find((m) => m.organization.type === "university");
-      const hsMembership = row.person.memberships.find((m) => m.organization.type === "high_school");
+      const univMembership = getUniversityMembership(row.person.memberships);
+      const hsMembership = getHighSchoolMembership(row.person.memberships);
       const corpMembership = findTeamMembership(row.person.memberships, team.slug);
       const teamTenureYear = inferCorporateTeamTenureYear(corpMembership, NEW_YEAR_71_RACE_DATE);
       const teamJoinedYear = inferCorporateTeamJoinYear(corpMembership);
@@ -1175,6 +1179,7 @@ function emptyLiveData(editionSlug: string, totalLegs: number): HubLiveData {
     hasFukuroComplete: false,
     latestUpdatedAt: null,
     standings: [],
+    standingsByLeg: {},
     legs: [],
   };
 }
@@ -1182,7 +1187,7 @@ function emptyLiveData(editionSlug: string, totalLegs: number): HubLiveData {
 async function getEkiden2027LiveBundle(editionSlug: string, totalLegs: number) {
   const scopeVersion = await getScopeVersion("competition-detail");
   return getCachedValue(
-    `seo-hub:live-bundle:${editionSlug}:v2:${scopeVersion}`,
+    `seo-hub:live-bundle:${editionSlug}:v4:${scopeVersion}`,
     LIVE_HUB_CACHE_TTL_MS,
     async () => {
       const edition = await prisma.competitionEdition.findUnique({
@@ -1305,6 +1310,7 @@ async function getEkiden2027LiveBundle(editionSlug: string, totalLegs: number) {
           }
         }
         const uniMembership = getUniversityMembership(row.person.memberships);
+        const hsMembership = getHighSchoolMembership(row.person.memberships);
         const isNewYear = editionSlug.startsWith("new-year-ekiden-");
         const grade = isNewYear
           ? null
@@ -1316,8 +1322,24 @@ async function getEkiden2027LiveBundle(editionSlug: string, totalLegs: number) {
           ? inferCorporateTeamTenureYear(teamMembership, NEW_YEAR_71_RACE_DATE)
           : null;
         const teamJoinedYear = isNewYear ? inferCorporateTeamJoinYear(teamMembership) : null;
-        const hsOrg = row.person.memberships.find((m) => m.organization.type === "high_school")?.organization;
-        const univOrg = row.person.memberships.find((m) => m.organization.type === "university")?.organization;
+        const hasPriorCorporateTeam = isNewYear
+          ? row.person.memberships.some(
+              (m) =>
+                m.organization.type === "corporate_team" &&
+                m.organization.slug !== teamSlug &&
+                (m.endState === "ended" || (m.startYear != null && m.startYear < 2026)),
+            )
+          : false;
+        const isRookie = isNewYear
+          ? Boolean(
+              row.notes?.includes("新人") ||
+                row.notes?.includes("ルーキー") ||
+                uniMembership?.endYear === 2026 ||
+                (!hasPriorCorporateTeam && teamMembership?.startYear === 2026),
+            )
+          : false;
+        const hsOrg = hsMembership?.organization;
+        const univOrg = uniMembership?.organization;
         const secondaryOrg = editionSlug.startsWith("hakone-") ? hsOrg : univOrg;
         const isHakoneUnion = teamSlug === "kanto-student-union";
 
@@ -1332,7 +1354,7 @@ async function getEkiden2027LiveBundle(editionSlug: string, totalLegs: number) {
           teamTenureYear,
           teamJoinedYear,
           isCaptain: Boolean(row.notes?.includes("主将") || row.notes?.includes("キャプテン")),
-          isRookie: Boolean(row.notes?.includes("新人") || row.notes?.includes("ルーキー")),
+          isRookie,
           pb5000: pbByDisc.get("m5000") ?? null,
           pb10000: pbByDisc.get("m10000") ?? null,
           pbHalf: pbByDisc.get("half_marathon") ?? null,
@@ -1414,12 +1436,14 @@ async function getEkiden2027LiveBundle(editionSlug: string, totalLegs: number) {
               /(?:当日変更|区間変更|変更\s*IN)/iu.test(row.notes ?? ""),
           );
 
+          const lineupRunner = buildLineupRunner(row, resolvedOrg?.slug ?? "");
+
           if (resolvedOrg) {
             liveLegRuns.push({
               teamSlug: resolvedOrg.slug,
               team: toHubLocalizedOrg(resolvedOrg)!,
               leg: race.leg!,
-              runner: buildLineupRunner(row, resolvedOrg.slug),
+              runner: lineupRunner,
               mark: row.mark,
               rank: row.rank,
               isRaceDayChange,
@@ -1434,6 +1458,9 @@ async function getEkiden2027LiveBundle(editionSlug: string, totalLegs: number) {
             markMillis: row.markMillis,
             notes: row.notes,
             isRaceDayChange,
+            grade: lineupRunner.grade,
+            isRookie: lineupRunner.isRookie,
+            secondarySchool: lineupRunner.secondarySchoolLabel ?? null,
             person: {
               personId: row.person.id,
               slug: row.person.slug,
@@ -1494,34 +1521,16 @@ async function getEkiden2027LiveBundle(editionSlug: string, totalLegs: number) {
         completedLegs.length >= totalLegs &&
         finalTeamRows.some((t) => t.finalRank === 1);
 
-      if (hasFullFinalRanks) {
-        hasFinalChampion = true;
-        standings = finalTeamRows
-          .sort(
-            (a, b) =>
-              (a.finalRank ?? 999) - (b.finalRank ?? 999) ||
-              (a.finalMarkMillis ?? Number.MAX_SAFE_INTEGER) -
-                (b.finalMarkMillis ?? Number.MAX_SAFE_INTEGER),
-          )
-          .map((row) => {
-            const resolved = resolveEntryTeamOrg(row.organization, row.teamNameSnapshot);
-            return {
-              key: row.id,
-              rank: row.finalRank,
-              cumulativeMark: row.finalMark,
-              gapFromLeader: null,
-              notes: row.notes,
-              organization: toHubLocalizedOrg(resolved),
-              teamNameSnapshot: row.teamNameSnapshot,
-              isFinalRank: true,
-            };
-          });
-      } else if (latestSnapshotLeg !== null) {
+      const buildSnapshotStandingsForLeg = (targetLeg: number): HubLiveStandingRow[] => {
         const snapshotRows = edition.teamCompetitionResults
           .map((teamRow) => {
-            const snap = teamRow.legSnapshots.find((s) => s.leg === latestSnapshotLeg);
+            const snap = teamRow.legSnapshots.find((s) => s.leg === targetLeg);
             if (!snap) return null;
-            return { teamRow, snap };
+            const prevSnap =
+              targetLeg > 1
+                ? teamRow.legSnapshots.find((s) => s.leg === targetLeg - 1)
+                : undefined;
+            return { teamRow, snap, prevSnap };
           })
           .filter((item): item is NonNullable<typeof item> => Boolean(item))
           .sort(
@@ -1531,27 +1540,92 @@ async function getEkiden2027LiveBundle(editionSlug: string, totalLegs: number) {
                 (b.snap.cumulativeMarkMillis ?? Number.MAX_SAFE_INTEGER),
           );
 
-        standings = snapshotRows.map(({ teamRow, snap }) => {
+        if (snapshotRows.length === 0) return [];
+
+        const leaderSnap = snapshotRows.find((r) => r.snap.cumulativeRank === 1) ?? snapshotRows[0];
+        const leaderMillis =
+          leaderSnap?.snap.cumulativeMarkMillis ??
+          parseTimeMarkToMillis(leaderSnap?.snap.cumulativeMark);
+
+        return snapshotRows.map(({ teamRow, snap, prevSnap }) => {
           const resolved = resolveEntryTeamOrg(teamRow.organization, teamRow.teamNameSnapshot);
+          const rowMillis =
+            snap.cumulativeMarkMillis ?? parseTimeMarkToMillis(snap.cumulativeMark);
+          const gapFromLeader =
+            snap.gapFromLeader ??
+            (snap.cumulativeRank === 1 ? null : formatGapFromLeader(rowMillis, leaderMillis));
+
           return {
             key: `${teamRow.id}-leg-${snap.leg}`,
             rank: snap.cumulativeRank,
+            rankDelta: computeStandingRankDelta(snap.cumulativeRank, prevSnap?.cumulativeRank),
             cumulativeMark: snap.cumulativeMark,
-            gapFromLeader: snap.gapFromLeader,
+            gapFromLeader,
             notes: snap.notes ?? teamRow.notes,
             organization: toHubLocalizedOrg(resolved),
             teamNameSnapshot: teamRow.teamNameSnapshot,
             isFinalRank: false,
           };
         });
-      } else if (finalTeamRows.length > 0) {
-        standings = finalTeamRows.map((row) => {
+      };
+
+      if (hasFullFinalRanks) {
+        hasFinalChampion = true;
+        const sortedFinalRows = [...finalTeamRows].sort(
+          (a, b) =>
+            (a.finalRank ?? 999) - (b.finalRank ?? 999) ||
+            (a.finalMarkMillis ?? Number.MAX_SAFE_INTEGER) -
+              (b.finalMarkMillis ?? Number.MAX_SAFE_INTEGER),
+        );
+        const leaderRow = sortedFinalRows.find((r) => r.finalRank === 1) ?? sortedFinalRows[0];
+        const leaderMillis =
+          leaderRow?.finalMarkMillis ?? parseTimeMarkToMillis(leaderRow?.finalMark);
+
+        standings = sortedFinalRows.map((row) => {
           const resolved = resolveEntryTeamOrg(row.organization, row.teamNameSnapshot);
+          const rowMillis = row.finalMarkMillis ?? parseTimeMarkToMillis(row.finalMark);
+          const prevSnap = row.legSnapshots.find((s) => s.leg === totalLegs - 1);
+          const finalSnap = row.legSnapshots.find((s) => s.leg === totalLegs);
+          const computedGap =
+            row.finalRank === 1
+              ? null
+              : (formatGapFromLeader(rowMillis, leaderMillis) ?? finalSnap?.gapFromLeader ?? null);
+
           return {
             key: row.id,
             rank: row.finalRank,
+            rankDelta: computeStandingRankDelta(row.finalRank, prevSnap?.cumulativeRank),
             cumulativeMark: row.finalMark,
-            gapFromLeader: null,
+            gapFromLeader: computedGap,
+            notes: row.notes,
+            organization: toHubLocalizedOrg(resolved),
+            teamNameSnapshot: row.teamNameSnapshot,
+            isFinalRank: true,
+          };
+        });
+      } else if (latestSnapshotLeg !== null) {
+        standings = buildSnapshotStandingsForLeg(latestSnapshotLeg);
+      } else if (finalTeamRows.length > 0) {
+        const sortedFinalRows = [...finalTeamRows].sort(
+          (a, b) =>
+            (a.finalRank ?? 999) - (b.finalRank ?? 999) ||
+            (a.finalMarkMillis ?? Number.MAX_SAFE_INTEGER) -
+              (b.finalMarkMillis ?? Number.MAX_SAFE_INTEGER),
+        );
+        const leaderRow = sortedFinalRows.find((r) => r.finalRank === 1) ?? sortedFinalRows[0];
+        const leaderMillis =
+          leaderRow?.finalMarkMillis ?? parseTimeMarkToMillis(leaderRow?.finalMark);
+
+        standings = sortedFinalRows.map((row) => {
+          const resolved = resolveEntryTeamOrg(row.organization, row.teamNameSnapshot);
+          const rowMillis = row.finalMarkMillis ?? parseTimeMarkToMillis(row.finalMark);
+          return {
+            key: row.id,
+            rank: row.finalRank,
+            rankDelta: null,
+            cumulativeMark: row.finalMark,
+            gapFromLeader:
+              row.finalRank === 1 ? null : formatGapFromLeader(rowMillis, leaderMillis),
             notes: row.notes,
             organization: toHubLocalizedOrg(resolved),
             teamNameSnapshot: row.teamNameSnapshot,
@@ -1559,16 +1633,54 @@ async function getEkiden2027LiveBundle(editionSlug: string, totalLegs: number) {
           };
         });
       } else if (legs.length === 1 && legs[0]!.leg === 1) {
-        standings = legs[0]!.results.map((r) => ({
-          key: `leg1-${r.id}`,
-          rank: r.rank,
-          cumulativeMark: r.mark,
-          gapFromLeader: null,
-          notes: r.notes,
-          organization: r.organization,
-          teamNameSnapshot: r.organizationNameSnapshot,
-          isFinalRank: false,
-        }));
+        const leaderMillis =
+          legs[0]!.results[0]?.markMillis ?? parseTimeMarkToMillis(legs[0]!.results[0]?.mark);
+        standings = legs[0]!.results.map((r) => {
+          const rowMillis = r.markMillis ?? parseTimeMarkToMillis(r.mark);
+          return {
+            key: `leg1-${r.id}`,
+            rank: r.rank,
+            rankDelta: null,
+            cumulativeMark: r.mark,
+            gapFromLeader: r.rank === 1 ? null : formatGapFromLeader(rowMillis, leaderMillis),
+            notes: r.notes,
+            organization: r.organization,
+            teamNameSnapshot: r.organizationNameSnapshot,
+            isFinalRank: false,
+          };
+        });
+      }
+
+      const standingsByLeg: Record<number, HubLiveStandingRow[]> = {};
+      for (const legNum of completedLegs) {
+        if (hasFullFinalRanks && legNum === totalLegs) {
+          standingsByLeg[legNum] = standings;
+          continue;
+        }
+        const legSnapStandings = buildSnapshotStandingsForLeg(legNum);
+        if (legSnapStandings.length > 0) {
+          standingsByLeg[legNum] = legSnapStandings;
+        } else if (legNum === 1) {
+          const leg1 = legs.find((l) => l.leg === 1);
+          if (leg1 && leg1.results.length > 0) {
+            const leaderMillis =
+              leg1.results[0]?.markMillis ?? parseTimeMarkToMillis(leg1.results[0]?.mark);
+            standingsByLeg[1] = leg1.results.map((r) => {
+              const rowMillis = r.markMillis ?? parseTimeMarkToMillis(r.mark);
+              return {
+                key: `leg1-${r.id}`,
+                rank: r.rank,
+                rankDelta: null,
+                cumulativeMark: r.mark,
+                gapFromLeader: r.rank === 1 ? null : formatGapFromLeader(rowMillis, leaderMillis),
+                notes: r.notes,
+                organization: r.organization,
+                teamNameSnapshot: r.organizationNameSnapshot,
+                isFinalRank: false,
+              };
+            });
+          }
+        }
       }
 
       const phase = determineHubLivePhase({
@@ -1599,6 +1711,7 @@ async function getEkiden2027LiveBundle(editionSlug: string, totalLegs: number) {
         hasFukuroComplete: totalLegs === 10 && completedLegs.includes(10),
         latestUpdatedAt: latestUpdatedMs > 0 ? new Date(latestUpdatedMs).toISOString() : null,
         standings,
+        standingsByLeg,
         legs,
       };
 
