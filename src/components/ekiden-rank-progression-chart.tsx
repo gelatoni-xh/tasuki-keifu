@@ -11,6 +11,10 @@ import {
   YAxis,
 } from "recharts";
 import type { Locale } from "@/lib/i18n";
+import {
+  getEkidenProgressionDisplayRank,
+  sortEkidenProgressionTeams,
+} from "@/lib/competition-team-results";
 
 export type EkidenRankSeriesTeam = {
   id: string;
@@ -162,9 +166,9 @@ export function EkidenRankProgressionChart({
   const sortedTeams = useMemo(
     () =>
       assignChartColors(
-        [...teams]
-          .filter((team) => team.snapshots.some((s) => s.rank !== null))
-          .sort((a, b) => (a.finalRank ?? 999) - (b.finalRank ?? 999)),
+        sortEkidenProgressionTeams(
+          teams.filter((team) => team.snapshots.some((s) => s.rank !== null)),
+        ),
       ),
     [teams],
   );
@@ -265,6 +269,7 @@ export function EkidenRankProgressionChart({
       <div className="pill-rail mt-3">
         {sortedTeams.map((team) => {
           const active = selectedSet.has(team.id);
+          const displayRank = getEkidenProgressionDisplayRank(team);
           return (
             <button
               key={team.id}
@@ -282,7 +287,7 @@ export function EkidenRankProgressionChart({
                 aria-hidden="true"
               />
               <span>
-                {team.finalRank ? `${team.finalRank}. ` : ""}
+                {displayRank ? `${displayRank}. ` : ""}
                 {team.name}
               </span>
             </button>
