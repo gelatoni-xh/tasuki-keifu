@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Trophy } from "lucide-react";
+import { ArrowRight, ChevronDown, Trophy } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { ShareBar } from "@/components/share-bar";
+import { RaceDayChangeJumpPill } from "@/components/ekiden-leg-lineup-panel";
 import { Hakone103RosterSection } from "@/components/hakone-103-roster-section";
 import { HubLiveResultsSection } from "@/components/hub-live-results-section";
 import { NewYear71RosterSection } from "@/components/new-year-71-roster-section";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { localizeCompetitionEditionName, localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
-import { buildHubMeta } from "@/lib/hub-live-status";
+import { buildHubMeta, formatLiveProgressNote } from "@/lib/hub-live-status";
 import {
   ENABLE_HAKONE_LEG_RANKINGS,
   FEATURED_COMPARE_PAIRS,
@@ -73,6 +74,8 @@ function getSectionLabels(locale: Locale) {
         podiums: "前三",
         top8: "前八",
         legLabel: (n: number) => `第${n}区历代榜`,
+        hakoneArchiveTitle: "展开赛前数据与历代档案（焦点一年级・种子校・预选赛・历届成绩・强校对比）",
+        newYearArchiveTitle: "展开赛前数据与历代档案（上届前8名・历届前三走势）",
       };
     case "zh-Hant":
       return {
@@ -96,6 +99,8 @@ function getSectionLabels(locale: Locale) {
         podiums: "前三",
         top8: "前八",
         legLabel: (n: number) => `第${n}區歷代榜`,
+        hakoneArchiveTitle: "展開賽前資料與歷代檔案（焦點一年級・種子校・預選賽・歷屆成績・強校對比）",
+        newYearArchiveTitle: "展開賽前資料與歷代檔案（上屆前8名・歷屆前三走勢）",
       };
     case "ko":
       return {
@@ -119,6 +124,8 @@ function getSectionLabels(locale: Locale) {
         podiums: "톱3",
         top8: "톱8",
         legLabel: (n: number) => `${n}구 랭킹`,
+        hakoneArchiveTitle: "대회 전 데이터・역대 아카이브 열기 (주목 1학년・시드교・예선전・역대 기록・비교)",
+        newYearArchiveTitle: "대회 전 데이터・역대 아카이브 열기 (직전 상위 8팀・역대 우승 추이)",
       };
     case "en":
       return {
@@ -142,6 +149,8 @@ function getSectionLabels(locale: Locale) {
         podiums: "Top 3",
         top8: "Top 8",
         legLabel: (n: number) => `Leg ${n} Top 30`,
+        hakoneArchiveTitle: "Open Pre-Race Data & Historical Archive (Freshmen, Seeds, Qualifiers, History & Comparisons)",
+        newYearArchiveTitle: "Open Pre-Race Data & Historical Archive (Previous Top 8 & Recent Champions)",
       };
     default:
       return {
@@ -165,6 +174,8 @@ function getSectionLabels(locale: Locale) {
         podiums: "3位内",
         top8: "入賞",
         legLabel: (n: number) => `${n}区 歴代記録`,
+        hakoneArchiveTitle: "大会前データ・歴代アーカイブを開く（注目1年生・シード校・予選会・歴代成績・比較）",
+        newYearArchiveTitle: "大会前データ・歴代アーカイブを開く（前回上位8チーム・歴代優勝推移）",
       };
   }
 }
@@ -312,16 +323,265 @@ export default async function SeoHubPage({ params }: Props) {
               ? "103rd Hakone Ekiden First-Year Runners to Watch"
               : "第103回箱根駅伝 注目1年生エントリー選手";
 
+    const isLiveOrFinal = live.phase !== "pre";
+    const raceDayChangeCount = Math.max(live.raceDayChangeCount, legLineup.raceDayChangeCount);
+    const liveLeaderName = live.standings[0]?.organization
+      ? localizeOrganizationName(live.standings[0].organization, locale)
+      : live.standings[0]?.teamNameSnapshot
+        ? localizeOrganizationName({ nameJa: live.standings[0].teamNameSnapshot }, locale)
+        : null;
+    const compactLiveLine = isLiveOrFinal
+      ? formatLiveProgressNote(
+          "hakone-2027",
+          locale,
+          live.phase,
+          live.latestLeg,
+          live.hasOuroComplete,
+          liveLeaderName,
+        )
+      : null;
+
+    const hakoneArchiveContent = (
+      <div className="space-y-6">
+        {featuredFreshmen.length > 0 ? (
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-lg font-bold text-[#0c1117]">{freshmenHeading}</h2>
+              <span className="font-mono text-xs text-slate-400">TOP {featuredFreshmen.length}</span>
+            </div>
+            <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {featuredFreshmen.map(({ runner, team }) => {
+                const runnerName = localizePersonName(
+                  {
+                    displayNameJa: runner.nameJa,
+                    displayNameKana: runner.displayNameKana,
+                    displayNameZh: runner.nameZh,
+                    displayNameEn: runner.nameEn,
+                  },
+                  locale,
+                );
+                const teamName = localizeOrganizationName(team, locale);
+                const hsName = runner.highSchool ? localizeOrganizationName(runner.highSchool, locale) : null;
+                const pbLabel = runner.pb10000
+                  ? `10000m ${runner.pb10000}`
+                  : runner.pb5000
+                    ? `5000m ${runner.pb5000}`
+                    : null;
+                return (
+                  <Link
+                    key={runner.personId}
+                    href={`/${locale}/players/${runner.slug}`}
+                    className="flex flex-col justify-between gap-1.5 rounded-xl border border-slate-200/90 bg-slate-50/60 px-3.5 py-2.5 transition hover:border-[#0c1117] hover:bg-white"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-sm text-[#0c1117] truncate">{runnerName}</span>
+                      {pbLabel ? (
+                        <span className="shrink-0 font-mono text-[0.7rem] font-semibold text-slate-600 tabular-nums">
+                          {pbLabel}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="truncate text-xs text-slate-500">
+                      {teamName}
+                      {hsName ? ` · ${hsName}` : ""}
+                    </p>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+            <h2 className="text-lg font-bold">{labels.seededTitle}</h2>
+            <table className="mt-4 w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+                  <th className="py-2 pr-3">{labels.rank}</th>
+                  <th className="py-2 pr-3">{labels.team}</th>
+                  <th className="py-2 text-right">{labels.time}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {data.seededTeams.map((row) => (
+                  <tr key={row.id}>
+                    <td className="py-2.5 pr-3 font-semibold tabular-nums">{row.finalRank}</td>
+                    <td className="py-2.5 pr-3">
+                      {row.organization ? (
+                        <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
+                          {localizeOrganizationName(row.organization, locale)}
+                        </Link>
+                      ) : (
+                        <span className="font-semibold text-[#0c1117]">{row.teamNameSnapshot ?? "-"}</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 text-right font-mono text-xs tabular-nums text-slate-600">{row.finalMark ?? "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+
+          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+            <h2 className="text-lg font-bold">{labels.qualifierTitle}</h2>
+            <table className="mt-4 w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+                  <th className="py-2 pr-3">{labels.rank}</th>
+                  <th className="py-2 pr-3">{labels.team}</th>
+                  <th className="py-2 text-right">{labels.time}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {data.qualifiedTeams.map((row) => (
+                  <tr key={row.id}>
+                    <td className="py-2.5 pr-3 font-semibold tabular-nums">{row.finalRank}</td>
+                    <td className="py-2.5 pr-3">
+                      {row.organization ? (
+                        <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
+                          {localizeOrganizationName(row.organization, locale)}
+                        </Link>
+                      ) : (
+                        <span className="font-semibold text-[#0c1117]">{row.teamNameSnapshot ?? "-"}</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 text-right font-mono text-xs tabular-nums text-slate-600">{row.finalMark ?? "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+          <h2 className="flex items-center gap-2 text-lg font-bold">
+            <Trophy className="h-5 w-5 text-[#0c1117]" />
+            {labels.historyTitle}
+          </h2>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+                  <th className="py-2 pr-4">{labels.edition}</th>
+                  <th className="py-2 pr-4">{labels.winner}</th>
+                  <th className="py-2 pr-4">{labels.runnerUp}</th>
+                  <th className="py-2">{labels.third}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {data.hakoneEditions.map((ed) => {
+                  const top3 = ed.teamCompetitionResults.slice(0, 3);
+                  return (
+                    <tr key={ed.id}>
+                      <td className="py-2.5 pr-4">
+                        <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/competitions/${ed.slug}`}>
+                          {localizeCompetitionEditionName(ed, locale)} ({ed.year})
+                        </Link>
+                      </td>
+                      {[0, 1, 2].map((idx) => (
+                        <td key={idx} className="py-2.5 pr-4">
+                          {top3[idx]?.organization ? (
+                            <Link className="hover:underline" href={`/${locale}/organizations/${top3[idx].organization.slug}`}>
+                              {localizeOrganizationName(top3[idx].organization, locale)}
+                            </Link>
+                          ) : (
+                            top3[idx]?.teamNameSnapshot ?? "-"
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {ENABLE_HAKONE_LEG_RANKINGS ? (
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+            <h2 className="text-lg font-bold text-[#0c1117]">{labels.legsTitle}</h2>
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+              {HAKONE_LEG_RANKING_SLUGS.map((legSlug, idx) => (
+                <Link
+                  key={legSlug}
+                  href={`/${locale}/rankings/${legSlug}`}
+                  className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 transition hover:border-[#0c1117] hover:bg-white hover:text-[#0c1117]"
+                >
+                  <span>{labels.legLabel(idx + 1)}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+          <h2 className="text-lg font-bold text-[#0c1117]">{labels.compareTitle}</h2>
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURED_COMPARE_PAIRS.slice(0, 9).map((pair) => {
+              const parsed = parseComparePair(pair);
+              if (!parsed) return null;
+              const leftOrg = compareOrgMap.get(parsed.leftSlug);
+              const rightOrg = compareOrgMap.get(parsed.rightSlug);
+              const leftLabel = leftOrg
+                ? localizeOrganizationName(leftOrg, locale)
+                : parsed.leftSlug.replace(/-university|-high-school/g, "");
+              const rightLabel = rightOrg
+                ? localizeOrganizationName(rightOrg, locale)
+                : parsed.rightSlug.replace(/-university|-high-school/g, "");
+              return (
+                <Link
+                  key={pair}
+                  href={`/${locale}/compare/${pair}`}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 transition hover:border-[#0c1117] hover:text-[#0c1117]"
+                >
+                  <span className="truncate">{leftLabel} vs {rightLabel}</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+    );
+
     return (
       <PageShell locale={locale} path={`/hubs/${slug}`} jsonLd={[breadcrumbJsonLd, hakoneEventJsonLd]}>
-          <section className="panel">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">{meta.badge}</p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#0c1117] sm:text-4xl">{meta.h1}</h1>
-            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{labels.summaryTitle}</p>
-              <p className="mt-1.5 text-sm leading-7 text-slate-700">{answerSummary}</p>
+          <section className={isLiveOrFinal ? "panel !py-4 sm:!py-5" : "panel"}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">{meta.badge}</p>
+              {!isLiveOrFinal && raceDayChangeCount > 0 ? (
+                <RaceDayChangeJumpPill
+                  locale={locale}
+                  slug="hakone-2027"
+                  targetId="hakone-103-roster"
+                  count={raceDayChangeCount}
+                />
+              ) : null}
             </div>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <h1 className={isLiveOrFinal ? "mt-1.5 text-2xl font-bold tracking-tight text-[#0c1117] sm:text-3xl" : "mt-2 text-3xl font-bold tracking-tight text-[#0c1117] sm:text-4xl"}>
+              {meta.h1}
+            </h1>
+            {isLiveOrFinal ? (
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-600">
+                <span className="font-medium">{compactLiveLine}</span>
+                {raceDayChangeCount > 0 ? (
+                  <RaceDayChangeJumpPill
+                    locale={locale}
+                    slug="hakone-2027"
+                    targetId="hakone-103-roster"
+                    count={raceDayChangeCount}
+                  />
+                ) : null}
+              </div>
+            ) : (
+              <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{labels.summaryTitle}</p>
+                <p className="mt-1.5 text-sm leading-7 text-slate-700">{answerSummary}</p>
+              </div>
+            )}
+            <div className={isLiveOrFinal ? "mt-3 flex flex-wrap items-center justify-between gap-2.5" : "mt-4 flex flex-wrap items-center justify-between gap-3"}>
               <ShareBar locale={locale} url={buildLocalizedUrl(locale, `/hubs/${slug}`)} title={meta.title} />
               <Link
                 href={`/${locale}/play/grid`}
@@ -357,208 +617,25 @@ export default async function SeoHubPage({ params }: Props) {
             highSchoolPipelines={entry103.highSchoolPipelines}
             seasonContext={seasonContext}
             legLineup={legLineup}
+            hasLiveResults={live.hasLiveResults}
           />
 
-          {featuredFreshmen.length > 0 ? (
-            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-lg font-bold text-[#0c1117]">{freshmenHeading}</h2>
-                <span className="font-mono text-xs text-slate-400">TOP {featuredFreshmen.length}</span>
+          {isLiveOrFinal ? (
+            <details className="group rounded-2xl border border-slate-200 bg-white shadow-xs">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-bold text-[#0c1117] transition hover:bg-slate-50/70 [&::-webkit-details-marker]:hidden">
+                <span>{labels.hakoneArchiveTitle}</span>
+                <ChevronDown
+                  className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180"
+                  aria-hidden="true"
+                />
+              </summary>
+              <div className="border-t border-slate-100 p-4 sm:p-6">
+                {hakoneArchiveContent}
               </div>
-              <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                {featuredFreshmen.map(({ runner, team }) => {
-                  const runnerName = localizePersonName(
-                    {
-                      displayNameJa: runner.nameJa,
-                      displayNameKana: runner.displayNameKana,
-                      displayNameZh: runner.nameZh,
-                      displayNameEn: runner.nameEn,
-                    },
-                    locale,
-                  );
-                  const teamName = localizeOrganizationName(team, locale);
-                  const hsName = runner.highSchool ? localizeOrganizationName(runner.highSchool, locale) : null;
-                  const pbLabel = runner.pb10000
-                    ? `10000m ${runner.pb10000}`
-                    : runner.pb5000
-                      ? `5000m ${runner.pb5000}`
-                      : null;
-                  return (
-                    <Link
-                      key={runner.personId}
-                      href={`/${locale}/players/${runner.slug}`}
-                      className="flex flex-col justify-between gap-1.5 rounded-xl border border-slate-200/90 bg-slate-50/60 px-3.5 py-2.5 transition hover:border-[#0c1117] hover:bg-white"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-sm text-[#0c1117] truncate">{runnerName}</span>
-                        {pbLabel ? (
-                          <span className="shrink-0 font-mono text-[0.7rem] font-semibold text-slate-600 tabular-nums">
-                            {pbLabel}
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="truncate text-xs text-slate-500">
-                        {teamName}
-                        {hsName ? ` · ${hsName}` : ""}
-                      </p>
-                    </Link>
-                  );
-                })}
-              </div>
-            </section>
-          ) : null}
-
-          <div className="grid gap-6 lg:grid-cols-2">
-            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-              <h2 className="text-lg font-bold">{labels.seededTitle}</h2>
-              <table className="mt-4 w-full text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
-                    <th className="py-2 pr-3">{labels.rank}</th>
-                    <th className="py-2 pr-3">{labels.team}</th>
-                    <th className="py-2 text-right">{labels.time}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {data.seededTeams.map((row) => (
-                    <tr key={row.id}>
-                      <td className="py-2.5 pr-3 font-semibold tabular-nums">{row.finalRank}</td>
-                      <td className="py-2.5 pr-3">
-                        {row.organization ? (
-                          <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
-                            {localizeOrganizationName(row.organization, locale)}
-                          </Link>
-                        ) : (
-                          <span className="font-semibold text-[#0c1117]">{row.teamNameSnapshot ?? "-"}</span>
-                        )}
-                      </td>
-                      <td className="py-2.5 text-right font-mono text-xs tabular-nums text-slate-600">{row.finalMark ?? "-"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-
-            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-              <h2 className="text-lg font-bold">{labels.qualifierTitle}</h2>
-              <table className="mt-4 w-full text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
-                    <th className="py-2 pr-3">{labels.rank}</th>
-                    <th className="py-2 pr-3">{labels.team}</th>
-                    <th className="py-2 text-right">{labels.time}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {data.qualifiedTeams.map((row) => (
-                    <tr key={row.id}>
-                      <td className="py-2.5 pr-3 font-semibold tabular-nums">{row.finalRank}</td>
-                      <td className="py-2.5 pr-3">
-                        {row.organization ? (
-                          <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
-                            {localizeOrganizationName(row.organization, locale)}
-                          </Link>
-                        ) : (
-                          <span className="font-semibold text-[#0c1117]">{row.teamNameSnapshot ?? "-"}</span>
-                        )}
-                      </td>
-                      <td className="py-2.5 text-right font-mono text-xs tabular-nums text-slate-600">{row.finalMark ?? "-"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-          </div>
-
-          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h2 className="flex items-center gap-2 text-lg font-bold">
-              <Trophy className="h-5 w-5 text-[#0c1117]" />
-              {labels.historyTitle}
-            </h2>
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
-                    <th className="py-2 pr-4">{labels.edition}</th>
-                    <th className="py-2 pr-4">{labels.winner}</th>
-                    <th className="py-2 pr-4">{labels.runnerUp}</th>
-                    <th className="py-2">{labels.third}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {data.hakoneEditions.map((ed) => {
-                    const top3 = ed.teamCompetitionResults.slice(0, 3);
-                    return (
-                      <tr key={ed.id}>
-                        <td className="py-2.5 pr-4">
-                          <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/competitions/${ed.slug}`}>
-                            {localizeCompetitionEditionName(ed, locale)} ({ed.year})
-                          </Link>
-                        </td>
-                        {[0, 1, 2].map((idx) => (
-                          <td key={idx} className="py-2.5 pr-4">
-                            {top3[idx]?.organization ? (
-                              <Link className="hover:underline" href={`/${locale}/organizations/${top3[idx].organization.slug}`}>
-                                {localizeOrganizationName(top3[idx].organization, locale)}
-                              </Link>
-                            ) : (
-                              top3[idx]?.teamNameSnapshot ?? "-"
-                            )}
-                          </td>
-                        ))}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          {ENABLE_HAKONE_LEG_RANKINGS ? (
-            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-              <h2 className="text-lg font-bold text-[#0c1117]">{labels.legsTitle}</h2>
-              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-                {HAKONE_LEG_RANKING_SLUGS.map((legSlug, idx) => (
-                  <Link
-                    key={legSlug}
-                    href={`/${locale}/rankings/${legSlug}`}
-                    className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 transition hover:border-[#0c1117] hover:bg-white hover:text-[#0c1117]"
-                  >
-                    <span>{labels.legLabel(idx + 1)}</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                ))}
-              </div>
-            </section>
-          ) : null}
-
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h2 className="text-lg font-bold text-[#0c1117]">{labels.compareTitle}</h2>
-            <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {FEATURED_COMPARE_PAIRS.slice(0, 9).map((pair) => {
-                const parsed = parseComparePair(pair);
-                if (!parsed) return null;
-                const leftOrg = compareOrgMap.get(parsed.leftSlug);
-                const rightOrg = compareOrgMap.get(parsed.rightSlug);
-                const leftLabel = leftOrg
-                  ? localizeOrganizationName(leftOrg, locale)
-                  : parsed.leftSlug.replace(/-university|-high-school/g, "");
-                const rightLabel = rightOrg
-                  ? localizeOrganizationName(rightOrg, locale)
-                  : parsed.rightSlug.replace(/-university|-high-school/g, "");
-                return (
-                  <Link
-                    key={pair}
-                    href={`/${locale}/compare/${pair}`}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 transition hover:border-[#0c1117] hover:text-[#0c1117]"
-                  >
-                    <span className="truncate">{leftLabel} vs {rightLabel}</span>
-                    <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
+            </details>
+          ) : (
+            hakoneArchiveContent
+          )}
       </PageShell>
     );
   }
@@ -663,16 +740,138 @@ export default async function SeoHubPage({ params }: Props) {
       },
     };
 
+    const isNyLiveOrFinal = live.phase !== "pre";
+    const nyRaceDayChangeCount = Math.max(live.raceDayChangeCount, legLineup.raceDayChangeCount);
+    const nyLiveLeaderName = live.standings[0]?.organization
+      ? localizeOrganizationName(live.standings[0].organization, locale)
+      : live.standings[0]?.teamNameSnapshot
+        ? localizeOrganizationName({ nameJa: live.standings[0].teamNameSnapshot }, locale)
+        : null;
+    const nyCompactLiveLine = isNyLiveOrFinal
+      ? formatLiveProgressNote(
+          "new-year-ekiden-2027",
+          locale,
+          live.phase,
+          live.latestLeg,
+          false,
+          nyLiveLeaderName,
+        )
+      : null;
+
+    const nyArchiveContent = (
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="panel">
+          <h2 className="text-lg font-bold">{top8Title}</h2>
+          <table className="mt-4 w-full text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+                <th className="py-2 pr-3">{labels.rank}</th>
+                <th className="py-2 pr-3">{labels.team}</th>
+                <th className="py-2 text-right">{labels.time}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {nyData.top8Teams.map((row) => (
+                <tr key={row.id}>
+                  <td className="py-2.5 pr-3 font-semibold tabular-nums">{row.finalRank}</td>
+                  <td className="py-2.5 pr-3">
+                    {row.organization ? (
+                      <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
+                        {localizeOrganizationName(row.organization, locale)}
+                      </Link>
+                    ) : (
+                      <span className="font-semibold text-[#0c1117]">{row.teamNameSnapshot ?? "-"}</span>
+                    )}
+                  </td>
+                  <td className="py-2.5 text-right font-mono text-xs tabular-nums text-slate-600">{row.finalMark ?? "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section className="panel">
+          <h2 className="flex items-center gap-2 text-lg font-bold">
+            <Trophy className="h-5 w-5 text-[#0c1117]" />
+            {nyHistoryTitle}
+          </h2>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+                  <th className="py-2 pr-4">{labels.edition}</th>
+                  <th className="py-2 pr-4">{labels.winner}</th>
+                  <th className="py-2 pr-4">{labels.runnerUp}</th>
+                  <th className="py-2">{labels.third}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {nyData.editions.map((ed) => {
+                  const top3 = ed.teamCompetitionResults.slice(0, 3);
+                  return (
+                    <tr key={ed.id}>
+                      <td className="py-2.5 pr-4">
+                        <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/competitions/${ed.slug}`}>
+                          {localizeCompetitionEditionName(ed, locale)} ({ed.year})
+                        </Link>
+                      </td>
+                      {[0, 1, 2].map((idx) => (
+                        <td key={idx} className="py-2.5 pr-4">
+                          {top3[idx]?.organization ? (
+                            <Link className="hover:underline" href={`/${locale}/organizations/${top3[idx].organization.slug}`}>
+                              {localizeOrganizationName(top3[idx].organization, locale)}
+                            </Link>
+                          ) : (
+                            top3[idx]?.teamNameSnapshot ?? "-"
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    );
+
     return (
       <PageShell locale={locale} path={`/hubs/${slug}`} jsonLd={[breadcrumbJsonLd, nyEventJsonLd]}>
-        <section className="panel">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">{meta.badge}</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#0c1117] sm:text-4xl">{meta.h1}</h1>
-          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{labels.summaryTitle}</p>
-            <p className="mt-1.5 text-sm leading-7 text-slate-700">{nySummary}</p>
+        <section className={isNyLiveOrFinal ? "panel !py-4 sm:!py-5" : "panel"}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">{meta.badge}</p>
+            {!isNyLiveOrFinal && nyRaceDayChangeCount > 0 ? (
+              <RaceDayChangeJumpPill
+                locale={locale}
+                slug="new-year-ekiden-2027"
+                targetId="new-year-71-roster"
+                count={nyRaceDayChangeCount}
+              />
+            ) : null}
           </div>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <h1 className={isNyLiveOrFinal ? "mt-1.5 text-2xl font-bold tracking-tight text-[#0c1117] sm:text-3xl" : "mt-2 text-3xl font-bold tracking-tight text-[#0c1117] sm:text-4xl"}>
+            {meta.h1}
+          </h1>
+          {isNyLiveOrFinal ? (
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-600">
+              <span className="font-medium">{nyCompactLiveLine}</span>
+              {nyRaceDayChangeCount > 0 ? (
+                <RaceDayChangeJumpPill
+                  locale={locale}
+                  slug="new-year-ekiden-2027"
+                  targetId="new-year-71-roster"
+                  count={nyRaceDayChangeCount}
+                />
+              ) : null}
+            </div>
+          ) : (
+            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{labels.summaryTitle}</p>
+              <p className="mt-1.5 text-sm leading-7 text-slate-700">{nySummary}</p>
+            </div>
+          )}
+          <div className={isNyLiveOrFinal ? "mt-3 flex flex-wrap items-center justify-between gap-2.5" : "mt-4 flex flex-wrap items-center justify-between gap-3"}>
             <ShareBar locale={locale} url={buildLocalizedUrl(locale, `/hubs/${slug}`)} title={meta.title} />
             <Link
               href={`/${locale}/hubs/hakone-2027`}
@@ -706,83 +905,25 @@ export default async function SeoHubPage({ params }: Props) {
           teams={entry71.teams}
           universityPipelines={entry71.universityPipelines}
           legLineup={legLineup}
+          hasLiveResults={live.hasLiveResults}
         />
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          <section className="panel">
-            <h2 className="text-lg font-bold">{top8Title}</h2>
-            <table className="mt-4 w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
-                  <th className="py-2 pr-3">{labels.rank}</th>
-                  <th className="py-2 pr-3">{labels.team}</th>
-                  <th className="py-2 text-right">{labels.time}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {nyData.top8Teams.map((row) => (
-                  <tr key={row.id}>
-                    <td className="py-2.5 pr-3 font-semibold tabular-nums">{row.finalRank}</td>
-                    <td className="py-2.5 pr-3">
-                      {row.organization ? (
-                        <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/organizations/${row.organization.slug}`}>
-                          {localizeOrganizationName(row.organization, locale)}
-                        </Link>
-                      ) : (
-                        <span className="font-semibold text-[#0c1117]">{row.teamNameSnapshot ?? "-"}</span>
-                      )}
-                    </td>
-                    <td className="py-2.5 text-right font-mono text-xs tabular-nums text-slate-600">{row.finalMark ?? "-"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-
-          <section className="panel">
-            <h2 className="flex items-center gap-2 text-lg font-bold">
-              <Trophy className="h-5 w-5 text-[#0c1117]" />
-              {nyHistoryTitle}
-            </h2>
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
-                    <th className="py-2 pr-4">{labels.edition}</th>
-                    <th className="py-2 pr-4">{labels.winner}</th>
-                    <th className="py-2 pr-4">{labels.runnerUp}</th>
-                    <th className="py-2">{labels.third}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {nyData.editions.map((ed) => {
-                    const top3 = ed.teamCompetitionResults.slice(0, 3);
-                    return (
-                      <tr key={ed.id}>
-                        <td className="py-2.5 pr-4">
-                          <Link className="font-semibold text-[#0c1117] hover:underline" href={`/${locale}/competitions/${ed.slug}`}>
-                            {localizeCompetitionEditionName(ed, locale)} ({ed.year})
-                          </Link>
-                        </td>
-                        {[0, 1, 2].map((idx) => (
-                          <td key={idx} className="py-2.5 pr-4">
-                            {top3[idx]?.organization ? (
-                              <Link className="hover:underline" href={`/${locale}/organizations/${top3[idx].organization.slug}`}>
-                                {localizeOrganizationName(top3[idx].organization, locale)}
-                              </Link>
-                            ) : (
-                              top3[idx]?.teamNameSnapshot ?? "-"
-                            )}
-                          </td>
-                        ))}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+        {isNyLiveOrFinal ? (
+          <details className="group rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-bold text-[#0c1117] transition hover:bg-slate-50/70 [&::-webkit-details-marker]:hidden">
+              <span>{labels.newYearArchiveTitle}</span>
+              <ChevronDown
+                className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180"
+                aria-hidden="true"
+              />
+            </summary>
+            <div className="border-t border-slate-100 p-4 sm:p-6">
+              {nyArchiveContent}
             </div>
-          </section>
-        </div>
+          </details>
+        ) : (
+          nyArchiveContent
+        )}
       </PageShell>
     );
   }

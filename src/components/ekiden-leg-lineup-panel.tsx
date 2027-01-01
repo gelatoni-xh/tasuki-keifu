@@ -21,8 +21,47 @@ type Props = {
   variant: "hakone" | "new-year";
   lineup: EkidenLegLineupData;
   initialTeamSlug?: string;
-  initialLeg?: number | "reserves";
+  initialLeg?: number | "reserves" | "all";
+  initialOnlyChanges?: boolean;
 };
+
+const RACE_DAY_JUMP_LABEL: Record<Locale, (count: number) => string> = {
+  ja: (n) => `当日変更 ${n}件 →`,
+  zh: (n) => `当日换人 ${n}件 →`,
+  "zh-Hant": (n) => `當日換人 ${n}件 →`,
+  ko: (n) => `당일 교체 ${n}건 →`,
+  en: (n) => `${n} Race-Day Subs →`,
+};
+
+export function RaceDayChangeJumpPill({
+  locale,
+  slug,
+  targetId,
+  count,
+}: {
+  locale: Locale;
+  slug: "hakone-2027" | "new-year-ekiden-2027";
+  targetId: string;
+  count: number;
+}) {
+  if (count <= 0) return null;
+  const href = `/${locale}/hubs/${slug}?tab=lineup&onlyChanges=1#${targetId}`;
+  return (
+    <a
+      href={href}
+      onClick={(e) => {
+        if (typeof window === "undefined") return;
+        e.preventDefault();
+        window.history.replaceState(null, "", href);
+        window.dispatchEvent(new Event("tasuki:hub-query-change"));
+      }}
+      className="inline-flex items-center gap-1 rounded-full border border-sky-300 bg-sky-50 px-2.5 py-0.5 text-xs font-bold text-sky-900 transition hover:border-sky-500 hover:bg-sky-100"
+    >
+      <RefreshCw className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <span>{RACE_DAY_JUMP_LABEL[locale](count)}</span>
+    </a>
+  );
+}
 
 type ViewMode = "by-team" | "by-leg";
 type LegSortMode = "order" | "pb10000" | "pbHalf";
@@ -37,6 +76,7 @@ type Copy = {
   startersTitle: string;
   reservesTitle: (count: number) => string;
   reservesTab: string;
+  allLegsTab: string;
   reservesHint: string;
   raceDayChangeTag: string;
   replacedFromTag: (name: string) => string;
@@ -75,6 +115,7 @@ const COPY: Record<Locale, Copy> = {
     startersTitle: "区間オーダー（1区〜7区）",
     reservesTitle: (n) => `補欠登録（${n}名）`,
     reservesTab: "補欠一覧",
+    allLegsTab: "全区間（変更一覧）",
     reservesHint: "※当日変更で投入される可能性がある補欠選手。10000m 27分台（箱根）/ 注目選手を強調表示しています。",
     raceDayChangeTag: "当日変更",
     replacedFromTag: (name) => `← ${name}`,
@@ -111,6 +152,7 @@ const COPY: Record<Locale, Copy> = {
     startersTitle: "区间棒次（1区–7区）",
     reservesTitle: (n) => `替补 / 补缺名单（${n}人）`,
     reservesTab: "全队替补总览",
+    allLegsTab: "全区间（换人总览）",
     reservesHint: "※ 比赛当天可触发「当日変更」顶替出场；高亮显示万米 27 分台王牌替补。",
     raceDayChangeTag: "当日変更",
     replacedFromTag: (name) => `顶替 ${name}`,
@@ -147,6 +189,7 @@ const COPY: Record<Locale, Copy> = {
     startersTitle: "區間棒次（1區–7區）",
     reservesTitle: (n) => `候補 / 補缺名單（${n}人）`,
     reservesTab: "全隊候補總覽",
+    allLegsTab: "全區間（換人總覽）",
     reservesHint: "※ 比賽當日可進行「當日換人」替補出賽；特別標示萬米 27 分台王牌候補。",
     raceDayChangeTag: "當日換人",
     replacedFromTag: (name) => `頂替 ${name}`,
@@ -183,6 +226,7 @@ const COPY: Record<Locale, Copy> = {
     startersTitle: "구간 오더 (1구–7구)",
     reservesTitle: (n) => `후보(보결) 명단 (${n}명)`,
     reservesTab: "전체 후보 보기",
+    allLegsTab: "전 구간 (교체 목록)",
     reservesHint: "※ 경기 당일 선수 교체로 투입될 수 있는 후보 명단입니다. 10000m 27분대 에이스 후보를 강조 표시합니다.",
     raceDayChangeTag: "당일 교체",
     replacedFromTag: (name) => `← ${name}`,
@@ -219,6 +263,7 @@ const COPY: Record<Locale, Copy> = {
     startersTitle: "Leg Order (Legs 1–7)",
     reservesTitle: (n) => `Reserves (${n})`,
     reservesTab: "All Reserves",
+    allLegsTab: "All Legs (Subs)",
     reservesHint: "Reserves eligible for race-day substitutions. Sub-28:00 10,000m runners held in reserve are highlighted.",
     raceDayChangeTag: "Race-Day Sub",
     replacedFromTag: (name) => `in for ${name}`,
@@ -264,17 +309,28 @@ function isSub28(pb10000: string | null): boolean {
   return ms !== null && ms > 0 && ms < 28 * 60 * 1000;
 }
 
-export function EkidenLegLineupPanel({ locale, variant, lineup, initialTeamSlug, initialLeg }: Props) {
+export function EkidenLegLineupPanel({
+  locale,
+  variant,
+  lineup,
+  initialTeamSlug,
+  initialLeg,
+  initialOnlyChanges = false,
+}: Props) {
   const c = COPY[locale];
-  const [viewMode, setViewMode] = useState<ViewMode>(initialLeg !== undefined ? "by-leg" : "by-team");
+  const [viewMode, setViewMode] = useState<ViewMode>(
+    initialLeg !== undefined || initialOnlyChanges ? "by-leg" : "by-team",
+  );
   const [selectedTeamSlug, setSelectedTeamSlug] = useState<string>(
     initialTeamSlug && lineup.teams.some((t) => t.team.slug === initialTeamSlug)
       ? initialTeamSlug
       : (lineup.teams[0]?.team.slug ?? ""),
   );
-  const [selectedLeg, setSelectedLeg] = useState<number | "reserves">(initialLeg ?? 1);
+  const [selectedLeg, setSelectedLeg] = useState<number | "reserves" | "all">(
+    initialLeg ?? (initialOnlyChanges ? "all" : 1),
+  );
   const [sortMode, setSortMode] = useState<LegSortMode>("order");
-  const [onlyChanges, setOnlyChanges] = useState(false);
+  const [onlyChanges, setOnlyChanges] = useState(initialOnlyChanges);
   const [query, setQuery] = useState("");
 
   const selectedTeam = useMemo(
@@ -289,10 +345,69 @@ export function EkidenLegLineupPanel({ locale, variant, lineup, initialTeamSlug,
 
   const byLegRows = useMemo(() => {
     const q = query.trim();
+    if (selectedLeg === "all") {
+      const items = lineup.teams.flatMap((teamEntry) =>
+        teamEntry.legs
+          .filter((slot) => Boolean(slot.runner) && (!onlyChanges || slot.isRaceDayChange))
+          .map((slot) => ({
+            key: `${teamEntry.team.slug}-leg-${slot.leg}-${slot.runner!.personId}`,
+            leg: slot.leg as number | null,
+            teamEntry,
+            runner: slot.runner!,
+            isRaceDayChange: slot.isRaceDayChange,
+            isReplacedOut: false,
+            replacedFromLeg: null as number | null,
+            replacedRunnerName: slot.replacedRunnerName,
+            isActualLiveRun: slot.isActualLiveRun,
+            liveMark: slot.liveMark,
+            liveRank: slot.liveRank,
+          })),
+      );
+
+      const filtered = items.filter((item) => {
+        if (!q) return true;
+        return matchesMultilingualQueryClient(
+          [
+            item.runner.nameJa,
+            item.runner.nameZh,
+            item.runner.nameEn,
+            item.runner.displayNameKana,
+            item.teamEntry.team.nameJa,
+            item.teamEntry.team.nameZh,
+            item.teamEntry.team.nameEn,
+            item.runner.secondarySchoolLabel?.nameJa,
+            item.runner.secondarySchoolLabel?.nameZh,
+            item.runner.secondarySchoolLabel?.nameEn,
+          ],
+          q,
+        );
+      });
+
+      return filtered.sort((a, b) => {
+        if (sortMode === "pb10000") {
+          return (
+            (parseMarkToMillis(a.runner.pb10000) ?? Number.MAX_SAFE_INTEGER) -
+            (parseMarkToMillis(b.runner.pb10000) ?? Number.MAX_SAFE_INTEGER)
+          );
+        }
+        if (sortMode === "pbHalf") {
+          return (
+            (parseMarkToMillis(a.runner.pbHalf) ?? Number.MAX_SAFE_INTEGER) -
+            (parseMarkToMillis(b.runner.pbHalf) ?? Number.MAX_SAFE_INTEGER)
+          );
+        }
+        return (
+          (a.leg ?? 99) - (b.leg ?? 99) ||
+          a.teamEntry.orderIndex - b.teamEntry.orderIndex
+        );
+      });
+    }
+
     if (selectedLeg === "reserves") {
       const items = lineup.teams.flatMap((teamEntry) =>
         teamEntry.reserves.map((reserve) => ({
           key: `${teamEntry.team.slug}-${reserve.personId}`,
+          leg: null as number | null,
           teamEntry,
           runner: reserve,
           isRaceDayChange: reserve.isReplacedOut,
@@ -352,6 +467,7 @@ export function EkidenLegLineupPanel({ locale, variant, lineup, initialTeamSlug,
         if (!slot?.runner) return null;
         return {
           key: `${teamEntry.team.slug}-leg-${selectedLeg}-${slot.runner.personId}`,
+          leg: selectedLeg as number | null,
           teamEntry,
           runner: slot.runner,
           isRaceDayChange: slot.isRaceDayChange,
@@ -754,6 +870,23 @@ export function EkidenLegLineupPanel({ locale, variant, lineup, initialTeamSlug,
         /* By-Leg Head-to-Head View */
         <div className="space-y-4">
           <div className="pill-rail">
+            {lineup.raceDayChangeCount > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedLeg("all");
+                  setOnlyChanges(true);
+                }}
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                  selectedLeg === "all"
+                    ? "bg-sky-600 text-white shadow-xs"
+                    : "border border-sky-200 bg-sky-50 text-sky-900 hover:border-sky-400"
+                }`}
+              >
+                <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                {c.allLegsTab}
+              </button>
+            ) : null}
             {legNumbers.map((legNum) => {
               const active = selectedLeg === legNum;
               return (
@@ -864,6 +997,11 @@ export function EkidenLegLineupPanel({ locale, variant, lineup, initialTeamSlug,
                         }`}
                       >
                         <div className="flex items-center gap-1.5">
+                          {selectedLeg === "all" && item.leg ? (
+                            <span className="rounded bg-[#0c1117] px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-white">
+                              {c.legLabel(item.leg)}
+                            </span>
+                          ) : null}
                           <span
                             className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/10"
                             style={{ backgroundColor: tTheme.primary }}

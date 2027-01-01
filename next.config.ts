@@ -141,7 +141,7 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "CDN-Cache-Control",
-            value: "public, max-age=60, stale-while-revalidate=300",
+            value: "public, max-age=15, stale-while-revalidate=30",
           },
         ],
       },

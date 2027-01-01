@@ -3,6 +3,8 @@ import test from "node:test";
 import {
   findTeamMembership,
   getDisplayMembership,
+  getHighSchoolMembership,
+  getUniversityMembership,
   inferCorporateTeamJoinYear,
   inferCorporateTeamTenureYear,
   sortMembershipsByStartDate,
@@ -313,4 +315,74 @@ test("formatCorporateTenureLabel and formatCorporateJoinYearTooltip support all 
   assert.equal(formatCorporateJoinYearTooltip(2024, "ja"), "2024年〜");
   assert.equal(formatCorporateJoinYearTooltip(2024, "zh"), "2024年加入");
   assert.equal(formatCorporateJoinYearTooltip(2024, "en"), "Since 2024");
+});
+
+test("getHighSchoolMembership selects graduating high school for transfer students regardless of array order", () => {
+  const omuta = makeMembership({
+    id: "omuta",
+    orgName: "大牟田高校",
+    orgType: "high_school",
+    startDate: new Date("2023-04-01T00:00:00Z"),
+    endDate: new Date("2025-03-31T00:00:00Z"),
+    startYear: 2023,
+    endYear: 2025,
+    endState: "ended",
+  });
+  const tottoriJohoku = makeMembership({
+    id: "tottori-johoku",
+    orgName: "鳥取城北高校",
+    orgType: "high_school",
+    startDate: new Date("2025-04-01T00:00:00Z"),
+    endDate: new Date("2026-03-31T00:00:00Z"),
+    startYear: 2025,
+    endYear: 2026,
+    endState: "ended",
+  });
+  const waseda = makeMembership({
+    id: "waseda",
+    orgName: "早稲田大学",
+    orgType: "university",
+    startDate: new Date("2026-04-01T00:00:00Z"),
+    endDate: new Date("2030-03-31T00:00:00Z"),
+    startYear: 2026,
+    endYear: 2030,
+    endState: "ongoing",
+  });
+
+  // Even when Omuta appears first in DB result order, Tottori Johoku (graduated 2026) wins
+  assert.equal(getHighSchoolMembership([omuta, waseda, tottoriJohoku])?.id, "tottori-johoku");
+  assert.equal(getHighSchoolMembership([tottoriJohoku, omuta, waseda])?.id, "tottori-johoku");
+
+  // Athlete membership is preferred over coach role at another high school
+  const hsCoach = makeMembership({
+    id: "coach-hs",
+    orgName: "指導校高校",
+    orgType: "high_school",
+    startYear: 2026,
+    endState: "ongoing",
+    role: "coach",
+  });
+  assert.equal(getHighSchoolMembership([hsCoach, omuta, tottoriJohoku])?.id, "tottori-johoku");
+});
+
+test("getUniversityMembership prefers latest/ongoing university membership", () => {
+  const prevUni = makeMembership({
+    id: "u1",
+    orgName: "旧大学",
+    orgType: "university",
+    startYear: 2021,
+    endYear: 2022,
+    endState: "ended",
+  });
+  const currentUni = makeMembership({
+    id: "u2",
+    orgName: "新大学",
+    orgType: "university",
+    startYear: 2022,
+    endYear: 2026,
+    endState: "ongoing",
+  });
+
+  assert.equal(getUniversityMembership([prevUni, currentUni])?.id, "u2");
+  assert.equal(getUniversityMembership([currentUni, prevUni])?.id, "u2");
 });

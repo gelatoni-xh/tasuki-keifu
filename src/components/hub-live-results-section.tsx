@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "@/components/app-link";
 import { ArrowRight, Award, ChevronDown, ChevronUp, Clock, Flame, Radio, RefreshCw, Trophy } from "lucide-react";
 import { localizeOrganizationName, localizePersonName } from "@/lib/entity-localization";
@@ -39,6 +39,8 @@ type Copy = {
   legWinnerLabel: string;
   legRecordBadge: string;
   raceDayChangeBadge: string;
+  firstYearBadge: string;
+  rookieBadge: string;
   allLegWinnersTitle: string;
   showAll: (count: number) => string;
   showTop10: string;
@@ -71,6 +73,8 @@ const COPY: Record<Locale, Copy> = {
     legWinnerLabel: "区間賞",
     legRecordBadge: "区間新",
     raceDayChangeBadge: "当日変更",
+    firstYearBadge: "1年",
+    rookieBadge: "新人",
     allLegWinnersTitle: "各区間 区間賞一覧",
     showAll: (n) => `全${n}件を表示`,
     showTop10: "上位10件に折りたたむ",
@@ -101,6 +105,8 @@ const COPY: Record<Locale, Copy> = {
     legWinnerLabel: "区间赏",
     legRecordBadge: "区间新",
     raceDayChangeBadge: "当日変更",
+    firstYearBadge: "大1",
+    rookieBadge: "新人",
     allLegWinnersTitle: "各区间 区间赏汇总",
     showAll: (n) => `展开全部 ${n} 条`,
     showTop10: "收起至前10",
@@ -131,6 +137,8 @@ const COPY: Record<Locale, Copy> = {
     legWinnerLabel: "區間賞",
     legRecordBadge: "區間新",
     raceDayChangeBadge: "當日換人",
+    firstYearBadge: "大1",
+    rookieBadge: "新人",
     allLegWinnersTitle: "各區間 區間賞彙整",
     showAll: (n) => `展開全部 ${n} 筆`,
     showTop10: "收起至前10",
@@ -161,6 +169,8 @@ const COPY: Record<Locale, Copy> = {
     legWinnerLabel: "구간상",
     legRecordBadge: "구간 신기록",
     raceDayChangeBadge: "당일 교체",
+    firstYearBadge: "1학년",
+    rookieBadge: "신인",
     allLegWinnersTitle: "구간별 구간상 요약",
     showAll: (n) => `전체 ${n}건 보기`,
     showTop10: "상위 10건만 보기",
@@ -191,6 +201,8 @@ const COPY: Record<Locale, Copy> = {
     legWinnerLabel: "Leg Winner",
     legRecordBadge: "Leg Record",
     raceDayChangeBadge: "Race-Day Sub",
+    firstYearBadge: "Yr 1",
+    rookieBadge: "Rookie",
     allLegWinnersTitle: "Stage Winners Summary",
     showAll: (n) => `Show all ${n}`,
     showTop10: "Show top 10",
@@ -251,26 +263,57 @@ export function HubLiveResultsSection({ locale, slug, live }: Props) {
     [live.legs],
   );
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncLegFromUrl = () => {
+      const params = new URLSearchParams(window.location.search);
+      const legParam = params.get("leg");
+      if (!legParam) return;
+      const parsed = Number(legParam);
+      if (Number.isInteger(parsed) && parsed >= 1 && parsed <= live.totalLegs && legByNumber.has(parsed)) {
+        setSelectedLeg(parsed);
+        setShowAllLegRunners(false);
+      }
+    };
+    const rafId = requestAnimationFrame(syncLegFromUrl);
+    window.addEventListener("popstate", syncLegFromUrl);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("popstate", syncLegFromUrl);
+    };
+  }, [legByNumber, live.totalLegs]);
+
   if (!live.hasLiveResults) return null;
 
   const activeLeg = legByNumber.get(selectedLeg) ?? live.legs[live.legs.length - 1] ?? null;
+  const selectedLegStandings =
+    activeLeg && live.standingsByLeg?.[activeLeg.leg]?.length
+      ? live.standingsByLeg[activeLeg.leg]!
+      : null;
+  const activeStandings = selectedLegStandings ?? live.standings;
+  const hasGapCol = activeStandings.some((s) => Boolean(s.gapFromLeader));
   const isFinal = live.phase === "final";
   const isHakone = slug === "hakone-2027";
   const updatedJst = formatJstTimestamp(live.latestUpdatedAt);
   const allLegNumbers = Array.from({ length: live.totalLegs }, (_, idx) => idx + 1);
 
-  const visibleStandings = showAllStandings ? live.standings : live.standings.slice(0, 10);
+  const visibleStandings = showAllStandings ? activeStandings : activeStandings.slice(0, 10);
   const activeLegResults = activeLeg
     ? showAllLegRunners
       ? activeLeg.results
       : activeLeg.results.slice(0, 10)
     : [];
 
-  const standingsHeading = isFinal
-    ? c.standingsTitleFinal
-    : live.latestSnapshotLeg
-      ? c.standingsTitleLive(live.latestSnapshotLeg)
-      : c.standingsFallbackTitle(live.latestLeg ?? 1);
+  const standingsHeading =
+    selectedLegStandings && activeLeg
+      ? isFinal && activeLeg.leg === live.totalLegs
+        ? c.standingsTitleFinal
+        : c.standingsTitleLive(activeLeg.leg)
+      : isFinal
+        ? c.standingsTitleFinal
+        : live.latestSnapshotLeg
+          ? c.standingsTitleLive(live.latestSnapshotLeg)
+          : c.standingsFallbackTitle(live.latestLeg ?? 1);
 
   return (
     <section className="rounded-2xl border-2 border-[#0c1117] bg-white p-5 shadow-sm sm:p-7">
@@ -356,15 +399,15 @@ export function HubLiveResultsSection({ locale, slug, live }: Props) {
       {/* Main Grid: Overall Standings + Active Leg Results */}
       <div className="mt-6 grid gap-6 lg:grid-cols-12">
         {/* Left: Overall / Cumulative Standings */}
-        {live.standings.length > 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-slate-50/40 p-4 lg:col-span-5">
+        {activeStandings.length > 0 ? (
+          <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/40 p-3.5 sm:p-4 lg:col-span-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-1.5 text-base font-extrabold text-[#0c1117]">
                 <Trophy className="h-4 w-4 text-amber-500" aria-hidden="true" />
                 {standingsHeading}
               </h2>
               <span className="font-mono text-xs font-semibold tabular-nums text-slate-400">
-                {live.standings.length}
+                {activeStandings.length}
               </span>
             </div>
 
@@ -372,17 +415,16 @@ export function HubLiveResultsSection({ locale, slug, live }: Props) {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-left text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    <th className="py-2 pr-2">{c.colRank}</th>
-                    <th className="py-2 pr-2">{c.colTeam}</th>
-                    <th className="py-2 pr-2 text-right">{c.colTime}</th>
-                    {live.standings.some((s) => s.gapFromLeader) ? (
-                      <th className="py-2 text-right">{c.colGap}</th>
+                    <th className="whitespace-nowrap py-2 pr-1.5 sm:pr-2">{c.colRank}</th>
+                    <th className="whitespace-nowrap py-2 pr-1.5 sm:pr-2">{c.colTeam}</th>
+                    <th className="whitespace-nowrap py-2 pr-1.5 text-right sm:pr-2">{c.colTime}</th>
+                    {hasGapCol ? (
+                      <th className="whitespace-nowrap py-2 text-right">{c.colGap}</th>
                     ) : null}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {visibleStandings.map((row, idx) => {
-                    const hasGapCol = live.standings.some((s) => s.gapFromLeader);
                     const theme = row.organization
                       ? getTasukiTheme(row.organization.nameJa, row.organization.type ?? "university")
                       : null;
@@ -391,10 +433,19 @@ export function HubLiveResultsSection({ locale, slug, live }: Props) {
                     const showNySeedDivider = !isHakone && idx === 9 && visibleStandings.length > 10;
                     return (
                       <tr key={row.key} className="group">
-                        <td className="py-2 pr-2 font-mono text-xs font-extrabold tabular-nums text-[#0c1117]">
-                          {formatRankWithNotes(row.rank, row.notes, locale) || "—"}
+                        <td className="whitespace-nowrap py-2 pr-1.5 font-mono text-xs font-extrabold tabular-nums text-[#0c1117] sm:pr-2">
+                          <span>{formatRankWithNotes(row.rank, row.notes, locale) || "—"}</span>
+                          {typeof row.rankDelta === "number" && row.rankDelta !== 0 ? (
+                            <span
+                              className={`ml-1 font-mono text-[10px] font-bold tabular-nums ${
+                                row.rankDelta > 0 ? "text-emerald-600" : "text-rose-500"
+                              }`}
+                            >
+                              {row.rankDelta > 0 ? `↑${row.rankDelta}` : `↓${Math.abs(row.rankDelta)}`}
+                            </span>
+                          ) : null}
                         </td>
-                        <td className="py-2 pr-2">
+                        <td className="py-2 pr-1.5 sm:pr-2">
                           <div className="flex items-center gap-1.5">
                             {theme ? (
                               <span
@@ -403,7 +454,7 @@ export function HubLiveResultsSection({ locale, slug, live }: Props) {
                                 aria-hidden="true"
                               />
                             ) : null}
-                            <span className="truncate text-xs sm:text-sm">
+                            <span className="max-w-[88px] truncate text-xs sm:max-w-none sm:text-sm">
                               {renderOrgLinkOrText(row.organization, row.teamNameSnapshot, locale)}
                             </span>
                           </div>
@@ -423,7 +474,7 @@ export function HubLiveResultsSection({ locale, slug, live }: Props) {
                             </p>
                           ) : null}
                         </td>
-                        <td className="whitespace-nowrap py-2 pr-2 text-right font-mono text-xs font-bold tabular-nums text-[#0c1117]">
+                        <td className="whitespace-nowrap py-2 pr-1.5 text-right font-mono text-xs font-bold tabular-nums text-[#0c1117] sm:pr-2">
                           {row.cumulativeMark ? formatRaceMark(row.cumulativeMark, locale) : "—"}
                         </td>
                         {hasGapCol ? (
@@ -438,7 +489,7 @@ export function HubLiveResultsSection({ locale, slug, live }: Props) {
               </table>
             </div>
 
-            {live.standings.length > 10 ? (
+            {activeStandings.length > 10 ? (
               <button
                 type="button"
                 onClick={() => setShowAllStandings((v) => !v)}
@@ -451,7 +502,7 @@ export function HubLiveResultsSection({ locale, slug, live }: Props) {
                   </>
                 ) : (
                   <>
-                    {c.showAll(live.standings.length)}
+                    {c.showAll(activeStandings.length)}
                     <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                   </>
                 )}
@@ -463,8 +514,8 @@ export function HubLiveResultsSection({ locale, slug, live }: Props) {
         {/* Right: Active Leg Split Table */}
         {activeLeg ? (
           <div
-            className={`rounded-xl border border-slate-200 bg-white p-4 ${
-              live.standings.length > 0 ? "lg:col-span-7" : "lg:col-span-12"
+            className={`min-w-0 rounded-xl border border-slate-200 bg-white p-3.5 sm:p-4 ${
+              activeStandings.length > 0 ? "lg:col-span-7" : "lg:col-span-12"
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -492,14 +543,14 @@ export function HubLiveResultsSection({ locale, slug, live }: Props) {
             {/* Active Leg Winner Highlight Card */}
             {activeLeg.winner ? (
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5">
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                   <Award className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
-                  <span className="rounded bg-amber-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                  <span className="shrink-0 rounded bg-amber-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
                     {c.legWinnerLabel}
                   </span>
                   <Link
                     href={`/${locale}/players/${activeLeg.winner.person.slug}`}
-                    className="text-sm font-extrabold text-[#0c1117] hover:underline"
+                    className="whitespace-nowrap text-sm font-extrabold text-[#0c1117] hover:underline"
                   >
                     {localizePersonName(
                       {
@@ -554,7 +605,7 @@ export function HubLiveResultsSection({ locale, slug, live }: Props) {
                           <div className="flex flex-wrap items-center gap-1.5">
                             <Link
                               href={`/${locale}/players/${row.person.slug}`}
-                              className="text-xs font-bold text-[#0c1117] hover:underline sm:text-sm"
+                              className="whitespace-nowrap text-xs font-bold text-[#0c1117] hover:underline sm:text-sm"
                             >
                               {localizePersonName(
                                 {
@@ -566,6 +617,16 @@ export function HubLiveResultsSection({ locale, slug, live }: Props) {
                                 locale,
                               )}
                             </Link>
+                            {isHakone && row.grade === 1 ? (
+                              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                                {c.firstYearBadge}
+                              </span>
+                            ) : null}
+                            {!isHakone && row.isRookie ? (
+                              <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                                {c.rookieBadge}
+                              </span>
+                            ) : null}
                             {row.isRaceDayChange ? (
                               <span className="inline-flex items-center gap-0.5 rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-800">
                                 <RefreshCw className="h-2.5 w-2.5" aria-hidden="true" />
@@ -578,6 +639,11 @@ export function HubLiveResultsSection({ locale, slug, live }: Props) {
                               </span>
                             ) : null}
                           </div>
+                          {row.secondarySchool ? (
+                            <p className="mt-0.5 truncate text-[11px] text-slate-400">
+                              {localizeOrganizationName(row.secondarySchool, locale)}
+                            </p>
+                          ) : null}
                           {formattedNotes && !isLegRecord && formattedNotes !== "区間賞" ? (
                             <p className="text-[11px] text-slate-400">{formattedNotes}</p>
                           ) : null}
