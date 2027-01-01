@@ -15,6 +15,10 @@ import { buildCompetitionSeoTitle } from "@/lib/competition-seo";
 import { buildCompetitionRacePath } from "@/lib/competition-races";
 import { resolveLocalizedInclusionNote } from "@/lib/competition-inclusion";
 import { compareRaceUnits, formatCompetitionDate } from "@/lib/competition-display";
+import {
+  formatInterimStandingsBadge,
+  resolveCompetitionTeamStandings,
+} from "@/lib/competition-team-results";
 import { getScopeVersion } from "@/lib/cache-invalidation";
 import { NON_ENTRY_RACE_WHERE } from "@/lib/entry-races";
 import { createLogger } from "@/lib/logger";
@@ -371,33 +375,28 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
       ? sortedRaces.find((race) => race.slug === queryParams.raceUnit) ?? sortedRaces[0] ?? null
       : null;
   const needsTeamResults = ((isEkidenCompetition || hasEkidenTeamResults) && activeTab === "overview") || activeTab === "snapshots";
-  const needsSnapshots = (isEkidenCompetition && activeTab === "overview") || activeTab === "snapshots";
   const teamResults = needsTeamResults
-    ? await getCachedValue(`competition:detail:${edition.id}:team-results:${needsSnapshots ? "with-snapshots" : "summary"}:${competitionScopeVersion}`, COMPETITION_DETAIL_CACHE_TTL_MS, async () =>
+    ? await getCachedValue(`competition:detail:${edition.id}:team-results:with-snapshots:${competitionScopeVersion}`, COMPETITION_DETAIL_CACHE_TTL_MS, async () =>
         prisma.teamCompetitionResult.findMany({
           where: {
             competitionEditionId: edition.id,
           },
           include: {
             organization: true,
-            ...(needsSnapshots
-              ? {
-                  legSnapshots: {
-                    orderBy: {
-                      leg: "asc",
-                    },
-                  },
-                }
-              : {}),
+            legSnapshots: {
+              orderBy: {
+                leg: "asc",
+              },
+            },
           },
           orderBy: [{ finalRank: "asc" }, { organization: { nameJa: "asc" } }],
         }),
       )
     : [];
-  const totalTeamSnapshotCount = needsSnapshots
-    ? teamResults.reduce((sum, result) => sum + ("legSnapshots" in result ? result.legSnapshots.length : 0), 0)
-    : 0;
-  const leadingOrganizations = teamResults
+  const resolvedTeamStandings = resolveCompetitionTeamStandings(teamResults);
+  const orderedTeamResults = resolvedTeamStandings.rows.map((row) => row.result);
+  const totalTeamSnapshotCount = teamResults.reduce((sum, result) => sum + result.legSnapshots.length, 0);
+  const leadingOrganizations = orderedTeamResults
     .slice(0, 5)
     .map((result) => (result.organization ? localizeOrganizationName(result.organization, locale) : (result.teamNameSnapshot ?? "")))
     .filter(Boolean);
@@ -534,7 +533,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
           : {}),
       },
     },
-    performer: teamResults.slice(0, 10).map((result) => ({
+    performer: orderedTeamResults.slice(0, 10).map((result) => ({
       "@type": "SportsOrganization",
       name: result.organization
         ? `${localizeOrganizationName(result.organization, locale)}${result.squadLabel ? ` ${result.squadLabel}` : ""}`
@@ -571,6 +570,10 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
   const inclusionNote = resolveLocalizedInclusionNote(edition.inclusionNote, edition.competition.inclusionNote, locale);
   const hidesRepresentativeArea = hasEkidenTeamResults && teamResults.every((result) => result.notes?.startsWith("都道府県代表"));
   const hidesGapFromLeader = isNationalPrefecturalEkiden;
+  const showInterimGapColumn =
+    resolvedTeamStandings.isInterim &&
+    !hidesGapFromLeader &&
+    resolvedTeamStandings.rows.some((row) => Boolean(row.displayGap));
 
   return (
     <div className="min-h-screen bg-[#f7f8fa] text-[#0c1117]">
@@ -619,7 +622,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                   {competitionSummary}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2 text-xs">
-                    {teamResults.slice(0, 5).map((result) =>
+                    {orderedTeamResults.slice(0, 5).map((result) =>
                       result.organization ? (
                         <Link
                           className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-[#0c1117] transition hover:border-[#0c1117] hover:bg-[#0c1117] hover:text-white"
@@ -734,7 +737,15 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
 
                 {hasEkidenTeamResults ? (
                   <div className="mt-6">
-                    <h3 className="text-base font-extrabold text-[#0c1117]">{dictionary.competitions.teamResults}</h3>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h3 className="text-base font-extrabold text-[#0c1117]">{dictionary.competitions.teamResults}</h3>
+                      {resolvedTeamStandings.isInterim && resolvedTeamStandings.interimLeg ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 ring-1 ring-inset ring-emerald-200">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                          {formatInterimStandingsBadge(resolvedTeamStandings.interimLeg, locale)}
+                        </span>
+                      ) : null}
+                    </div>
                     <HorizontalScrollRegion locale={locale} className="mt-3">
                       <table className="w-full min-w-[460px] text-left text-sm">
                         <thead className="bg-slate-50 text-xs uppercase tracking-[0.05em] text-slate-500">
@@ -743,11 +754,20 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                               {dictionary.competitions.team}
                             </th>
                             <th className="whitespace-nowrap px-3 py-2.5 font-bold" scope="col">
-                              {dictionary.competitions.rank}
+                              {resolvedTeamStandings.isInterim
+                                ? dictionary.competitions.cumulativeRank
+                                : dictionary.competitions.rank}
                             </th>
                             <th className="whitespace-nowrap px-3 py-2.5 font-bold" scope="col">
-                              {dictionary.competitions.mark}
+                              {resolvedTeamStandings.isInterim
+                                ? dictionary.competitions.cumulativeMark
+                                : dictionary.competitions.mark}
                             </th>
+                            {showInterimGapColumn ? (
+                              <th className="whitespace-nowrap px-3 py-2.5 font-bold" scope="col">
+                                {dictionary.competitions.gapFromLeader}
+                              </th>
+                            ) : null}
                             {!hidesRepresentativeArea ? (
                               <th className="whitespace-nowrap px-3 py-2.5 font-bold" scope="col">
                                 {dictionary.competitions.area}
@@ -756,8 +776,11 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                          {teamResults.map((result) => {
-                            const notes = formatRaceResultNotes(result.notes, locale, { suppressRepresentativeNotes: true });
+                          {resolvedTeamStandings.rows.map((standingRow) => {
+                            const { result } = standingRow;
+                            const notes = formatRaceResultNotes(standingRow.displayNotes, locale, {
+                              suppressRepresentativeNotes: true,
+                            });
                             return (
                               <tr className="group transition hover:bg-slate-50/70" key={result.id}>
                                 <td className="sticky-table-col whitespace-nowrap bg-white px-3 py-3 transition group-hover:bg-slate-50">
@@ -781,11 +804,21 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                                   {notes && <p className="mt-1 whitespace-normal text-xs text-slate-500">{notes}</p>}
                                 </td>
                                 <td className="stat-num whitespace-nowrap px-3 py-3 font-mono font-bold text-[#0c1117]">
-                                  {formatRankWithNotes(result.finalRank, result.notes, locale) || dictionary.common.emptyDash}
+                                  {formatRankWithNotes(standingRow.displayRank, standingRow.displayNotes, locale) ||
+                                    dictionary.common.emptyDash}
                                 </td>
                                 <td className="stat-num whitespace-nowrap px-3 py-3 font-mono text-xs font-semibold text-slate-700">
-                                  {result.finalMark ? formatRaceMark(result.finalMark, locale) : dictionary.common.emptyDash}
+                                  {standingRow.displayMark
+                                    ? formatRaceMark(standingRow.displayMark, locale)
+                                    : dictionary.common.emptyDash}
                                 </td>
+                                {showInterimGapColumn ? (
+                                  <td className="stat-num whitespace-nowrap px-3 py-3 font-mono text-xs text-slate-500">
+                                    {standingRow.displayGap
+                                      ? formatRaceMark(standingRow.displayGap, locale)
+                                      : dictionary.common.emptyDash}
+                                  </td>
+                                ) : null}
                                 {!hidesRepresentativeArea ? (
                                   <td className="whitespace-nowrap px-3 py-3 text-slate-500">
                                     {formatRepresentativeLabel(result.notes, result.organization?.prefecture ?? null)}
@@ -809,7 +842,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                   <EkidenRankProgressionChart
                     locale={locale}
                     maxLeg={maxSnapshotLeg}
-                    teams={teamResults.map((result) => ({
+                    teams={orderedTeamResults.map((result) => ({
                       id: result.id,
                       name: result.organization
                         ? `${localizeOrganizationName(result.organization, locale)}${result.squadLabel ? ` ${result.squadLabel}` : ""}`
@@ -854,7 +887,7 @@ export default async function CompetitionEditionPage({ params, searchParams }: C
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {teamResults.map((result) =>
+                      {orderedTeamResults.map((result) =>
                         [...result.legSnapshots]
                           .sort((left, right) => left.leg - right.leg)
                           .map((snapshot, index) => (
